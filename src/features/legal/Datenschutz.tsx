@@ -132,12 +132,11 @@ function PrivacyDe() {
 				Kontoverwaltung. Unsere Server-Protokolle enthalten nur die interne
 				Nummer deines Kontos, weder Namen noch E-Mail-Adresse.
 			</p>
-			{/* REVIEW(Louis): PLAN Phase 4 still lists the AVVs with Hetzner and
-			    Scaleway as unsigned; the sentence about them must be true before
-			    this ships. Addresses checked against neither company's imprint. */}
 			<p>
 				Unser Server und seine Datenbank laufen bei der Hetzner Online GmbH,
-				Industriestr. 25, 91710 Gunzenhausen, in Deutschland. E-Mails (etwa
+				Industriestr. 25, 91710 Gunzenhausen, in Deutschland. Jede Nacht legen
+				wir eine verschlüsselte Sicherungskopie der Datenbank ebenfalls bei
+				Hetzner ab, in einem Rechenzentrum in Finnland. E-Mails (etwa
 				Anmeldelinks) verschicken wir über Scaleway SAS, 8 rue de la Ville
 				l’Evêque, 75008 Paris, Frankreich; Scaleway erhält dafür deine
 				E-Mail-Adresse und den Inhalt der E-Mail. Beide verarbeiten die Daten in
@@ -156,7 +155,9 @@ function PrivacyDe() {
 				Passwort und alle Sitzungen und Links. Übrig bleibt nur eine interne
 				Nummer ohne Bezug zu deiner Person, auf die sich spätere Datensätze wie
 				Bestellungen beziehen können, und ein Protokoll, wann sich Rollen
-				geändert haben – ebenfalls ohne personenbezogene Daten.
+				geändert haben – ebenfalls ohne personenbezogene Daten. In unseren
+				Sicherungskopien bleiben die gelöschten Daten noch bis zu zwölf Monate
+				erhalten, bis die jeweilige Kopie planmäßig gelöscht wird.
 			</p>
 			{/* REVIEW(Louis): open question in accounts.md — mail_transaction keeps
 			    every mail's recipient address for good, a deleted account's too.
@@ -267,8 +268,8 @@ function PrivacyEn() {
 				forms. Both are independent third-party services with their own privacy
 				policies; clicking the corresponding links takes you off our website.
 			</p>
-			{/* REVIEW(Louis): translation of the German section 7; the same notes
-			    apply (AVVs, addresses, mail_transaction retention). */}
+			{/* REVIEW(Louis): translation of the German section 7; the same note
+			    applies (mail_transaction retention). */}
 			<h2>7. Account</h2>
 			<p>
 				An account with us is optional: you don't need one to come to the
@@ -302,11 +303,13 @@ function PrivacyEn() {
 			</p>
 			<p>
 				Our server and its database run at Hetzner Online GmbH, Industriestr.
-				25, 91710 Gunzenhausen, Germany. We send emails (such as sign-in links)
-				via Scaleway SAS, 8 rue de la Ville l’Evêque, 75008 Paris, France;
-				Scaleway receives your email address and the email's content for this.
-				Both process the data on our behalf and only within the EU; we have
-				concluded a data processing agreement with each of them (Art. 28 GDPR).
+				25, 91710 Gunzenhausen, Germany. Each night we store an encrypted backup
+				of the database, also at Hetzner, in a data centre in Finland. We send
+				emails (such as sign-in links) via Scaleway SAS, 8 rue de la Ville
+				l’Evêque, 75008 Paris, France; Scaleway receives your email address and
+				the email's content for this. Both process the data on our behalf and
+				only within the EU; we have concluded a data processing agreement with
+				each of them (Art. 28 GDPR).
 			</p>
 			<p>
 				We keep your account data for as long as your account exists. Sessions
@@ -319,7 +322,9 @@ function PrivacyEn() {
 				your password). We then delete your name, email address, password and
 				all sessions and links. All that remains is an internal number with no
 				link to you, which later records such as orders can refer to, and a log
-				of when roles changed – also without personal data.
+				of when roles changed – also without personal data. In our backups the
+				deleted data remains for up to twelve months, until the backup in
+				question is deleted on schedule.
 			</p>
 			<p>
 				As a record of which emails we sent, we keep the recipient address, type
