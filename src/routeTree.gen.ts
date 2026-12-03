@@ -22,10 +22,22 @@ import { Route as HelfenRouteImport } from './routes/helfen'
 import { Route as FestivalPolicyRouteImport } from './routes/festival-policy'
 import { Route as DatenschutzRouteImport } from './routes/datenschutz'
 import { Route as AnreiseRouteImport } from './routes/anreise'
+import { Route as ProtectedRouteRouteImport } from './routes/_protected/route'
+import { Route as AuthRouteRouteImport } from './routes/_auth/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ArchivIndexRouteImport } from './routes/archiv.index'
 import { Route as ArtistsSlugRouteImport } from './routes/artists.$slug'
+import { Route as ProtectedKontoRouteImport } from './routes/_protected/konto'
+import { Route as ProtectedAdminRouteRouteImport } from './routes/_protected/_admin/route'
 import { Route as ArchivYearIndexRouteImport } from './routes/archiv.$year.index'
+import { Route as ProtectedAdminAdminRouteImport } from './routes/_protected/_admin/admin'
+import { Route as AuthKontoRegistrierungBestaetigenRouteImport } from './routes/_auth/konto/registrierung-bestaetigen'
+import { Route as AuthKontoRegistrierenRouteImport } from './routes/_auth/konto/registrieren'
+import { Route as AuthKontoPasswortZuruecksetzenRouteImport } from './routes/_auth/konto/passwort-zuruecksetzen'
+import { Route as AuthKontoPasswortVergessenRouteImport } from './routes/_auth/konto/passwort-vergessen'
+import { Route as AuthKontoEmailBestaetigenRouteImport } from './routes/_auth/konto/email-bestaetigen'
+import { Route as AuthKontoAnmeldenRouteImport } from './routes/_auth/konto/anmelden'
+import { Route as AuthKontoAnmeldelinkRouteImport } from './routes/_auth/konto/anmeldelink'
 import { Route as ArchivYearArtistsSlugRouteImport } from './routes/archiv.$year.artists.$slug'
 
 const WorkshopsRoute = WorkshopsRouteImport.update({
@@ -93,6 +105,14 @@ const AnreiseRoute = AnreiseRouteImport.update({
   path: '/anreise',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProtectedRouteRoute = ProtectedRouteRouteImport.update({
+  id: '/_protected',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRouteRoute = AuthRouteRouteImport.update({
+  id: '/_auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
@@ -108,10 +128,63 @@ const ArtistsSlugRoute = ArtistsSlugRouteImport.update({
   path: '/artists/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProtectedKontoRoute = ProtectedKontoRouteImport.update({
+  id: '/konto',
+  path: '/konto',
+  getParentRoute: () => ProtectedRouteRoute,
+} as any)
+const ProtectedAdminRouteRoute = ProtectedAdminRouteRouteImport.update({
+  id: '/_admin',
+  getParentRoute: () => ProtectedRouteRoute,
+} as any)
 const ArchivYearIndexRoute = ArchivYearIndexRouteImport.update({
   id: '/archiv/$year/',
   path: '/archiv/$year/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ProtectedAdminAdminRoute = ProtectedAdminAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => ProtectedAdminRouteRoute,
+} as any)
+const AuthKontoRegistrierungBestaetigenRoute =
+  AuthKontoRegistrierungBestaetigenRouteImport.update({
+    id: '/konto/registrierung-bestaetigen',
+    path: '/konto/registrierung-bestaetigen',
+    getParentRoute: () => AuthRouteRoute,
+  } as any)
+const AuthKontoRegistrierenRoute = AuthKontoRegistrierenRouteImport.update({
+  id: '/konto/registrieren',
+  path: '/konto/registrieren',
+  getParentRoute: () => AuthRouteRoute,
+} as any)
+const AuthKontoPasswortZuruecksetzenRoute =
+  AuthKontoPasswortZuruecksetzenRouteImport.update({
+    id: '/konto/passwort-zuruecksetzen',
+    path: '/konto/passwort-zuruecksetzen',
+    getParentRoute: () => AuthRouteRoute,
+  } as any)
+const AuthKontoPasswortVergessenRoute =
+  AuthKontoPasswortVergessenRouteImport.update({
+    id: '/konto/passwort-vergessen',
+    path: '/konto/passwort-vergessen',
+    getParentRoute: () => AuthRouteRoute,
+  } as any)
+const AuthKontoEmailBestaetigenRoute =
+  AuthKontoEmailBestaetigenRouteImport.update({
+    id: '/konto/email-bestaetigen',
+    path: '/konto/email-bestaetigen',
+    getParentRoute: () => AuthRouteRoute,
+  } as any)
+const AuthKontoAnmeldenRoute = AuthKontoAnmeldenRouteImport.update({
+  id: '/konto/anmelden',
+  path: '/konto/anmelden',
+  getParentRoute: () => AuthRouteRoute,
+} as any)
+const AuthKontoAnmeldelinkRoute = AuthKontoAnmeldelinkRouteImport.update({
+  id: '/konto/anmeldelink',
+  path: '/konto/anmeldelink',
+  getParentRoute: () => AuthRouteRoute,
 } as any)
 const ArchivYearArtistsSlugRoute = ArchivYearArtistsSlugRouteImport.update({
   id: '/archiv/$year/artists/$slug',
@@ -134,8 +207,17 @@ export interface FileRoutesByFullPath {
   '/timetable': typeof TimetableRoute
   '/verein': typeof VereinRoute
   '/workshops': typeof WorkshopsRoute
+  '/konto': typeof ProtectedKontoRoute
   '/artists/$slug': typeof ArtistsSlugRoute
   '/archiv/': typeof ArchivIndexRoute
+  '/konto/anmeldelink': typeof AuthKontoAnmeldelinkRoute
+  '/konto/anmelden': typeof AuthKontoAnmeldenRoute
+  '/konto/email-bestaetigen': typeof AuthKontoEmailBestaetigenRoute
+  '/konto/passwort-vergessen': typeof AuthKontoPasswortVergessenRoute
+  '/konto/passwort-zuruecksetzen': typeof AuthKontoPasswortZuruecksetzenRoute
+  '/konto/registrieren': typeof AuthKontoRegistrierenRoute
+  '/konto/registrierung-bestaetigen': typeof AuthKontoRegistrierungBestaetigenRoute
+  '/admin': typeof ProtectedAdminAdminRoute
   '/archiv/$year/': typeof ArchivYearIndexRoute
   '/archiv/$year/artists/$slug': typeof ArchivYearArtistsSlugRoute
 }
@@ -154,14 +236,25 @@ export interface FileRoutesByTo {
   '/timetable': typeof TimetableRoute
   '/verein': typeof VereinRoute
   '/workshops': typeof WorkshopsRoute
+  '/konto': typeof ProtectedKontoRoute
   '/artists/$slug': typeof ArtistsSlugRoute
   '/archiv': typeof ArchivIndexRoute
+  '/konto/anmeldelink': typeof AuthKontoAnmeldelinkRoute
+  '/konto/anmelden': typeof AuthKontoAnmeldenRoute
+  '/konto/email-bestaetigen': typeof AuthKontoEmailBestaetigenRoute
+  '/konto/passwort-vergessen': typeof AuthKontoPasswortVergessenRoute
+  '/konto/passwort-zuruecksetzen': typeof AuthKontoPasswortZuruecksetzenRoute
+  '/konto/registrieren': typeof AuthKontoRegistrierenRoute
+  '/konto/registrierung-bestaetigen': typeof AuthKontoRegistrierungBestaetigenRoute
+  '/admin': typeof ProtectedAdminAdminRoute
   '/archiv/$year': typeof ArchivYearIndexRoute
   '/archiv/$year/artists/$slug': typeof ArchivYearArtistsSlugRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_auth': typeof AuthRouteRouteWithChildren
+  '/_protected': typeof ProtectedRouteRouteWithChildren
   '/anreise': typeof AnreiseRoute
   '/datenschutz': typeof DatenschutzRoute
   '/festival-policy': typeof FestivalPolicyRoute
@@ -175,8 +268,18 @@ export interface FileRoutesById {
   '/timetable': typeof TimetableRoute
   '/verein': typeof VereinRoute
   '/workshops': typeof WorkshopsRoute
+  '/_protected/_admin': typeof ProtectedAdminRouteRouteWithChildren
+  '/_protected/konto': typeof ProtectedKontoRoute
   '/artists/$slug': typeof ArtistsSlugRoute
   '/archiv/': typeof ArchivIndexRoute
+  '/_auth/konto/anmeldelink': typeof AuthKontoAnmeldelinkRoute
+  '/_auth/konto/anmelden': typeof AuthKontoAnmeldenRoute
+  '/_auth/konto/email-bestaetigen': typeof AuthKontoEmailBestaetigenRoute
+  '/_auth/konto/passwort-vergessen': typeof AuthKontoPasswortVergessenRoute
+  '/_auth/konto/passwort-zuruecksetzen': typeof AuthKontoPasswortZuruecksetzenRoute
+  '/_auth/konto/registrieren': typeof AuthKontoRegistrierenRoute
+  '/_auth/konto/registrierung-bestaetigen': typeof AuthKontoRegistrierungBestaetigenRoute
+  '/_protected/_admin/admin': typeof ProtectedAdminAdminRoute
   '/archiv/$year/': typeof ArchivYearIndexRoute
   '/archiv/$year/artists/$slug': typeof ArchivYearArtistsSlugRoute
 }
@@ -197,8 +300,17 @@ export interface FileRouteTypes {
     | '/timetable'
     | '/verein'
     | '/workshops'
+    | '/konto'
     | '/artists/$slug'
     | '/archiv/'
+    | '/konto/anmeldelink'
+    | '/konto/anmelden'
+    | '/konto/email-bestaetigen'
+    | '/konto/passwort-vergessen'
+    | '/konto/passwort-zuruecksetzen'
+    | '/konto/registrieren'
+    | '/konto/registrierung-bestaetigen'
+    | '/admin'
     | '/archiv/$year/'
     | '/archiv/$year/artists/$slug'
   fileRoutesByTo: FileRoutesByTo
@@ -217,13 +329,24 @@ export interface FileRouteTypes {
     | '/timetable'
     | '/verein'
     | '/workshops'
+    | '/konto'
     | '/artists/$slug'
     | '/archiv'
+    | '/konto/anmeldelink'
+    | '/konto/anmelden'
+    | '/konto/email-bestaetigen'
+    | '/konto/passwort-vergessen'
+    | '/konto/passwort-zuruecksetzen'
+    | '/konto/registrieren'
+    | '/konto/registrierung-bestaetigen'
+    | '/admin'
     | '/archiv/$year'
     | '/archiv/$year/artists/$slug'
   id:
     | '__root__'
     | '/'
+    | '/_auth'
+    | '/_protected'
     | '/anreise'
     | '/datenschutz'
     | '/festival-policy'
@@ -237,14 +360,26 @@ export interface FileRouteTypes {
     | '/timetable'
     | '/verein'
     | '/workshops'
+    | '/_protected/_admin'
+    | '/_protected/konto'
     | '/artists/$slug'
     | '/archiv/'
+    | '/_auth/konto/anmeldelink'
+    | '/_auth/konto/anmelden'
+    | '/_auth/konto/email-bestaetigen'
+    | '/_auth/konto/passwort-vergessen'
+    | '/_auth/konto/passwort-zuruecksetzen'
+    | '/_auth/konto/registrieren'
+    | '/_auth/konto/registrierung-bestaetigen'
+    | '/_protected/_admin/admin'
     | '/archiv/$year/'
     | '/archiv/$year/artists/$slug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthRouteRoute: typeof AuthRouteRouteWithChildren
+  ProtectedRouteRoute: typeof ProtectedRouteRouteWithChildren
   AnreiseRoute: typeof AnreiseRoute
   DatenschutzRoute: typeof DatenschutzRoute
   FestivalPolicyRoute: typeof FestivalPolicyRoute
@@ -357,6 +492,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AnreiseRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_protected': {
+      id: '/_protected'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof ProtectedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_auth': {
+      id: '/_auth'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -378,12 +527,82 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ArtistsSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_protected/konto': {
+      id: '/_protected/konto'
+      path: '/konto'
+      fullPath: '/konto'
+      preLoaderRoute: typeof ProtectedKontoRouteImport
+      parentRoute: typeof ProtectedRouteRoute
+    }
+    '/_protected/_admin': {
+      id: '/_protected/_admin'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof ProtectedAdminRouteRouteImport
+      parentRoute: typeof ProtectedRouteRoute
+    }
     '/archiv/$year/': {
       id: '/archiv/$year/'
       path: '/archiv/$year'
       fullPath: '/archiv/$year/'
       preLoaderRoute: typeof ArchivYearIndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_protected/_admin/admin': {
+      id: '/_protected/_admin/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof ProtectedAdminAdminRouteImport
+      parentRoute: typeof ProtectedAdminRouteRoute
+    }
+    '/_auth/konto/registrierung-bestaetigen': {
+      id: '/_auth/konto/registrierung-bestaetigen'
+      path: '/konto/registrierung-bestaetigen'
+      fullPath: '/konto/registrierung-bestaetigen'
+      preLoaderRoute: typeof AuthKontoRegistrierungBestaetigenRouteImport
+      parentRoute: typeof AuthRouteRoute
+    }
+    '/_auth/konto/registrieren': {
+      id: '/_auth/konto/registrieren'
+      path: '/konto/registrieren'
+      fullPath: '/konto/registrieren'
+      preLoaderRoute: typeof AuthKontoRegistrierenRouteImport
+      parentRoute: typeof AuthRouteRoute
+    }
+    '/_auth/konto/passwort-zuruecksetzen': {
+      id: '/_auth/konto/passwort-zuruecksetzen'
+      path: '/konto/passwort-zuruecksetzen'
+      fullPath: '/konto/passwort-zuruecksetzen'
+      preLoaderRoute: typeof AuthKontoPasswortZuruecksetzenRouteImport
+      parentRoute: typeof AuthRouteRoute
+    }
+    '/_auth/konto/passwort-vergessen': {
+      id: '/_auth/konto/passwort-vergessen'
+      path: '/konto/passwort-vergessen'
+      fullPath: '/konto/passwort-vergessen'
+      preLoaderRoute: typeof AuthKontoPasswortVergessenRouteImport
+      parentRoute: typeof AuthRouteRoute
+    }
+    '/_auth/konto/email-bestaetigen': {
+      id: '/_auth/konto/email-bestaetigen'
+      path: '/konto/email-bestaetigen'
+      fullPath: '/konto/email-bestaetigen'
+      preLoaderRoute: typeof AuthKontoEmailBestaetigenRouteImport
+      parentRoute: typeof AuthRouteRoute
+    }
+    '/_auth/konto/anmelden': {
+      id: '/_auth/konto/anmelden'
+      path: '/konto/anmelden'
+      fullPath: '/konto/anmelden'
+      preLoaderRoute: typeof AuthKontoAnmeldenRouteImport
+      parentRoute: typeof AuthRouteRoute
+    }
+    '/_auth/konto/anmeldelink': {
+      id: '/_auth/konto/anmeldelink'
+      path: '/konto/anmeldelink'
+      fullPath: '/konto/anmeldelink'
+      preLoaderRoute: typeof AuthKontoAnmeldelinkRouteImport
+      parentRoute: typeof AuthRouteRoute
     }
     '/archiv/$year/artists/$slug': {
       id: '/archiv/$year/artists/$slug'
@@ -395,8 +614,60 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthRouteRouteChildren {
+  AuthKontoAnmeldelinkRoute: typeof AuthKontoAnmeldelinkRoute
+  AuthKontoAnmeldenRoute: typeof AuthKontoAnmeldenRoute
+  AuthKontoEmailBestaetigenRoute: typeof AuthKontoEmailBestaetigenRoute
+  AuthKontoPasswortVergessenRoute: typeof AuthKontoPasswortVergessenRoute
+  AuthKontoPasswortZuruecksetzenRoute: typeof AuthKontoPasswortZuruecksetzenRoute
+  AuthKontoRegistrierenRoute: typeof AuthKontoRegistrierenRoute
+  AuthKontoRegistrierungBestaetigenRoute: typeof AuthKontoRegistrierungBestaetigenRoute
+}
+
+const AuthRouteRouteChildren: AuthRouteRouteChildren = {
+  AuthKontoAnmeldelinkRoute: AuthKontoAnmeldelinkRoute,
+  AuthKontoAnmeldenRoute: AuthKontoAnmeldenRoute,
+  AuthKontoEmailBestaetigenRoute: AuthKontoEmailBestaetigenRoute,
+  AuthKontoPasswortVergessenRoute: AuthKontoPasswortVergessenRoute,
+  AuthKontoPasswortZuruecksetzenRoute: AuthKontoPasswortZuruecksetzenRoute,
+  AuthKontoRegistrierenRoute: AuthKontoRegistrierenRoute,
+  AuthKontoRegistrierungBestaetigenRoute:
+    AuthKontoRegistrierungBestaetigenRoute,
+}
+
+const AuthRouteRouteWithChildren = AuthRouteRoute._addFileChildren(
+  AuthRouteRouteChildren,
+)
+
+interface ProtectedAdminRouteRouteChildren {
+  ProtectedAdminAdminRoute: typeof ProtectedAdminAdminRoute
+}
+
+const ProtectedAdminRouteRouteChildren: ProtectedAdminRouteRouteChildren = {
+  ProtectedAdminAdminRoute: ProtectedAdminAdminRoute,
+}
+
+const ProtectedAdminRouteRouteWithChildren =
+  ProtectedAdminRouteRoute._addFileChildren(ProtectedAdminRouteRouteChildren)
+
+interface ProtectedRouteRouteChildren {
+  ProtectedAdminRouteRoute: typeof ProtectedAdminRouteRouteWithChildren
+  ProtectedKontoRoute: typeof ProtectedKontoRoute
+}
+
+const ProtectedRouteRouteChildren: ProtectedRouteRouteChildren = {
+  ProtectedAdminRouteRoute: ProtectedAdminRouteRouteWithChildren,
+  ProtectedKontoRoute: ProtectedKontoRoute,
+}
+
+const ProtectedRouteRouteWithChildren = ProtectedRouteRoute._addFileChildren(
+  ProtectedRouteRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthRouteRoute: AuthRouteRouteWithChildren,
+  ProtectedRouteRoute: ProtectedRouteRouteWithChildren,
   AnreiseRoute: AnreiseRoute,
   DatenschutzRoute: DatenschutzRoute,
   FestivalPolicyRoute: FestivalPolicyRoute,

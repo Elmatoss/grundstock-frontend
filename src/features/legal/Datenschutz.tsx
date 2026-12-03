@@ -37,7 +37,7 @@ function PrivacyDe() {
 				Daten in die USA übertragen werden, stützt sich Cloudflare auf
 				EU-Standardvertragsklauseln und das EU-US Data Privacy Framework.
 			</p>
-			<h2>3. Kein Tracking, ein funktionales Cookie</h2>
+			<h2>3. Kein Tracking, nur funktionale Cookies</h2>
 			<p>
 				Diese Website erstellt keine Nutzungsprofile und setzt keine
 				Tracking-Cookies. Zur anonymen Reichweitenmessung nutzen wir Cloudflare
@@ -53,6 +53,10 @@ function PrivacyDe() {
 				Speicherdauer ca. 400 Tage). Es enthält nur das Sprachkürzel und dient
 				ausschließlich dazu, dir die Website in der gewählten Sprache anzuzeigen
 				(§ 25 Abs. 2 Nr. 2 TDDDG, Art. 6 Abs. 1 lit. f DSGVO).
+			</p>
+			<p>
+				Wenn du dich in dein Konto einloggst, kommt ein zweites funktionales
+				Cookie hinzu, das Anmelde-Cookie (siehe Abschnitt 7).
 			</p>
 			<h2>4. Bilder-CDN (Sanity)</h2>
 			<p>
@@ -90,13 +94,87 @@ function PrivacyDe() {
 				eigenen Datenschutzerklärungen; beim Klick auf die entsprechenden Links
 				verlässt du unsere Website.
 			</p>
-			<h2>7. Kontakt per E-Mail</h2>
+			{/* REVIEW(Louis): section 7 is new (accounts, grundstock-backend Phase
+			    4), drafted from accounts.md "Personal data and retention". Check
+			    every REVIEW note below before this goes live. */}
+			<h2>7. Konto</h2>
+			<p>
+				Ein Konto bei uns ist freiwillig: Du brauchst es nicht, um das Festival
+				zu besuchen. Wenn du eins anlegst, speichern wir deine E-Mail-Adresse,
+				deinen Vor- und Nachnamen, die Sprache, in der wir dir schreiben, und
+				dein Passwort – nur als nicht umkehrbaren Hash (Argon2id), nie im
+				Klartext. Zu jeder Anmeldung (Sitzung) speichern wir die Kennung deines
+				Browsers (User-Agent) und wann die Sitzung begann und zuletzt genutzt
+				wurde, damit du sie beenden kannst. Rechtsgrundlage ist die
+				Bereitstellung des Kontos, das du bei uns anlegst (Art. 6 Abs. 1 lit. b
+				DSGVO).
+			</p>
+			<p>
+				Solange du angemeldet bist, setzt unser Server
+				(api.grundstock-festival.de) ein Anmelde-Cookie (__Host-gs_session). Es
+				enthält nur eine zufällige Kennung, ist für Skripte nicht lesbar und
+				gilt 30 Tage ab der letzten Nutzung; beim Abmelden endet es sofort. Ohne
+				dieses Cookie kann dich die Website nicht angemeldet halten (§ 25 Abs. 2
+				Nr. 2 TDDDG).
+			</p>
+			<p>
+				Zum Schutz vor Missbrauch begrenzen wir, wie oft man sich anmelden oder
+				E-Mails anfordern kann. Dafür zählen wir Anfragen je IP-Adresse und je
+				E-Mail-Adresse (diese nur als Hash) auf unserem Server, höchstens eine
+				Stunde lang; mit deinem Konto verknüpft speichern wir keine IP-Adresse.
+				Bei der Registrierung löst dein Browser außerdem eine kleine
+				Rechenaufgabe (ALTCHA), die Bots fernhält – ohne Drittanbieter und ohne
+				Cookies. Rechtsgrundlage ist unser berechtigtes Interesse an einem
+				sicheren Betrieb (Art. 6 Abs. 1 lit. f DSGVO).
+			</p>
+			<p>
+				Deine Kontodaten sehen nur du und die Admins unseres Vereins in der
+				Kontoverwaltung. Unsere Server-Protokolle enthalten nur die interne
+				Nummer deines Kontos, weder Namen noch E-Mail-Adresse.
+			</p>
+			{/* REVIEW(Louis): PLAN Phase 4 still lists the AVVs with Hetzner and
+			    Scaleway as unsigned; the sentence about them must be true before
+			    this ships. Addresses checked against neither company's imprint. */}
+			<p>
+				Unser Server und seine Datenbank laufen bei der Hetzner Online GmbH,
+				Industriestr. 25, 91710 Gunzenhausen, in Deutschland. E-Mails (etwa
+				Anmeldelinks) verschicken wir über Scaleway SAS, 8 rue de la Ville
+				l’Evêque, 75008 Paris, Frankreich; Scaleway erhält dafür deine
+				E-Mail-Adresse und den Inhalt der E-Mail. Beide verarbeiten die Daten in
+				unserem Auftrag und nur in der EU; mit beiden haben wir einen Vertrag
+				zur Auftragsverarbeitung geschlossen (Art. 28 DSGVO).
+			</p>
+			<p>
+				Deine Kontodaten speichern wir, solange es dein Konto gibt. Sitzungen
+				enden nach 30 Tagen ohne Nutzung, beim Abmelden oder wenn du dich
+				überall abmeldest; Links aus unseren E-Mails gelten 15 Minuten bis 24
+				Stunden. Abgelaufene Sitzungen und Links löschen wir täglich.
+			</p>
+			<p>
+				Du kannst dein Konto jederzeit selbst löschen (unter „Konto“, mit deinem
+				Passwort). Dann löschen wir deinen Namen, deine E-Mail-Adresse, dein
+				Passwort und alle Sitzungen und Links. Übrig bleibt nur eine interne
+				Nummer ohne Bezug zu deiner Person, auf die sich spätere Datensätze wie
+				Bestellungen beziehen können, und ein Protokoll, wann sich Rollen
+				geändert haben – ebenfalls ohne personenbezogene Daten.
+			</p>
+			{/* REVIEW(Louis): open question in accounts.md — mail_transaction keeps
+			    every mail's recipient address for good, a deleted account's too.
+			    This paragraph says so; decide a retention period (or erasure on
+			    deletion) and put it here instead of "auch nach der Löschung". */}
+			<p>
+				Zum Nachweis, welche E-Mails wir verschickt haben, bewahren wir
+				Empfängeradresse, Art und Zeitpunkt jeder E-Mail auf, auch nach der
+				Löschung deines Kontos (Art. 6 Abs. 1 lit. f DSGVO). Links und andere
+				Inhalte der E-Mail löschen wir nach dem Versand.
+			</p>
+			<h2>8. Kontakt per E-Mail</h2>
 			<p>
 				Wenn du uns per E-Mail kontaktierst, verarbeiten wir deine Angaben zur
 				Beantwortung der Anfrage (Art. 6 Abs. 1 lit. b bzw. f DSGVO). Die Daten
 				löschen wir, sobald sie für diesen Zweck nicht mehr erforderlich sind.
 			</p>
-			<h2>8. Deine Rechte</h2>
+			<h2>9. Deine Rechte</h2>
 			<p>
 				Du hast das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16),
 				Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18),
@@ -105,7 +183,7 @@ function PrivacyDe() {
 				einer Datenschutz-Aufsichtsbehörde beschweren — in Bayern ist das das
 				Bayerische Landesamt für Datenschutzaufsicht (BayLDA), Ansbach.
 			</p>
-			<p>Stand: Juli 2026</p>
+			<p>Stand: Dezember 2026</p>
 		</>
 	);
 }
@@ -135,7 +213,7 @@ function PrivacyEn() {
 				relies on EU standard contractual clauses and the EU-US Data Privacy
 				Framework.
 			</p>
-			<h2>3. No tracking, one functional cookie</h2>
+			<h2>3. No tracking, only functional cookies</h2>
 			<p>
 				This website does not create usage profiles and does not set tracking
 				cookies. For anonymous reach measurement we use Cloudflare Web Analytics
@@ -150,6 +228,10 @@ function PrivacyEn() {
 				days). It contains only the language code and serves exclusively to show
 				you the website in your chosen language (Section 25(2)(2) TDDDG, Art.
 				6(1)(f) GDPR).
+			</p>
+			<p>
+				When you sign in to your account, a second functional cookie is added,
+				the sign-in cookie (see section 7).
 			</p>
 			<h2>4. Image CDN (Sanity)</h2>
 			<p>
@@ -185,13 +267,73 @@ function PrivacyEn() {
 				forms. Both are independent third-party services with their own privacy
 				policies; clicking the corresponding links takes you off our website.
 			</p>
-			<h2>7. Contact by email</h2>
+			{/* REVIEW(Louis): translation of the German section 7; the same notes
+			    apply (AVVs, addresses, mail_transaction retention). */}
+			<h2>7. Account</h2>
+			<p>
+				An account with us is optional: you don't need one to come to the
+				festival. If you create one, we store your email address, your first and
+				last name, the language we write to you in, and your password – only as
+				an irreversible hash (Argon2id), never in plain text. For each sign-in
+				(session) we store your browser's identifier (user agent) and when the
+				session started and was last used, so that you can end it. The legal
+				basis is providing the account you create with us (Art. 6(1)(b) GDPR).
+			</p>
+			<p>
+				While you are signed in, our server (api.grundstock-festival.de) sets a
+				sign-in cookie (__Host-gs_session). It contains only a random
+				identifier, can't be read by scripts and lasts 30 days from its last
+				use; signing out ends it at once. Without this cookie the website can't
+				keep you signed in (Section 25(2)(2) TDDDG).
+			</p>
+			<p>
+				To prevent abuse, we limit how often someone can sign in or request
+				emails. For this we count requests per IP address and per email address
+				(the latter only as a hash) on our server, for at most one hour; we
+				store no IP address linked to your account. When you register, your
+				browser also solves a small computing task (ALTCHA) that keeps bots out
+				– without any third party and without cookies. The legal basis is our
+				legitimate interest in secure operation (Art. 6(1)(f) GDPR).
+			</p>
+			<p>
+				Only you and our association's admins, in the account administration,
+				see your account data. Our server logs contain only your account's
+				internal number, neither your name nor your email address.
+			</p>
+			<p>
+				Our server and its database run at Hetzner Online GmbH, Industriestr.
+				25, 91710 Gunzenhausen, Germany. We send emails (such as sign-in links)
+				via Scaleway SAS, 8 rue de la Ville l’Evêque, 75008 Paris, France;
+				Scaleway receives your email address and the email's content for this.
+				Both process the data on our behalf and only within the EU; we have
+				concluded a data processing agreement with each of them (Art. 28 GDPR).
+			</p>
+			<p>
+				We keep your account data for as long as your account exists. Sessions
+				end after 30 days without use, when you sign out, or when you sign out
+				everywhere; links in our emails work for 15 minutes to 24 hours. We
+				delete expired sessions and links daily.
+			</p>
+			<p>
+				You can delete your account yourself at any time (under "Account", with
+				your password). We then delete your name, email address, password and
+				all sessions and links. All that remains is an internal number with no
+				link to you, which later records such as orders can refer to, and a log
+				of when roles changed – also without personal data.
+			</p>
+			<p>
+				As a record of which emails we sent, we keep the recipient address, type
+				and time of each email, also after your account is deleted (Art. 6(1)(f)
+				GDPR). Links and other content of the email are deleted once it has been
+				sent.
+			</p>
+			<h2>8. Contact by email</h2>
 			<p>
 				If you contact us by email, we process your details to answer your
 				enquiry (Art. 6(1)(b) or (f) GDPR). We delete the data as soon as it is
 				no longer required for this purpose.
 			</p>
-			<h2>8. Your rights</h2>
+			<h2>9. Your rights</h2>
 			<p>
 				You have the right of access (Art. 15 GDPR), rectification (Art. 16),
 				erasure (Art. 17), restriction of processing (Art. 18), data portability
@@ -200,7 +342,7 @@ function PrivacyEn() {
 				supervisory authority — in Bavaria this is the Bavarian State Office for
 				Data Protection Supervision (BayLDA), Ansbach.
 			</p>
-			<p>Last updated: July 2026</p>
+			<p>Last updated: December 2026</p>
 		</>
 	);
 }

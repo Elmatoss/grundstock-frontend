@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { LanguageSwitcher } from "#/components/LanguageSwitcher";
 import { LogoMark } from "#/components/LogoMark";
 import { SiteMenu } from "#/components/SiteMenu";
+import { AccountLink } from "#/features/account/components/AccountLink";
 import { useFestival } from "#/features/festival/hooks/useFestival";
 import { m } from "#/paraglide/messages";
 
@@ -72,6 +73,7 @@ export default function Header() {
 					</Link>
 				</div>
 				<div className="flex items-center gap-3">
+					<AccountLink />
 					<LanguageSwitcher />
 					<SiteMenu />
 				</div>

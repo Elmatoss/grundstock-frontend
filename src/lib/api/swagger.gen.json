@@ -1,0 +1,1928 @@
+{
+  "openapi": "3.1.0",
+  "servers": [
+    {
+      "url": "http://localhost:4000",
+      "description": "Local"
+    }
+  ],
+  "info": {
+    "version": "0.0.0",
+    "title": "grundstock-backend",
+    "description": "API for the Grundstock Festival: accounts, tickets, payments, shifts and check-in.",
+    "license": {
+      "name": "UNLICENSED"
+    }
+  },
+  "components": {
+    "schemas": {
+      "AltchaChallengeDto": {
+        "additionalProperties": false,
+        "description": "An ALTCHA challenge (v2), as altcha-lib creates it, for the widget to solve. Opaque to the\nfrontend: the widget fetches it itself, and its solution goes back as `altcha` in the body of a\nroute that requires one. Every field altcha-lib may set is listed, since the signature covers\nthem all and a field this type left out would be dropped from the response.",
+        "properties": {
+          "parameters": {
+            "$ref": "#/components/schemas/AltchaChallengeParametersDto"
+          },
+          "signature": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "parameters"
+        ],
+        "type": "object"
+      },
+      "AltchaChallengeParametersDto": {
+        "additionalProperties": false,
+        "properties": {
+          "algorithm": {
+            "type": "string"
+          },
+          "nonce": {
+            "type": "string"
+          },
+          "salt": {
+            "type": "string"
+          },
+          "cost": {
+            "type": "number"
+          },
+          "keyLength": {
+            "type": "number"
+          },
+          "keyPrefix": {
+            "type": "string"
+          },
+          "keySignature": {
+            "type": "string"
+          },
+          "memoryCost": {
+            "type": "number"
+          },
+          "parallelism": {
+            "type": "number"
+          },
+          "expiresAt": {
+            "description": "Unix time in seconds.",
+            "type": "number"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Recordstringstringnumberbooleannull"
+          }
+        },
+        "required": [
+          "algorithm",
+          "nonce",
+          "salt",
+          "cost",
+          "keyLength",
+          "keyPrefix"
+        ],
+        "type": "object"
+      },
+      "Recordstringstringnumberbooleannull": {
+        "additionalProperties": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        },
+        "type": "object"
+      },
+      "ErrorDto": {
+        "additionalProperties": false,
+        "description": "The body of every failed request. Routes document theirs with `@TypedException<ErrorDto>`.",
+        "properties": {
+          "statusCode": {
+            "description": "The HTTP status, repeated for clients that only keep the body.",
+            "type": "number"
+          },
+          "errorCode": {
+            "oneOf": [
+              {
+                "const": "ALTCHA_FAILED"
+              },
+              {
+                "const": "BAD_GATEWAY"
+              },
+              {
+                "const": "BAD_REQUEST"
+              },
+              {
+                "const": "CONFLICT"
+              },
+              {
+                "const": "EDITION_YEAR_TAKEN"
+              },
+              {
+                "const": "EMAIL_TAKEN"
+              },
+              {
+                "const": "FORBIDDEN"
+              },
+              {
+                "const": "INTERNAL"
+              },
+              {
+                "const": "INVALID_CREDENTIALS"
+              },
+              {
+                "const": "INVALID_TOKEN"
+              },
+              {
+                "const": "LAST_ADMIN"
+              },
+              {
+                "const": "NOT_FOUND"
+              },
+              {
+                "const": "TOO_MANY_REQUESTS"
+              },
+              {
+                "const": "UNAUTHENTICATED"
+              },
+              {
+                "const": "UNAVAILABLE"
+              },
+              {
+                "const": "UNPROCESSABLE"
+              },
+              {
+                "const": "VALIDATION_FAILED"
+              },
+              {
+                "const": "WRONG_PASSWORD"
+              }
+            ]
+          },
+          "message": {
+            "description": "For developers and logs; the frontend shows its own text per `errorCode`.",
+            "type": "string"
+          },
+          "errors": {
+            "description": "Only with `VALIDATION_FAILED` from type validation: the paths that didn't match.",
+            "items": {
+              "$ref": "#/components/schemas/ValidationErrorDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "statusCode",
+          "errorCode",
+          "message"
+        ],
+        "type": "object"
+      },
+      "ValidationErrorDto": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "description": "Where in the body or query, e.g. `holders[0].email`, or the path parameter's name; empty for the\nwhole body.",
+            "type": "string"
+          },
+          "expected": {
+            "description": "The type the value should have had, as typia describes it.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "expected"
+        ],
+        "type": "object"
+      },
+      "RegistrationCreateDto": {
+        "additionalProperties": false,
+        "description": "No password and no name: the page the link mailed to the address opens asks for both, and setting\nthe password verifies the address (D38).",
+        "properties": {
+          "altcha": {
+            "description": "The ALTCHA widget's payload: its solution to a challenge from `GET /altcha/challenge`.",
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "email": {
+            "maxLength": 254,
+            "type": "string",
+            "format": "email"
+          },
+          "locale": {
+            "oneOf": [
+              {
+                "const": "de"
+              },
+              {
+                "const": "en"
+              }
+            ],
+            "description": "The language of the mail with the link, and of the account's until the link is used."
+          }
+        },
+        "required": [
+          "altcha",
+          "email",
+          "locale"
+        ],
+        "type": "object"
+      },
+      "EmailVerificationCreateDto": {
+        "additionalProperties": false,
+        "description": "Sets the first password, and the name and language too: those came from whoever registered the\naddress, who needn't be whoever reads its mail (D38).",
+        "properties": {
+          "token": {
+            "description": "The `token` from the link in the mail.",
+            "maxLength": 128,
+            "type": "string"
+          },
+          "password": {
+            "description": "The account's new password: 10 to 256 characters, no rules about which.",
+            "maxLength": 256,
+            "minLength": 10,
+            "type": "string"
+          },
+          "firstName": {
+            "maxLength": 100,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "lastName": {
+            "maxLength": 100,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "locale": {
+            "oneOf": [
+              {
+                "const": "de"
+              },
+              {
+                "const": "en"
+              }
+            ],
+            "description": "The language of the account's mails."
+          }
+        },
+        "required": [
+          "token",
+          "password",
+          "firstName",
+          "lastName",
+          "locale"
+        ],
+        "type": "object"
+      },
+      "SessionCreateDto": {
+        "additionalProperties": false,
+        "description": "Logging in with a password.",
+        "properties": {
+          "email": {
+            "maxLength": 254,
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "maxLength": 256,
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "type": "object"
+      },
+      "MagicLinkCreateDto": {
+        "additionalProperties": false,
+        "description": "Asking for a link that signs in.",
+        "properties": {
+          "email": {
+            "maxLength": 254,
+            "type": "string",
+            "format": "email"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "type": "object"
+      },
+      "MagicLinkConsumeDto": {
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "description": "The `token` from the link in the mail.",
+            "maxLength": 128,
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "type": "object"
+      },
+      "PasswordResetCreateDto": {
+        "additionalProperties": false,
+        "description": "Forgot password: asking for a link to set a new one.",
+        "properties": {
+          "email": {
+            "maxLength": 254,
+            "type": "string",
+            "format": "email"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "type": "object"
+      },
+      "PasswordResetCompleteDto": {
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "description": "The `token` from the link in the mail.",
+            "maxLength": 128,
+            "type": "string"
+          },
+          "password": {
+            "description": "The account's new password: 10 to 256 characters, no rules about which.",
+            "maxLength": 256,
+            "minLength": 10,
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "password"
+        ],
+        "type": "object"
+      },
+      "AccountDto": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "locale": {
+            "oneOf": [
+              {
+                "const": "de"
+              },
+              {
+                "const": "en"
+              }
+            ],
+            "description": "The language of the account's mails."
+          },
+          "role": {
+            "oneOf": [
+              {
+                "const": "admin"
+              },
+              {
+                "const": "checkin"
+              },
+              {
+                "const": "shift_lead"
+              },
+              {
+                "const": "visitor"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "firstName",
+          "lastName",
+          "locale",
+          "role"
+        ],
+        "type": "object"
+      },
+      "PasswordUpdateDto": {
+        "additionalProperties": false,
+        "properties": {
+          "currentPassword": {
+            "maxLength": 256,
+            "type": "string"
+          },
+          "newPassword": {
+            "description": "10 to 256 characters, no rules about which.",
+            "maxLength": 256,
+            "minLength": 10,
+            "type": "string"
+          }
+        },
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ],
+        "type": "object"
+      },
+      "EmailChangeCreateDto": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "description": "The new address, which gets the link.",
+            "maxLength": 254,
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "description": "The account's current password.",
+            "maxLength": 256,
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "type": "object"
+      },
+      "EmailChangeConfirmDto": {
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "description": "The `token` from the link in the mail.",
+            "maxLength": 128,
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "type": "object"
+      },
+      "AccountDeleteDto": {
+        "additionalProperties": false,
+        "properties": {
+          "password": {
+            "description": "The account's current password.",
+            "maxLength": 256,
+            "type": "string"
+          }
+        },
+        "required": [
+          "password"
+        ],
+        "type": "object"
+      },
+      "PageMetaDto": {
+        "additionalProperties": false,
+        "description": "Offset, limit and total count for the query that produced the page.",
+        "properties": {
+          "offset": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "limit": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "totalCount": {
+            "description": "Of everything the query matches, not only the page.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "offset",
+          "limit",
+          "totalCount"
+        ],
+        "type": "object"
+      },
+      "UserDto": {
+        "additionalProperties": false,
+        "description": "An account, as admins see it.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "firstName": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "Null for a registration nobody finished: the page its link opens asks for the name."
+          },
+          "lastName": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "locale": {
+            "oneOf": [
+              {
+                "const": "de"
+              },
+              {
+                "const": "en"
+              }
+            ],
+            "description": "The language of the account's mails."
+          },
+          "role": {
+            "oneOf": [
+              {
+                "const": "admin"
+              },
+              {
+                "const": "checkin"
+              },
+              {
+                "const": "shift_lead"
+              },
+              {
+                "const": "visitor"
+              }
+            ]
+          },
+          "hasPassword": {
+            "description": "False for a guest: registered without using the link yet, or (later) from a checkout.",
+            "type": "boolean"
+          },
+          "emailVerifiedAt": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "format": "date-time"
+              }
+            ],
+            "description": "When a link mailed to the address was first used; null while none has been."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "firstName",
+          "lastName",
+          "locale",
+          "role",
+          "hasPassword",
+          "emailVerifiedAt",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "UserPageDto": {
+        "additionalProperties": false,
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/PageMetaDto"
+          },
+          "data": {
+            "description": "The accounts on the requested page.",
+            "items": {
+              "$ref": "#/components/schemas/UserDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "meta",
+          "data"
+        ],
+        "type": "object"
+      },
+      "UserQueryDto": {
+        "additionalProperties": false,
+        "properties": {
+          "offset": {
+            "default": 0,
+            "description": "How many items to skip.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "limit": {
+            "default": 10,
+            "description": "Items per page.",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "sortDir": {
+            "oneOf": [
+              {
+                "const": "asc"
+              },
+              {
+                "const": "desc"
+              }
+            ],
+            "description": "`desc` when left out."
+          },
+          "search": {
+            "description": "Words that each have to appear in the names or the email address, in any case.",
+            "maxLength": 255,
+            "type": "string"
+          },
+          "sortBy": {
+            "oneOf": [
+              {
+                "const": "createdAt"
+              },
+              {
+                "const": "email"
+              },
+              {
+                "const": "lastName"
+              }
+            ],
+            "description": "`createdAt` when left out. `lastName` sorts by the first name next."
+          },
+          "role": {
+            "oneOf": [
+              {
+                "const": "admin"
+              },
+              {
+                "const": "checkin"
+              },
+              {
+                "const": "shift_lead"
+              },
+              {
+                "const": "visitor"
+              }
+            ],
+            "description": "Only the accounts with this role."
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "UserRoleUpdateDto": {
+        "additionalProperties": false,
+        "properties": {
+          "role": {
+            "oneOf": [
+              {
+                "const": "admin"
+              },
+              {
+                "const": "checkin"
+              },
+              {
+                "const": "shift_lead"
+              },
+              {
+                "const": "visitor"
+              }
+            ]
+          }
+        },
+        "required": [
+          "role"
+        ],
+        "type": "object"
+      },
+      "HealthDto": {
+        "additionalProperties": false,
+        "description": "`/health`'s body: the overall status and each check's, never a reason, since the route is public.",
+        "properties": {
+          "status": {
+            "oneOf": [
+              {
+                "const": "error"
+              },
+              {
+                "const": "ok"
+              },
+              {
+                "const": "shutting_down"
+              }
+            ],
+            "description": "`shutting_down` while the app stops. Anything but `ok` comes with a 503."
+          },
+          "details": {
+            "$ref": "#/components/schemas/Recordstringstatusdownup",
+            "description": "Per check: `database`, `valkey` and, where the worker runs, `worker`."
+          }
+        },
+        "required": [
+          "status",
+          "details"
+        ],
+        "type": "object"
+      },
+      "Recordstringstatusdownup": {
+        "additionalProperties": {
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "oneOf": [
+                {
+                  "const": "down"
+                },
+                {
+                  "const": "up"
+                }
+              ]
+            }
+          },
+          "required": [
+            "status"
+          ],
+          "type": "object"
+        },
+        "type": "object"
+      },
+      "DummyDto": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "DummyCreateDto": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "Any name.",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  "paths": {
+    "/altcha/challenge": {
+      "get": {
+        "summary": "Get an ALTCHA challenge",
+        "description": "A new proof-of-work challenge for the ALTCHA widget (its `challenge` URL). A route that requires\none takes the widget's solution as `altcha` in its body, once; the challenge expires after 15\nminutes.",
+        "tags": [
+          "Altcha"
+        ],
+        "operationId": "getAltchaChallenge",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AltchaChallengeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`TOO_MANY_REQUESTS`: too many challenges from this IP; see `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "altcha",
+          "challenge",
+          "createChallenge"
+        ],
+        "x-samchon-controller": "AltchaController"
+      }
+    },
+    "/auth/register": {
+      "post": {
+        "summary": "Register",
+        "description": "Register an address. It gets a mail with a link to the page that asks for the name and a password\n(`verifyEmail`), valid for 24 hours; registering again sends a new one, as do a magic link or a\npassword reset asked for before it was used. An address whose account has a password gets a mail\nsaying so instead. The answer is the same either way, so it tells nobody which addresses have an\naccount, and nobody is signed in.",
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "register",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistrationCreateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": ""
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the body doesn't match `RegistrationCreateDto`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ALTCHA_FAILED`: solve a new challenge and send its solution as `altcha`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`TOO_MANY_REQUESTS`: too many mails to this address or from this IP; see `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "auth",
+          "register"
+        ],
+        "x-samchon-controller": "AuthController"
+      }
+    },
+    "/auth/verify-email": {
+      "post": {
+        "summary": "Verify email and set password",
+        "description": "Set the account's first password with the token from the registration mail's link, which\nverifies the address, and sign this browser in (the session cookie). The name and language sent\nalong become the account's: registering takes no name, and the account's language, like a\nguest's name, came from whoever gave the address first, who needn't be its owner. Once one link\nhas set the password, the others are refused. Mail scanners open links, so the page calls this\non a button click, not on load.",
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "verifyEmail",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailVerificationCreateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the body doesn't match `EmailVerificationCreateDto`, e.g. a password shorter than 10 characters. `INVALID_TOKEN`: the link is unknown, used or expired, or another one has set the password already; registering again mails a new link, or a reminder of the account once it has a password.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`TOO_MANY_REQUESTS`: too many tries from this IP; see `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "auth",
+          "verify_email",
+          "verifyEmail"
+        ],
+        "x-samchon-controller": "AuthController"
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "summary": "Log in",
+        "description": "Log in with email and password. Sets the session cookie, valid for 30 days and renewed while in\nuse. A browser that was signed in already gets a new session.",
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "login",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionCreateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the body doesn't match `SessionCreateDto`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`INVALID_CREDENTIALS`: no account has that email and password, or the account has no password yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`TOO_MANY_REQUESTS`: too many tries for this address or from this IP; see `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "auth",
+          "login"
+        ],
+        "x-samchon-controller": "AuthController"
+      }
+    },
+    "/auth/request-magic-link": {
+      "post": {
+        "summary": "Request magic link",
+        "description": "Ask for a link that signs in without a password (`consumeMagicLink`), valid once for 15 minutes.\nThe account gets it in its own language. An address without an account gets nothing, and the\nsame answer, so it tells nobody which addresses have one.",
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "requestMagicLink",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MagicLinkCreateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": ""
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the body doesn't match `MagicLinkCreateDto`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`TOO_MANY_REQUESTS`: too many mails to this address or from this IP; see `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "auth",
+          "request_magic_link",
+          "requestMagicLink"
+        ],
+        "x-samchon-controller": "AuthController"
+      }
+    },
+    "/auth/consume-magic-link": {
+      "post": {
+        "summary": "Log in with magic link",
+        "description": "Sign this browser in with the token from the magic link's mail (the session cookie), which also\nverifies the address. Mail scanners open links, so the page calls this on a button click, not on\nload.",
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "consumeMagicLink",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MagicLinkConsumeDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the body doesn't match `MagicLinkConsumeDto`. `INVALID_TOKEN`: the link is unknown, used or expired; ask for a new one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`TOO_MANY_REQUESTS`: too many tries from this IP; see `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "auth",
+          "consume_magic_link",
+          "consumeMagicLink"
+        ],
+        "x-samchon-controller": "AuthController"
+      }
+    },
+    "/auth/forgot-password": {
+      "post": {
+        "summary": "Forgot password",
+        "description": "Ask for a link to set a new password (`resetPassword`), valid once for an hour. An account\nwithout a password gets one too, to set its first. An address without an account gets nothing,\nand the same answer.",
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "forgotPassword",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetCreateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": ""
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the body doesn't match `PasswordResetCreateDto`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`TOO_MANY_REQUESTS`: too many mails to this address or from this IP; see `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "auth",
+          "forgot_password",
+          "forgotPassword"
+        ],
+        "x-samchon-controller": "AuthController"
+      }
+    },
+    "/auth/reset-password": {
+      "post": {
+        "summary": "Reset password",
+        "description": "Set a new password with the token from the forgot-password mail's link, which also verifies the\naddress. Signs every browser of the account out and this one in (the session cookie), and voids\nevery other link mailed to the account. Mail scanners open links, so the page calls this on a\nbutton click, not on load.",
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "resetPassword",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetCompleteDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the body doesn't match `PasswordResetCompleteDto`, e.g. a password shorter than 10 characters. `INVALID_TOKEN`: the link is unknown, used or expired; ask for a new one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`TOO_MANY_REQUESTS`: too many tries from this IP; see `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "auth",
+          "reset_password",
+          "resetPassword"
+        ],
+        "x-samchon-controller": "AuthController"
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "summary": "Log out",
+        "description": "Log this browser out: ends its session and deletes the cookie. Also works without a session.",
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "logout",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "x-samchon-accessor": [
+          "auth",
+          "logout"
+        ],
+        "x-samchon-controller": "AuthController"
+      }
+    },
+    "/auth/logout-everywhere": {
+      "post": {
+        "summary": "Log out everywhere",
+        "description": "Log the account out everywhere: ends all its sessions, this browser's included.",
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "logoutEverywhere",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "auth",
+          "logout_everywhere",
+          "logoutEverywhere"
+        ],
+        "x-samchon-controller": "AuthController"
+      }
+    },
+    "/account": {
+      "get": {
+        "summary": "Get my account",
+        "description": "The account this browser is signed in to. A 401 means it's signed in to none.",
+        "tags": [
+          "Account"
+        ],
+        "operationId": "getAccount",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "account",
+          "get"
+        ],
+        "x-samchon-controller": "AccountController"
+      },
+      "delete": {
+        "summary": "Delete account",
+        "description": "Delete the account, given its password. Erases its address and names, signs every browser out\nand deletes the cookie. It can't be undone; the address can register again.",
+        "tags": [
+          "Account"
+        ],
+        "operationId": "deleteAccount",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountDeleteDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the body doesn't match `AccountDeleteDto`. `WRONG_PASSWORD`: the password is wrong, or the account has none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`LAST_ADMIN`: the account is the only admin's.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`TOO_MANY_REQUESTS`: too many tries for this account or from this IP; see `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "account",
+          "_delete"
+        ],
+        "x-samchon-controller": "AccountController"
+      }
+    },
+    "/account/password": {
+      "put": {
+        "summary": "Change password",
+        "description": "Change the password, given the current one. Signs every other browser of the account out, voids\nthe links mailed to it, and mails the address that the password changed. This browser stays\nsigned in. An account without a password sets one through `forgotPassword` instead.",
+        "tags": [
+          "Account"
+        ],
+        "operationId": "changePassword",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordUpdateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the body doesn't match `PasswordUpdateDto`, e.g. a new password shorter than 10 characters. `WRONG_PASSWORD`: the current password is wrong, or the account has none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`TOO_MANY_REQUESTS`: too many tries for this account or from this IP; see `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "account",
+          "password",
+          "changePassword"
+        ],
+        "x-samchon-controller": "AccountController"
+      }
+    },
+    "/account/email-change": {
+      "post": {
+        "summary": "Change email",
+        "description": "Change the email address, given the current password: mails the new address a link\n(`confirmEmailChange`), valid for 24 hours. Nothing changes until it's used. Whether another\naccount has the new address shows only then.",
+        "tags": [
+          "Account"
+        ],
+        "operationId": "requestEmailChange",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailChangeCreateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": ""
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the body doesn't match `EmailChangeCreateDto`, or the address is the account's already. `WRONG_PASSWORD`: the password is wrong, or the account has none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`TOO_MANY_REQUESTS`: too many mails to this address, or tries for this account or from this IP; see `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "account",
+          "email_change",
+          "requestEmailChange"
+        ],
+        "x-samchon-controller": "AccountController"
+      }
+    },
+    "/account/email-change/confirm": {
+      "post": {
+        "summary": "Confirm email change",
+        "description": "Make the address the link was mailed to the account's, with the token from that link, and mail\nthe old address that it changed. Needs no session: the link may be opened on another device.\nVoids the other links mailed to the account. Mail scanners open links, so the page calls this on\na button click, not on load.",
+        "tags": [
+          "Account"
+        ],
+        "operationId": "confirmEmailChange",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailChangeConfirmDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the body doesn't match `EmailChangeConfirmDto`. `INVALID_TOKEN`: the link is unknown, used or expired; ask for a new one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`EMAIL_TAKEN`: another account has the address by now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`TOO_MANY_REQUESTS`: too many tries from this IP; see `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "account",
+          "email_change",
+          "confirm",
+          "confirmEmailChange"
+        ],
+        "x-samchon-controller": "AccountController"
+      }
+    },
+    "/user": {
+      "get": {
+        "summary": "List users",
+        "description": "A page of the accounts, newest first unless sorted otherwise. Deleted accounts aren't listed.",
+        "tags": [
+          "User"
+        ],
+        "operationId": "listUsers",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "required": false,
+            "description": "How many items to skip."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "default": 10,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "required": false,
+            "description": "Items per page."
+          },
+          {
+            "name": "sortDir",
+            "in": "query",
+            "schema": {
+              "oneOf": [
+                {
+                  "const": "asc"
+                },
+                {
+                  "const": "desc"
+                }
+              ]
+            },
+            "required": false,
+            "description": "`desc` when left out."
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            },
+            "required": false,
+            "description": "Words that each have to appear in the names or the email address, in any case."
+          },
+          {
+            "name": "sortBy",
+            "in": "query",
+            "schema": {
+              "oneOf": [
+                {
+                  "const": "createdAt"
+                },
+                {
+                  "const": "email"
+                },
+                {
+                  "const": "lastName"
+                }
+              ]
+            },
+            "required": false,
+            "description": "`createdAt` when left out. `lastName` sorts by the first name next."
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "schema": {
+              "oneOf": [
+                {
+                  "const": "admin"
+                },
+                {
+                  "const": "checkin"
+                },
+                {
+                  "const": "shift_lead"
+                },
+                {
+                  "const": "visitor"
+                }
+              ]
+            },
+            "required": false,
+            "description": "Only the accounts with this role."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the query doesn't match `UserQueryDto`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "user",
+          "list"
+        ],
+        "x-samchon-controller": "UserController"
+      }
+    },
+    "/user/{id}/role": {
+      "put": {
+        "summary": "Change a user's role",
+        "description": "Give an account another role. The change is kept in the account's audit with the admin who made\nit. It applies from the account's next request, without signing it out. An admin's own role\ncan't be changed, so there's always one left.",
+        "tags": [
+          "User"
+        ],
+        "operationId": "setUserRole",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserRoleUpdateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the id isn't a UUID, or the body doesn't match `UserRoleUpdateDto`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`: not an admin, or the account is their own.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such account, or it was deleted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`LAST_ADMIN`: another admin demoted this one at the same time.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "user",
+          "role",
+          "setRole"
+        ],
+        "x-samchon-controller": "UserController"
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "Health check",
+        "description": "Whether Postgres and Valkey answer and, where the worker runs, every queue's worker does. Each\ncheck's status is under `details`; 503 when one is down.",
+        "tags": [
+          "Health"
+        ],
+        "operationId": "getHealth",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "health",
+          "check"
+        ],
+        "x-samchon-controller": "HealthController"
+      }
+    },
+    "/dummy": {
+      "post": {
+        "summary": "Create a dummy",
+        "description": "Echo the name back with an id.",
+        "tags": [
+          "Dummy"
+        ],
+        "operationId": "createDummy",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DummyCreateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DummyDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the body doesn't match `DummyCreateDto`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "dummy",
+          "create"
+        ],
+        "x-samchon-controller": "DummyController"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Altcha"
+    },
+    {
+      "name": "Auth"
+    },
+    {
+      "name": "Account"
+    },
+    {
+      "name": "User"
+    },
+    {
+      "name": "Health"
+    },
+    {
+      "name": "Dummy"
+    }
+  ]
+}

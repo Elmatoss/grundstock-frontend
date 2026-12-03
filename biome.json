@@ -16,6 +16,7 @@
 			"**/paraglide.config.ts",
 			"**/scripts/**/*",
 			"!**/src/routeTree.gen.ts",
+			"!**/src/lib/api/*.gen.*",
 			"!**/src/styles.css",
 			"!**/src/paraglide"
 		]

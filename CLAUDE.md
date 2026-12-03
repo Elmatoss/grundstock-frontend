@@ -19,6 +19,7 @@ Verify changes with `pnpm typecheck && pnpm check`. A PostToolUse hook auto-form
 
 - `src/routeTree.gen.ts` → `pnpm generate-routes`
 - `src/paraglide/` → edit `messages/en.json` + `messages/de.json` instead
+- `src/lib/api/*.gen.*` → `pnpm gen:api` (copies `../grundstock-backend/docs/spec/swagger.gen.json`, generates the types for `src/lib/api/client.ts`)
 
 ## Structure & conventions
 
