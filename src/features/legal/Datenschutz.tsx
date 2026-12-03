@@ -94,9 +94,6 @@ function PrivacyDe() {
 				eigenen Datenschutzerklärungen; beim Klick auf die entsprechenden Links
 				verlässt du unsere Website.
 			</p>
-			{/* REVIEW(Louis): section 7 is new (accounts, grundstock-backend Phase
-			    4), drafted from accounts.md "Personal data and retention". Read it
-			    once before this goes live. */}
 			<h2>7. Konto</h2>
 			<p>
 				Ein Konto bei uns ist freiwillig: Du brauchst es nicht, um das Festival
@@ -265,7 +262,6 @@ function PrivacyEn() {
 				forms. Both are independent third-party services with their own privacy
 				policies; clicking the corresponding links takes you off our website.
 			</p>
-			{/* REVIEW(Louis): translation of the German section 7. */}
 			<h2>7. Account</h2>
 			<p>
 				An account with us is optional: you don't need one to come to the
