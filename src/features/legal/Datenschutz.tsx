@@ -95,8 +95,8 @@ function PrivacyDe() {
 				verlässt du unsere Website.
 			</p>
 			{/* REVIEW(Louis): section 7 is new (accounts, grundstock-backend Phase
-			    4), drafted from accounts.md "Personal data and retention". Check
-			    every REVIEW note below before this goes live. */}
+			    4), drafted from accounts.md "Personal data and retention". Read it
+			    once before this goes live. */}
 			<h2>7. Konto</h2>
 			<p>
 				Ein Konto bei uns ist freiwillig: Du brauchst es nicht, um das Festival
@@ -159,14 +159,11 @@ function PrivacyDe() {
 				Sicherungskopien bleiben die gelöschten Daten noch bis zu zwölf Monate
 				erhalten, bis die jeweilige Kopie planmäßig gelöscht wird.
 			</p>
-			{/* REVIEW(Louis): open question in accounts.md — mail_transaction keeps
-			    every mail's recipient address for good, a deleted account's too.
-			    This paragraph says so; decide a retention period (or erasure on
-			    deletion) and put it here instead of "auch nach der Löschung". */}
 			<p>
-				Zum Nachweis, welche E-Mails wir verschickt haben, bewahren wir
-				Empfängeradresse, Art und Zeitpunkt jeder E-Mail auf, auch nach der
-				Löschung deines Kontos (Art. 6 Abs. 1 lit. f DSGVO). Links und andere
+				Damit wir Rückfragen zu E-Mails beantworten können, die nicht angekommen
+				sind, bewahren wir Empfängeradresse, Art und Zeitpunkt jeder E-Mail 90
+				Tage lang auf (Art. 6 Abs. 1 lit. f DSGVO). Löschst du dein Konto,
+				löschen wir die E-Mails an deine Adresse sofort. Links und andere
 				Inhalte der E-Mail löschen wir nach dem Versand.
 			</p>
 			<h2>8. Kontakt per E-Mail</h2>
@@ -268,8 +265,7 @@ function PrivacyEn() {
 				forms. Both are independent third-party services with their own privacy
 				policies; clicking the corresponding links takes you off our website.
 			</p>
-			{/* REVIEW(Louis): translation of the German section 7; the same note
-			    applies (mail_transaction retention). */}
+			{/* REVIEW(Louis): translation of the German section 7. */}
 			<h2>7. Account</h2>
 			<p>
 				An account with us is optional: you don't need one to come to the
@@ -327,10 +323,11 @@ function PrivacyEn() {
 				question is deleted on schedule.
 			</p>
 			<p>
-				As a record of which emails we sent, we keep the recipient address, type
-				and time of each email, also after your account is deleted (Art. 6(1)(f)
-				GDPR). Links and other content of the email are deleted once it has been
-				sent.
+				So that we can answer questions about emails that didn't arrive, we keep
+				the recipient address, type and time of each email for 90 days (Art.
+				6(1)(f) GDPR). If you delete your account, we delete the emails to your
+				address at once. Links and other content of the email are deleted once
+				it has been sent.
 			</p>
 			<h2>8. Contact by email</h2>
 			<p>
