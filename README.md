@@ -25,6 +25,10 @@ page renders a sensible empty state, so the frontend runs standalone.
 | `pnpm test` | Vitest, single run |
 | `pnpm build` | Production build (Worker + assets) |
 | `pnpm deploy` | Build + deploy to Cloudflare — manual only |
+| `pnpm deploy:staging` | The same for staging (`staging.grundstock-festival.de`, from `develop`) |
+
+The backend's URL comes from `.env.development`, `.env.production` or `.env.staging`,
+by Vite mode. Staging sits behind Cloudflare Access: sign in with an allowed address.
 
 ## Where things live
 

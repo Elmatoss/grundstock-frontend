@@ -11,6 +11,7 @@
     "dev": "vite dev --port 3000",
     "generate-routes": "tsr generate",
     "build": "vite build",
+    "build:staging": "vite build --mode staging",
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
@@ -20,7 +21,8 @@
     "check:fix": "biome check --write",
     "i18n:compile": "node scripts/compile-i18n.ts",
     "prepare": "husky && pnpm i18n:compile",
-    "deploy": "pnpm run build && wrangler deploy"
+    "deploy": "pnpm run build && wrangler deploy",
+    "deploy:staging": "pnpm run build:staging && wrangler deploy"
   },
   "dependencies": {
     "@cloudflare/vite-plugin": "^1.26.0",

@@ -373,8 +373,14 @@ a `performance` document (artist ref + stage ref + start/end) without breaking t
   domain in `wrangler.jsonc` — currently unset); apex + www; 301 www → apex.
 - **Old domain**: `neues-brett.de` → Bulk Redirects (301, path-preserving) to the new
   domain; keep it alive at least through the festival (printed QR codes may use it).
-- **Staging**: `wrangler versions upload` preview URLs (or a separate env) for review
-  before production deploys; `noindex` header on anything non-production (see above).
+- **Staging**: `staging.grundstock-festival.de`, a Worker of its own (`env.staging` in
+  `wrangler.jsonc`) against `api.staging.grundstock-festival.de`, deployed by hand from
+  `develop` (`pnpm deploy:staging`). Not `*.workers.dev` preview URLs: they're cross-site
+  to the API, so they can't log in (grundstock-backend PLAN, Architecture). Cloudflare
+  Access (Zero Trust free plan, one-time PIN by email) keeps the public out, so nobody
+  takes a test-mode checkout for a real one; the staging Worker has its workers.dev and
+  preview URLs off, which would bypass it. `noindex` header on anything non-production
+  (see above), and no Web Analytics beacon.
 - **CI gap**: add `pnpm build` to `.github/workflows/ci.yml` — today an SSR/build break
   would only surface at deploy time. Deploys stay manual (`pnpm deploy`, never automated
   per CLAUDE.md).

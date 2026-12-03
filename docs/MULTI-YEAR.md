@@ -320,8 +320,8 @@ in [`grundstock-backend/docs/PLAN.md`](../../grundstock-backend/docs/PLAN.md)
   No Auth0 or other hosted auth.
 - **Tickets:** a go, with Mollie for payments, live before presale in January
   2027. Eventfrog stays the fallback until the first real payout.
-- **Shift management:** replaces the Airtable Helfertool after presale opens.
-  Every ticket comes with one shift.
+- **Shift management:** replaces the Airtable Helfertool. Every ticket comes
+  with one shift, picked in the checkout (the backend's PLAN, D29).
 - **Merch shop:** in the backend's backlog, after tickets and shifts.
 
 The backend owns people, money, tickets and shifts; Sanity keeps owning content,

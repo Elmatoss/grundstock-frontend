@@ -11,6 +11,7 @@ TanStack Start (SSR) deployed to Cloudflare Workers. React 19 + React Compiler, 
 - `pnpm generate-routes` — regenerate route tree (vite plugin also does this on dev/build)
 - `pnpm i18n:compile` — compile Paraglide messages into `src/paraglide/` (runs automatically on install and dev/build)
 - `pnpm build` / `pnpm deploy` — build / deploy to Cloudflare. Never deploy unprompted.
+- `pnpm build:staging` / `pnpm deploy:staging` — the same for staging (Vite mode `staging`, which selects `env.staging` in `wrangler.jsonc` and the staging API). Never `wrangler deploy --env`.
 
 Verify changes with `pnpm typecheck && pnpm check`. A PostToolUse hook auto-formats every edited file — never spend turns on pure formatting.
 

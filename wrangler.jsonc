@@ -9,5 +9,21 @@
   "routes": [
     { "pattern": "grundstock-festival.de", "custom_domain": true },
     { "pattern": "www.grundstock-festival.de", "custom_domain": true }
-  ]
+  ],
+  "env": {
+    // Talks to api.staging.grundstock-festival.de. Picked at build time, not by
+    // `wrangler deploy --env`: `vite build --mode staging` loads .env.staging,
+    // whose CLOUDFLARE_ENV selects this section (@cloudflare/vite-plugin).
+    "staging": {
+      "name": "grundstock-frontend-staging",
+      // Routes aren't inherited from the top level
+      "routes": [
+        { "pattern": "staging.grundstock-festival.de", "custom_domain": true }
+      ],
+      // Cloudflare Access guards only the custom domain; a workers.dev or
+      // preview URL would serve the same Worker without it
+      "workers_dev": false,
+      "preview_urls": false
+    }
+  }
 }

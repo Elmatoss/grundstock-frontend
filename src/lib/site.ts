@@ -42,8 +42,12 @@ export const site = {
 		iban: "DE36 4306 0967 1355 5742 00",
 	},
 	// Cloudflare Web Analytics: create the site in the CF dashboard and paste
-	// the beacon token here — the script is only injected when non-empty
-	cfBeaconToken: "2f403d1780b94f6aaa8a92c2c27531a8",
+	// the beacon token here — the script is only injected when non-empty.
+	// Production builds only, so staging and local visits don't count.
+	cfBeaconToken:
+		import.meta.env.MODE === "production"
+			? "2f403d1780b94f6aaa8a92c2c27531a8"
+			: "",
 } as const;
 
 type Shuttle = {
