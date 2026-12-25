@@ -359,6 +359,545 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/edition/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the current edition
+         * @description The edition the shop sells for: the published one with the next end, so the coming festival,
+         *     or the one running now, and whether its shop is open. None between a festival's end and the
+         *     next one's publishing.
+         */
+        get: operations["getCurrentEdition"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/edition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List editions
+         * @description Every edition, published or not, the newest year first.
+         */
+        get: operations["listEditions"];
+        put?: never;
+        /**
+         * Create an edition
+         * @description A new edition, unpublished: nothing of it is shown or sold until `setEditionPublished`.
+         */
+        post: operations["createEdition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/edition/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an edition
+         * @description One edition, published or not.
+         */
+        get: operations["getEdition"];
+        /**
+         * Update an edition
+         * @description Change an edition's year or times, published or not. A wrong one is corrected here rather than
+         *     deleted.
+         */
+        put: operations["updateEdition"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/edition/{id}/publication": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Publish or hide an edition
+         * @description Publish an edition, or hide it again. Publishing one already published keeps the time it was
+         *     first published.
+         */
+        put: operations["setEditionPublished"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Gewerke
+         * @description Every Gewerk, archived ones too, by slug.
+         */
+        get: operations["listTeams"];
+        put?: never;
+        /**
+         * Create a Gewerk
+         * @description A new Gewerk.
+         */
+        post: operations["createTeam"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/team/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update a Gewerk
+         * @description Change a Gewerk, or archive it: an archived Gewerk keeps its shift types and history, and gets
+         *     no new shift types.
+         */
+        put: operations["updateTeam"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/edition/{id}/shift-type": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List an edition's shift types
+         * @description An edition's shift types, in the order they were created.
+         */
+        get: operations["listShiftTypes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shift-type": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a shift type
+         * @description A new shift type in an edition, under a Gewerk that isn't archived.
+         */
+        post: operations["createShiftType"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shift-type/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update a shift type
+         * @description Change a shift type. Its requirement is fixed once it has shifts.
+         */
+        put: operations["updateShiftType"];
+        post?: never;
+        /**
+         * Delete a shift type
+         * @description Delete a shift type that has no shifts.
+         */
+        delete: operations["deleteShiftType"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the shifts to pick from
+         * @description The current edition's shifts a ticket of the requirement can pick, grouped by Gewerk and shift
+         *     type, with their free places. Shifts that have started aren't listed; full ones are, with 0.
+         */
+        get: operations["listOpenShifts"];
+        put?: never;
+        /**
+         * Create shifts
+         * @description Several shifts of one type at once, each with the same capacity.
+         */
+        post: operations["createShifts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/edition/{id}/shift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List an edition's shifts
+         * @description An edition's shifts with their places taken, by start.
+         */
+        get: operations["listShifts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shift/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update a shift
+         * @description Change a shift's times or capacity. The capacity can't be lowered below the places taken.
+         */
+        put: operations["updateShift"];
+        post?: never;
+        /**
+         * Delete a shift
+         * @description Delete a shift nobody ever picked or was invited to.
+         */
+        delete: operations["deleteShift"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/product": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the shop's products
+         * @description The current edition's products the shop lists, in its order, each with what's left of it at
+         *     which price. Also the ones whose sale hasn't started or is over, and sold-out ones.
+         */
+        get: operations["listShopProducts"];
+        put?: never;
+        /**
+         * Create a product
+         * @description A new product in an edition, with its price tiers.
+         */
+        post: operations["createProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/edition/{id}/product": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List an edition's products
+         * @description An edition's products, hidden ones too, with how many are sold and held, and per shift
+         *     requirement the tickets left against the free shift places.
+         */
+        get: operations["listProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/product/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a product
+         * @description One product, with how many are sold and held.
+         */
+        get: operations["getProduct"];
+        /**
+         * Update a product
+         * @description Change a product and its price tiers, which are replaced as a whole. Its kind and shift
+         *     requirement are fixed once it was ordered or invited to, and neither its capacity nor its tiers'
+         *     total can be lowered below the tickets sold and held. Orders keep the price, VAT rate and name
+         *     they were made with.
+         */
+        put: operations["updateProduct"];
+        post?: never;
+        /**
+         * Delete a product
+         * @description Delete a product nobody ever ordered or was invited to, with its price tiers.
+         */
+        delete: operations["deleteProduct"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Place an order
+         * @description Order a cart, as a guest or signed in: holds its tickets, seats and shift places for 30 minutes,
+         *     or none of them. A guest's address that has an account gets the order there, without signing
+         *     anyone in.
+         */
+        post: operations["createOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/order/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an order's status
+         * @description An order's status, for whoever has its access token.
+         */
+        get: operations["getOrderStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/order/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pay an order
+         * @description Start paying an order online, given its access token: answers Mollie's page for it, the same one
+         *     while that's open. The order is `awaiting_payment` from then on, and held until `reservedUntil`
+         *     as before.
+         */
+        post: operations["payOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/order/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel an order
+         * @description Give up an order that isn't paid, given its access token: its tickets, seats and shift places are
+         *     free at once. Also answers 204 when it's cancelled or expired already. Mollie's page stays open
+         *     until its payment expires; whoever still pays there gets the money back.
+         */
+        post: operations["cancelOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/edition/{id}/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List an edition's orders
+         * @description A page of an edition's orders, newest first unless sorted otherwise. `search` finds the orders of
+         *     a reference, or of a buyer's or holder's address.
+         */
+        get: operations["listOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/order/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an order
+         * @description An order with its lines, holders and their tickets, its payments, and who moved it to which
+         *     status.
+         */
+        get: operations["getOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/order/{id}/payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a payment by hand
+         * @description Record that an order was paid in full in cash or by a transfer, which issues its tickets. The
+         *     order's history names the admin. One whose reservation is over is paid too if its tickets and
+         *     shift places are still free.
+         */
+        post: operations["recordOrderPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payment/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Receive Mollie's webhook
+         * @description Mollie's webhook, for Mollie alone: a payment's status changed. The call proves nothing about who
+         *     makes it, so it only names the payment, which we then ask Mollie about. An id we don't know gets
+         *     the same answer.
+         */
+        post: operations["receivePaymentWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ticket/manage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a ticket by its manage link
+         * @description The ticket of a manage link, signed in or not, until its edition is over.
+         */
+        get: operations["getManagedTicket"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -435,10 +974,13 @@ export interface components {
         ErrorDto: {
             /** @description The HTTP status, repeated for clients that only keep the body. */
             statusCode: number;
-            errorCode: "ALTCHA_FAILED" | "BAD_GATEWAY" | "BAD_REQUEST" | "CONFLICT" | "EDITION_YEAR_TAKEN" | "EMAIL_TAKEN" | "FORBIDDEN" | "INTERNAL" | "INVALID_CREDENTIALS" | "INVALID_TOKEN" | "LAST_ADMIN" | "NOT_FOUND" | "TOO_MANY_REQUESTS" | "UNAUTHENTICATED" | "UNAVAILABLE" | "UNPROCESSABLE" | "VALIDATION_FAILED" | "WRONG_PASSWORD";
+            errorCode: "ALTCHA_FAILED" | "BAD_GATEWAY" | "BAD_REQUEST" | "CAPACITY_TOO_LOW" | "CONFLICT" | "EDITION_YEAR_TAKEN" | "EMAIL_TAKEN" | "FORBIDDEN" | "INTERNAL" | "INVALID_CREDENTIALS" | "INVALID_TOKEN" | "INVITATION_TAKEN" | "LAST_ADMIN" | "NOT_FOUND" | "PAYMENT_UNDER_WAY" | "PRICE_CHANGED" | "PRODUCT_IN_USE" | "SALE_CLOSED" | "SHIFT_IN_USE" | "SHIFT_TYPE_IN_USE" | "SOLD_OUT" | "TEAM_SLUG_TAKEN" | "TOO_MANY_REQUESTS" | "UNAUTHENTICATED" | "UNAVAILABLE" | "UNPROCESSABLE" | "VALIDATION_FAILED" | "WRONG_PASSWORD";
             /** @description For developers and logs; the frontend shows its own text per `errorCode`. */
             message: string;
-            /** @description Only with `VALIDATION_FAILED` from type validation: the paths that didn't match. */
+            /**
+             * @description The parts of the request that are wrong: always with `VALIDATION_FAILED` from type validation, and
+             *     with the codes of rules checked in code whose route says so (`SOLD_OUT`: what ran out).
+             */
             errors?: components["schemas"]["ValidationErrorDto"][];
         };
         ValidationErrorDto: {
@@ -447,7 +989,7 @@ export interface components {
              *     whole body.
              */
             path: string;
-            /** @description The type the value should have had, as typia describes it. */
+            /** @description For developers: the type the value should have had, as typia describes it, or the rule it broke. */
             expected: string;
         };
         /**
@@ -588,6 +1130,724 @@ export interface components {
         };
         UserRoleUpdateDto: {
             role: "admin" | "checkin" | "shift_lead" | "visitor";
+        };
+        /** @description The edition the shop sells for: the published one with the next end (D30). */
+        CurrentEditionDto: {
+            /** @description Sanity's `festivalEdition` of the same year holds its programme. */
+            year: number;
+            /**
+             * Format: date-time
+             * @description Einlass.
+             */
+            startsAt: string;
+            /**
+             * Format: date-time
+             * @description The end of Abreise.
+             */
+            endsAt: string;
+            shop: components["schemas"]["ShopDto"];
+        };
+        /** @description Whether anything can be bought now, from the sale windows and stock of the listed products. */
+        ShopDto: {
+            /**
+             * @description `open`: something can be bought. `upcoming`: nothing now, but something goes on sale at
+             *     `opensAt`. `sold_out`: nothing left of what's on sale, though a reservation that runs out can
+             *     open the shop again. `closed`: every sale is over, or nothing is listed.
+             */
+            state: "closed" | "open" | "sold_out" | "upcoming";
+            /** @description When the next product goes on sale; null unless `upcoming`. */
+            opensAt: null | string;
+        };
+        /** @description A festival year, as admins see it (D30). */
+        EditionDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description Sanity's `festivalEdition` of the same year holds its programme. */
+            year: number;
+            /**
+             * Format: date-time
+             * @description Einlass.
+             */
+            startsAt: string;
+            /**
+             * Format: date-time
+             * @description The end of Abreise.
+             */
+            endsAt: string;
+            /** @description When it was first published; null while it's hidden, and nothing of it is shown or sold. */
+            publishedAt: null | string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        /** @description A new festival year, created unpublished. */
+        EditionCreateDto: {
+            year: number;
+            /**
+             * Format: date-time
+             * @description Einlass, in `year` (read in Berlin).
+             */
+            startsAt: string;
+            /**
+             * Format: date-time
+             * @description The end of Abreise; after `startsAt`.
+             */
+            endsAt: string;
+        };
+        /** @description All of an edition's fields but whether it's published, which `setEditionPublished` changes. */
+        EditionUpdateDto: {
+            /** @description Sanity's `festivalEdition` links by it, so a changed year has to change there too. */
+            year: number;
+            /**
+             * Format: date-time
+             * @description Einlass, in `year` (read in Berlin).
+             */
+            startsAt: string;
+            /**
+             * Format: date-time
+             * @description The end of Abreise; after `startsAt`.
+             */
+            endsAt: string;
+        };
+        EditionPublicationUpdateDto: {
+            /** @description True publishes the edition, false hides it again. */
+            published: boolean;
+        };
+        /** @description A text in both languages the product speaks (D20); the frontend picks the reader's. */
+        LocalizedTextDto: {
+            de: string;
+            en: string;
+        };
+        /** @description A Gewerk (D19), as admins see it. */
+        TeamDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description Stable, for URLs and seeds: lowercase words joined by hyphens. */
+            slug: string;
+            name: components["schemas"]["LocalizedTextDto"];
+            description: null | components["schemas"]["LocalizedTextDto"];
+            /** @description When it was first archived; null while it's in use. An archived Gewerk gets no new shift types. */
+            archivedAt: null | string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        TeamCreateDto: {
+            /** @description Lowercase words joined by hyphens, e.g. `auf-abbau`. Unique. */
+            slug: string;
+            name: components["schemas"]["LocalizedTextDto"];
+            description: null | components["schemas"]["LocalizedTextDto"];
+        };
+        /** @description All of a Gewerk's fields. */
+        TeamUpdateDto: {
+            /** @description Lowercase words joined by hyphens, e.g. `auf-abbau`. Unique. */
+            slug: string;
+            name: components["schemas"]["LocalizedTextDto"];
+            description: null | components["schemas"]["LocalizedTextDto"];
+            /** @description True archives it (keeping the first time), false takes it back into use. */
+            archived: boolean;
+        };
+        /** @description What a shift is (Bar, Küche, Aufbau) in one edition, under its Gewerk. */
+        ShiftTypeDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            editionId: string;
+            /** Format: uuid */
+            teamId: string;
+            name: components["schemas"]["LocalizedTextDto"];
+            description: null | components["schemas"]["LocalizedTextDto"];
+            /** @description Whose shifts these are: festival tickets pick `standard` ones, Mittelgschaftler:innen theirs. */
+            requirement: "mittelgschaftler" | "standard";
+        };
+        ShiftTypeCreateDto: {
+            /** Format: uuid */
+            editionId: string;
+            /**
+             * Format: uuid
+             * @description A Gewerk that isn't archived.
+             */
+            teamId: string;
+            name: components["schemas"]["LocalizedTextDto"];
+            description: null | components["schemas"]["LocalizedTextDto"];
+            requirement: "mittelgschaftler" | "standard";
+        };
+        /** @description All of a shift type's fields but its edition, which stays. */
+        ShiftTypeUpdateDto: {
+            /**
+             * Format: uuid
+             * @description Moving it to another Gewerk needs one that isn't archived.
+             */
+            teamId: string;
+            name: components["schemas"]["LocalizedTextDto"];
+            description: null | components["schemas"]["LocalizedTextDto"];
+            /** @description Fixed once the type has shifts. */
+            requirement: "mittelgschaftler" | "standard";
+        };
+        /** @description A shift that hasn't started. */
+        OpenShiftDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            /** @description 0 when it's full. */
+            freePlaces: number;
+        };
+        OpenShiftTypeDto: {
+            /** Format: uuid */
+            id: string;
+            name: components["schemas"]["LocalizedTextDto"];
+            description: null | components["schemas"]["LocalizedTextDto"];
+            shifts: components["schemas"]["OpenShiftDto"][];
+        };
+        /** @description A Gewerk with its shift types and their shifts that can be picked, for the shift picker. */
+        TeamShiftsDto: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            name: components["schemas"]["LocalizedTextDto"];
+            description: null | components["schemas"]["LocalizedTextDto"];
+            shiftTypes: components["schemas"]["OpenShiftTypeDto"][];
+        };
+        ShiftQueryDto: {
+            /** @description The requirement of the ticket the shift is for (its product's `shiftRequirement`). */
+            requirement: "mittelgschaftler" | "standard";
+        };
+        /** @description A shift, as admins see it. */
+        ShiftDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            shiftTypeId: string;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            capacity: number;
+            /**
+             * @description Places taken: booked tickets, active reservations and open invitations (D48). A payment that
+             *     arrived late may take it above the capacity.
+             */
+            taken: number;
+        };
+        /** @description Several shifts of one type at once, each with the same capacity. */
+        ShiftCreateDto: {
+            /** Format: uuid */
+            shiftTypeId: string;
+            capacity: number;
+            times: components["schemas"]["ShiftTimesDto"][];
+        };
+        ShiftTimesDto: {
+            /** Format: date-time */
+            startsAt: string;
+            /**
+             * Format: date-time
+             * @description After `startsAt`.
+             */
+            endsAt: string;
+        };
+        /** @description All of a shift's fields but its type. */
+        ShiftUpdateDto: {
+            /** Format: date-time */
+            startsAt: string;
+            /**
+             * Format: date-time
+             * @description After `startsAt`.
+             */
+            endsAt: string;
+            /** @description Not lowered below the places taken; a shift past its capacity may keep it. */
+            capacity: number;
+        };
+        ShopPriceDto: {
+            /** @description Gross. */
+            priceCents: number;
+            /** @description Left at this price; the last is also limited by the stock and the free shift places. Null: no limit. */
+            available: null | number;
+        };
+        /** @description A product the shop lists, before, during or after its sale. */
+        ShopProductDto: {
+            /** Format: uuid */
+            id: string;
+            kind: "merch" | "shuttle" | "ticket" | "token";
+            name: components["schemas"]["LocalizedTextDto"];
+            description: null | components["schemas"]["LocalizedTextDto"];
+            /** @description In basis points: 700 is 7 %. Prices include it. */
+            vatRateBp: number;
+            maxPerOrder: number;
+            /** @description Unless `none`, each ticket picks a shift of `GET /shift?requirement=…`. */
+            shiftRequirement: "mittelgschaftler" | "none" | "standard";
+            /** Format: date-time */
+            saleStartsAt: string;
+            /** Format: date-time */
+            saleEndsAt: string;
+            /**
+             * @description What's left, cheapest first: a cart takes its tickets from the first price on, and one that needs
+             *     more than it has left pays the next price for the rest. Empty when it's sold out.
+             */
+            prices: components["schemas"]["ShopPriceDto"][];
+        };
+        EditionProductsDto: {
+            /** @description Hidden ones too, in the shop's order. */
+            products: components["schemas"]["ProductDto"][];
+            /** @description One per requirement: whether its shifts cover its tickets. */
+            shiftCoverage: components["schemas"]["ShiftCoverageDto"][];
+        };
+        /** @description One price of a product (D45). Its tiers sell in their order, each for its number of tickets. */
+        PriceTierDto: {
+            /** @description Gross. Each tier is dearer than the one before. 0 only for a hidden product. */
+            priceCents: number;
+            /** @description How many tickets it's for; null for whatever is left, which only the last tier may be. */
+            quantity: null | number;
+        };
+        /** @description A product, as admins see it. */
+        ProductDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            editionId: string;
+            kind: "merch" | "shuttle" | "ticket" | "token";
+            name: components["schemas"]["LocalizedTextDto"];
+            description: null | components["schemas"]["LocalizedTextDto"];
+            /** @description In basis points: 700 is 7 % (D15). */
+            vatRateBp: number;
+            /** @description Null for no limit of its own. */
+            capacity: null | number;
+            /** Format: date-time */
+            saleStartsAt: string;
+            /** Format: date-time */
+            saleEndsAt: string;
+            /** @description Not listed in the shop, sold only through an invitation (D46). */
+            hidden: boolean;
+            maxPerOrder: number;
+            shiftRequirement: "mittelgschaftler" | "none" | "standard";
+            position: number;
+            /** @description In the order they sell. */
+            prices: components["schemas"]["PriceTierDto"][];
+            /** @description In paid orders. A payment that arrived late may take it above the capacity. */
+            sold: number;
+            /** @description In reservations that haven't run out (D48). */
+            held: number;
+        };
+        /** @description The tickets on sale against the shift places they need: fewer places sell the tickets out early. */
+        ShiftCoverageDto: {
+            requirement: "mittelgschaftler" | "standard";
+            /**
+             * @description Tickets left to sell, without those of open invitations, whose shift place is taken already. Null
+             *     when one of the products has no limit but the shift places.
+             */
+            ticketsLeft: null | number;
+            /** @description Free places of the shifts that haven't started. */
+            freePlaces: number;
+        };
+        ProductCreateDto: {
+            /** @description Fixed once it was ordered or invited to. */
+            kind: "shuttle" | "ticket";
+            name: components["schemas"]["LocalizedTextDto"];
+            description: null | components["schemas"]["LocalizedTextDto"];
+            /** @description In basis points: 700 is 7 % (D15). Orders keep the rate they were made with. */
+            vatRateBp: number;
+            /**
+             * @description How many there are; null for no limit of its own. Not lowered below the ones sold and held; a
+             *     product past its capacity may keep it.
+             */
+            capacity: null | number;
+            /** Format: date-time */
+            saleStartsAt: string;
+            /**
+             * Format: date-time
+             * @description After `saleStartsAt`, and by the edition's end.
+             */
+            saleEndsAt: string;
+            /** @description Not listed in the shop, sold only through an invitation (D46). */
+            hidden: boolean;
+            /** @description An order has at most 10 holders. */
+            maxPerOrder: number;
+            /** @description The shift a ticket's holder picks; `none` for a shuttle. Fixed once it was ordered or invited to. */
+            shiftRequirement: "mittelgschaftler" | "none" | "standard";
+            /** @description The shop lists products in this order. */
+            position: number;
+            /**
+             * @description Its price, or its tiers in the order they sell, counted from the first ticket sold. Replaced as a
+             *     whole. Like the capacity, their total isn't lowered below the tickets sold and held.
+             */
+            prices: components["schemas"]["PriceTierDto"][];
+            /** Format: uuid */
+            editionId: string;
+        };
+        /** @description All of a product's fields but its edition, which stays. */
+        ProductUpdateDto: {
+            /** @description Fixed once it was ordered or invited to. */
+            kind: "shuttle" | "ticket";
+            name: components["schemas"]["LocalizedTextDto"];
+            description: null | components["schemas"]["LocalizedTextDto"];
+            /** @description In basis points: 700 is 7 % (D15). Orders keep the rate they were made with. */
+            vatRateBp: number;
+            /**
+             * @description How many there are; null for no limit of its own. Not lowered below the ones sold and held; a
+             *     product past its capacity may keep it.
+             */
+            capacity: null | number;
+            /** Format: date-time */
+            saleStartsAt: string;
+            /**
+             * Format: date-time
+             * @description After `saleStartsAt`, and by the edition's end.
+             */
+            saleEndsAt: string;
+            /** @description Not listed in the shop, sold only through an invitation (D46). */
+            hidden: boolean;
+            /** @description An order has at most 10 holders. */
+            maxPerOrder: number;
+            /** @description The shift a ticket's holder picks; `none` for a shuttle. Fixed once it was ordered or invited to. */
+            shiftRequirement: "mittelgschaftler" | "none" | "standard";
+            /** @description The shop lists products in this order. */
+            position: number;
+            /**
+             * @description Its price, or its tiers in the order they sell, counted from the first ticket sold. Replaced as a
+             *     whole. Like the capacity, their total isn't lowered below the tickets sold and held.
+             */
+            prices: components["schemas"]["PriceTierDto"][];
+        };
+        /** @description An order just placed: what the buyer gave, at the prices it was reserved for. */
+        CreatedOrderDto: {
+            /** @description What the buyer quotes, e.g. `GS27-7KQ4M9`. */
+            reference: string;
+            /**
+             * @description With the reference, it reads the order's status, pays and cancels it. Only this answer holds it, so
+             *     keep it for the order page.
+             */
+            accessToken: string;
+            status: "awaiting_payment" | "cancelled" | "expired" | "paid" | "refunded" | "reserved";
+            /**
+             * Format: date-time
+             * @description The tickets, seats and shift places are held until then.
+             */
+            reservedUntil: string;
+            /** @description Gross, the sum of the lines. */
+            totalCents: number;
+            lines: components["schemas"]["CreatedOrderLineDto"][];
+        };
+        CreatedOrderHolderDto: {
+            firstName: string;
+            lastName: string;
+            /** @description Null when the ticket goes to the buyer, also for a holder given the buyer's address. */
+            email: null | string;
+            shiftId: null | string;
+        };
+        /** @description One product at one price: a product whose tickets cross a price tier has two lines. */
+        CreatedOrderLineDto: {
+            /** Format: uuid */
+            productId: string;
+            productName: components["schemas"]["LocalizedTextDto"];
+            /** @description Gross. */
+            unitPriceCents: number;
+            /** @description In basis points: 700 is 7 %. */
+            vatRateBp: number;
+            /** @description One per ticket or seat. */
+            holders: components["schemas"]["CreatedOrderHolderDto"][];
+        };
+        /**
+         * @description A cart to order. A guest gives `email`, `firstName`, `lastName` and `locale`; whoever is signed in
+         *     orders with their account and gives none of the four.
+         */
+        OrderCreateDto: {
+            /** @description The ALTCHA widget's payload: its solution to a challenge from `GET /altcha/challenge`. */
+            altcha: string;
+            /**
+             * Format: email
+             * @description The guest's address. One that has an account gets the order there, without signing in.
+             */
+            email?: string;
+            firstName?: string;
+            lastName?: string;
+            /** @description The language of the mails to an address without an account yet. */
+            locale?: "de" | "en";
+            /**
+             * @description The Ticketbedingungen.
+             * @constant
+             */
+            termsAccepted: true;
+            /** @description One per product, with at most 10 holders in all. */
+            lines: components["schemas"]["OrderLineCreateDto"][];
+            /** @description The total the buyer was shown, from the prices of `GET /product`. */
+            expectedTotalCents: number;
+        };
+        OrderHolderCreateDto: {
+            firstName: string;
+            lastName: string;
+            /**
+             * Format: email
+             * @description Where the ticket goes; to the buyer when left out.
+             */
+            email?: string;
+            /** @description From `GET /shift`, exactly when the product's `shiftRequirement` isn't `none`. */
+            shiftId?: string;
+        };
+        OrderLineCreateDto: {
+            productId: string;
+            /** @description One per ticket or seat, at most the product's `maxPerOrder`. The first pay the cheaper price. */
+            holders: components["schemas"]["OrderHolderCreateDto"][];
+        };
+        /** @description A payment that couldn't pay the order any more, so its money goes back in full. */
+        OrderRefundDto: {
+            /**
+             * @description Why: when the money arrived, what the order needs was `sold_out`, the order was cancelled, or it was
+             *     paid already.
+             */
+            reason: "already_paid" | "order_cancelled" | "sold_out";
+            /** @description Gross. */
+            amountCents: number;
+        };
+        /** @description All an order's access token shows. */
+        OrderStatusDto: {
+            /** @description `expired` as soon as a `reserved` order's time is up. */
+            status: "awaiting_payment" | "cancelled" | "expired" | "paid" | "refunded" | "reserved";
+            /** Format: date-time */
+            reservedUntil: string;
+            /** @description Gross. */
+            totalCents: number;
+            /**
+             * @description How the newest online payment stands, as far as we've heard from Mollie; null when none was
+             *     started. After `cancelled`, `expired` or `failed`, an `awaiting_payment` order can start another
+             *     until `reservedUntil`, and after `paid` as well: that money went back before it could pay the order.
+             *     With any other order that isn't `paid`, `paid` is money that goes back by us, see `refund`, or that
+             *     went back by a chargeback or by hand.
+             */
+            paymentStatus: null | "authorized" | "cancelled" | "expired" | "failed" | "open" | "paid" | "pending";
+            /**
+             * @description The newest payment we give back, by hand if our refund failed; null when there's none, as nearly
+             *     always, and for money that went back without us.
+             */
+            refund: null | components["schemas"]["OrderRefundDto"];
+        };
+        OrderStatusQueryDto: {
+            reference: string;
+            /** @description The order's `accessToken`. */
+            token: string;
+        };
+        StartedPaymentDto: {
+            /**
+             * Format: uri
+             * @description Mollie's page, to send the buyer to. It sends them back to the order page.
+             */
+            checkoutUrl: string;
+        };
+        OrderPayDto: {
+            reference: string;
+            /** @description The order's `accessToken`. */
+            token: string;
+        };
+        OrderCancelDto: {
+            reference: string;
+            /** @description The order's `accessToken`. */
+            token: string;
+        };
+        OrderBuyerDto: {
+            /** Format: uuid */
+            userId: string;
+            /** @description As the buyer gave it for this order. */
+            firstName: string;
+            lastName: string;
+            /** @description Their account's; null once that's deleted. */
+            email: null | string;
+        };
+        OrderPageDto: {
+            meta: components["schemas"]["PageMetaDto"];
+            /** @description The orders on the requested page. */
+            data: components["schemas"]["OrderSummaryDto"][];
+        };
+        /** @description An order in a list, for admins. */
+        OrderSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description What the buyer quotes, e.g. `GS27-7KQ4M9`. */
+            reference: string;
+            /** @description `expired` as soon as a `reserved` order's time is up. */
+            status: "awaiting_payment" | "cancelled" | "expired" | "paid" | "refunded" | "reserved";
+            buyer: components["schemas"]["OrderBuyerDto"];
+            /** @description Gross, the sum of the lines. */
+            totalCents: number;
+            /**
+             * Format: date-time
+             * @description Until then an unpaid order holds its tickets, seats and shift places.
+             */
+            reservedUntil: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        OrderQueryDto: {
+            /**
+             * @description How many items to skip.
+             * @default 0
+             */
+            offset: number;
+            /**
+             * @description Items per page.
+             * @default 10
+             */
+            limit: number;
+            /** @description `desc` when left out. */
+            sortDir?: "asc" | "desc";
+            /** @description An order's whole reference, or the whole address of a buyer or holder, in any case. */
+            search?: string;
+        };
+        OrderAdminDto: {
+            /** Format: uuid */
+            userId: string;
+            /** @description Null once the account is deleted. */
+            firstName: null | string;
+            lastName: null | string;
+        };
+        /** @description An order with its holders, tickets and payments, for admins. */
+        OrderDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description What the buyer quotes, e.g. `GS27-7KQ4M9`. */
+            reference: string;
+            /** @description `expired` as soon as a `reserved` order's time is up. */
+            status: "awaiting_payment" | "cancelled" | "expired" | "paid" | "refunded" | "reserved";
+            buyer: components["schemas"]["OrderBuyerDto"];
+            /** @description Gross, the sum of the lines. */
+            totalCents: number;
+            /**
+             * Format: date-time
+             * @description Until then an unpaid order holds its tickets, seats and shift places.
+             */
+            reservedUntil: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            editionId: string;
+            lines: components["schemas"]["OrderLineDto"][];
+            payments: components["schemas"]["OrderPaymentDto"][];
+            /** @description Every status it had, the first one first. */
+            history: components["schemas"]["OrderHistoryDto"][];
+        };
+        OrderHistoryDto: {
+            status: "awaiting_payment" | "cancelled" | "expired" | "paid" | "refunded" | "reserved";
+            /** Format: date-time */
+            changedAt: string;
+            /** @description The admin who did it; null for the buyer, a payment through Mollie, or the reservation's end. */
+            changedBy: null | components["schemas"]["OrderAdminDto"];
+        };
+        OrderHolderDto: {
+            firstName: string;
+            lastName: string;
+            /** @description Null when the ticket goes to the buyer, or once its holder's account is deleted. */
+            email: null | string;
+            shift: null | components["schemas"]["OrderShiftDto"];
+            /** @description Null until the order is paid. */
+            ticket: null | components["schemas"]["OrderTicketDto"];
+        };
+        /** @description One product at one price: a product whose tickets cross a price tier has two lines. */
+        OrderLineDto: {
+            /** Format: uuid */
+            productId: string;
+            /** @description Its name when it was ordered. */
+            productName: components["schemas"]["LocalizedTextDto"];
+            /** @description Gross. */
+            unitPriceCents: number;
+            /** @description In basis points: 700 is 7 %. */
+            vatRateBp: number;
+            /** @description One per ticket or seat. */
+            holders: components["schemas"]["OrderHolderDto"][];
+        };
+        OrderPaymentDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description `manual` is cash or a transfer an admin recorded, `free` an order of €0. */
+            method: "free" | "manual" | "mollie";
+            status: "authorized" | "cancelled" | "expired" | "failed" | "open" | "paid" | "pending";
+            /** @description Gross. */
+            amountCents: number;
+            /** @description Null until it's paid. */
+            paidAt: null | string;
+            /** @description What went back of it, or is about to, the first one first. */
+            refunds: components["schemas"]["PaymentRefundDto"][];
+        };
+        OrderShiftDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description The shift type's. */
+            name: components["schemas"]["LocalizedTextDto"];
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+        };
+        OrderTicketDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description What its QR code holds. */
+            code: string;
+            status: "cancelled" | "valid";
+        };
+        PaymentRefundDto: {
+            /** @description `automatic` is one we made, `manual` one made in Mollie's dashboard. */
+            kind: "automatic" | "chargeback" | "manual";
+            /** @description Why we made it; null for the other two. */
+            reason: null | "already_paid" | "order_cancelled" | "sold_out";
+            /** @description A chargeback is `refunded`, and `failed` once it's reversed. */
+            status: "cancelled" | "failed" | "pending" | "processing" | "queued" | "refunded" | "requested";
+            amountCents: number;
+            /** @description When the money left us; null while it hasn't. */
+            movedAt: null | string;
+            /** @description When it came back, by a refund that failed or a chargeback that was reversed. */
+            cameBackAt: null | string;
+        };
+        OrderPaymentCreateDto: {
+            /**
+             * Format: date-time
+             * @description When the money came in, not in the future; now when left out.
+             */
+            paidAt?: string;
+        };
+        /** @description What Mollie posts: which payment changed, not how. Further fields are ignored. */
+        PaymentWebhookDto: {
+            /** @description Mollie's id of the payment. */
+            id: string;
+        };
+        /** @description A ticket or shuttle seat, as its manage link shows it. */
+        ManagedTicketDto: {
+            /** @description What the QR code holds: 12 characters, upper case. */
+            code: string;
+            /** @description A `cancelled` one doesn't get anyone in. */
+            status: "cancelled" | "valid";
+            holder: components["schemas"]["TicketHolderDto"];
+            product: components["schemas"]["TicketProductDto"];
+            /** @description Null for a ticket without a shift, and for a cancelled one. */
+            shift: null | components["schemas"]["TicketShiftDto"];
+            edition: components["schemas"]["TicketEditionDto"];
+        };
+        TicketEditionDto: {
+            year: number;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+        };
+        TicketHolderDto: {
+            firstName: string;
+            lastName: string;
+        };
+        TicketProductDto: {
+            kind: "merch" | "shuttle" | "ticket" | "token";
+            /** @description Its name when it was ordered. */
+            name: components["schemas"]["LocalizedTextDto"];
+        };
+        TicketShiftDto: {
+            /** @description The shift type's. */
+            name: components["schemas"]["LocalizedTextDto"];
+            /** @description The Gewerk's. */
+            teamName: components["schemas"]["LocalizedTextDto"];
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+        };
+        TicketManageQueryDto: {
+            /** @description The token of the ticket's manage link. */
+            token: string;
         };
         /** @description `/health`'s body: the overall status and each check's, never a reason, since the route is public. */
         HealthDto: {
@@ -1332,6 +2592,1856 @@ export interface operations {
             };
             /** @description `LAST_ADMIN`: another admin demoted this one at the same time. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    getCurrentEdition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrentEditionDto"];
+                };
+            };
+            /** @description `NOT_FOUND`: no published edition is coming up or running. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    listEditions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditionDto"][];
+                };
+            };
+            /** @description `UNAUTHENTICATED`: not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `FORBIDDEN`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    createEdition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditionCreateDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditionDto"];
+                };
+            };
+            /** @description `VALIDATION_FAILED`: the body doesn't match `EditionCreateDto`, it ends before it starts, or it starts in another year (in Berlin). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `UNAUTHENTICATED`: not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `FORBIDDEN`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `EDITION_YEAR_TAKEN`: there is an edition for that year already. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    getEdition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditionDto"];
+                };
+            };
+            /** @description `VALIDATION_FAILED`: the id isn't a UUID. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `UNAUTHENTICATED`: not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `FORBIDDEN`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such edition. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    updateEdition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditionUpdateDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditionDto"];
+                };
+            };
+            /** @description `VALIDATION_FAILED`: the id isn't a UUID, the body doesn't match `EditionUpdateDto`, it ends before it starts, or it starts in another year (in Berlin). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `UNAUTHENTICATED`: not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `FORBIDDEN`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such edition. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `EDITION_YEAR_TAKEN`: another edition has that year. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    setEditionPublished: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditionPublicationUpdateDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditionDto"];
+                };
+            };
+            /** @description `VALIDATION_FAILED`: the id isn't a UUID, or the body doesn't match `EditionPublicationUpdateDto`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `UNAUTHENTICATED`: not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `FORBIDDEN`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such edition. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    listTeams: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamDto"][];
+                };
+            };
+            /** @description `UNAUTHENTICATED`: not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `FORBIDDEN`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    createTeam: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamCreateDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamDto"];
+                };
+            };
+            /** @description `VALIDATION_FAILED`: the body doesn't match `TeamCreateDto`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `UNAUTHENTICATED`: not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `FORBIDDEN`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `TEAM_SLUG_TAKEN`: another Gewerk has that slug. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    updateTeam: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamUpdateDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamDto"];
+                };
+            };
+            /** @description `VALIDATION_FAILED`: the id isn't a UUID, or the body doesn't match `TeamUpdateDto`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `UNAUTHENTICATED`: not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `FORBIDDEN`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such Gewerk. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `TEAM_SLUG_TAKEN`: another Gewerk has that slug. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    listShiftTypes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftTypeDto"][];
+                };
+            };
+            /** @description `VALIDATION_FAILED`: the id isn't a UUID. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `UNAUTHENTICATED`: not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `FORBIDDEN`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such edition. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    createShiftType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShiftTypeCreateDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftTypeDto"];
+                };
+            };
+            /** @description `VALIDATION_FAILED`: the body doesn't match `ShiftTypeCreateDto`, or its edition or Gewerk doesn't exist, or the Gewerk is archived. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `UNAUTHENTICATED`: not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `FORBIDDEN`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    updateShiftType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShiftTypeUpdateDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftTypeDto"];
+                };
+            };
+            /** @description `VALIDATION_FAILED`: the id isn't a UUID, the body doesn't match `ShiftTypeUpdateDto`, or it moves to a Gewerk that doesn't exist or is archived. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `UNAUTHENTICATED`: not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `FORBIDDEN`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such shift type. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `SHIFT_TYPE_IN_USE`: it changes the requirement of a type that has shifts. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    deleteShiftType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `VALIDATION_FAILED`: the id isn't a UUID. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `UNAUTHENTICATED`: not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `FORBIDDEN`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such shift type. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `SHIFT_TYPE_IN_USE`: it has shifts. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    listOpenShifts: {
+        parameters: {
+            query: {
+                /** @description The requirement of the ticket the shift is for (its product's `shiftRequirement`). */
+                requirement: "mittelgschaftler" | "standard";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamShiftsDto"][];
+                };
+            };
+            /** @description `VALIDATION_FAILED`: the query doesn't match `ShiftQueryDto`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `NOT_FOUND`: no published edition is coming up or running. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    createShifts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShiftCreateDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftDto"][];
+                };
+            };
+            /** @description `VALIDATION_FAILED`: the body doesn't match `ShiftCreateDto`, a shift ends before it starts or has a time outside the years 1–9999, or the shift type doesn't exist. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `UNAUTHENTICATED`: not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `FORBIDDEN`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    listShifts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftDto"][];
+                };
+            };
+            /** @description `VALIDATION_FAILED`: the id isn't a UUID. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `UNAUTHENTICATED`: not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `FORBIDDEN`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such edition. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    updateShift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShiftUpdateDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftDto"];
+                };
+            };
+            /** @description `VALIDATION_FAILED`: the id isn't a UUID, the body doesn't match `ShiftUpdateDto`, or it ends before it starts or has a time outside the years 1–9999. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `UNAUTHENTICATED`: not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `FORBIDDEN`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such shift. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `CAPACITY_TOO_LOW`: it lowers the capacity below the places taken. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    deleteShift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `VALIDATION_FAILED`: the id isn't a UUID. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `UNAUTHENTICATED`: not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `FORBIDDEN`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such shift. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `SHIFT_IN_USE`: a reservation, an invitation or a ticket refers to it. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    listShopProducts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShopProductDto"][];
+                };
+            };
+            /** @description `NOT_FOUND`: no published edition is coming up or running. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    createProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductCreateDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductDto"];
+                };
+            };
+            /** @description `VALIDATION_FAILED`: the body doesn't match `ProductCreateDto`, its edition doesn't exist, its sale ends before it starts, after the edition or outside the years 1–9999, a shuttle requires a shift, its tiers don't get dearer or one before the last has no quantity, or it's free without being hidden. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `UNAUTHENTICATED`: not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `FORBIDDEN`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    listProducts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditionProductsDto"];
+                };
+            };
+            /** @description `VALIDATION_FAILED`: the id isn't a UUID. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `UNAUTHENTICATED`: not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `FORBIDDEN`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such edition. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    getProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductDto"];
+                };
+            };
+            /** @description `VALIDATION_FAILED`: the id isn't a UUID. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `UNAUTHENTICATED`: not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `FORBIDDEN`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such product. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    updateProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductUpdateDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductDto"];
+                };
+            };
+            /** @description `VALIDATION_FAILED`: the id isn't a UUID, the body doesn't match `ProductUpdateDto`, its sale ends before it starts, after the edition or outside the years 1–9999, a shuttle requires a shift, its tiers don't get dearer or one before the last has no quantity, or it's free without being hidden. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `UNAUTHENTICATED`: not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `FORBIDDEN`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such product. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `PRODUCT_IN_USE`: it changes the kind or shift requirement of a product that was ordered or invited to; `CAPACITY_TOO_LOW`: it lowers the capacity or the tiers' total below the tickets sold and held. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    deleteProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `VALIDATION_FAILED`: the id isn't a UUID. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `UNAUTHENTICATED`: not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `FORBIDDEN`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such product. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `PRODUCT_IN_USE`: an order or an invitation refers to it. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    createOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderCreateDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedOrderDto"];
+                };
+            };
+            /** @description `VALIDATION_FAILED`: the body doesn't match `OrderCreateDto`, a guest's fields are missing or sent while signed in, a product has two lines or more tickets than its `maxPerOrder`, the order has more than 10 holders, or a holder's shift is missing, not needed or of another requirement. `errors` names the parts. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `UNAUTHENTICATED`: no guest's fields, and not signed in (any more): sign in, or order as a guest. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `ALTCHA_FAILED`: solve a new challenge and send the order again. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `SOLD_OUT`: `errors` names each line with too few tickets left (`lines[0]`) and each holder whose shift has no place left, is gone or has started (`lines[0].holders[1].shiftId`). `PRICE_CHANGED`: the cart doesn't cost `expectedTotalCents`; load `GET /product` again. `SALE_CLOSED`: `errors` names each line whose product isn't on sale. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `TOO_MANY_REQUESTS`: too many orders from this IP or account; see `Retry-After`. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    getOrderStatus: {
+        parameters: {
+            query: {
+                reference: string;
+                /** @description The order's `accessToken`. */
+                token: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderStatusDto"];
+                };
+            };
+            /** @description `VALIDATION_FAILED`: the query doesn't match `OrderStatusQueryDto`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `NOT_FOUND`: no order has that reference and token. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `TOO_MANY_REQUESTS`: too many requests from this IP; see `Retry-After`. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    payOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderPayDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartedPaymentDto"];
+                };
+            };
+            /** @description `VALIDATION_FAILED`: the body doesn't match `OrderPayDto`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `NOT_FOUND`: no order has that reference and token. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `PAYMENT_UNDER_WAY`: the buyer has paid at Mollie, or is about to; `GET /order/status` shows how that went once we know. `CONFLICT`: the order is paid, cancelled or past `reservedUntil`, or it costs nothing; `GET /order/status` says which. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `TOO_MANY_REQUESTS`: too many requests for this order or from this IP; see `Retry-After`. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `BAD_GATEWAY`: Mollie failed or didn't answer. Nothing changed: try again. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    cancelOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderCancelDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `VALIDATION_FAILED`: the body doesn't match `OrderCancelDto`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `NOT_FOUND`: no order has that reference and token. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `PAYMENT_UNDER_WAY`: the buyer has paid at Mollie, or is about to. `CONFLICT`: the order is paid. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `TOO_MANY_REQUESTS`: too many requests for this order or from this IP; see `Retry-After`. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `BAD_GATEWAY`: Mollie didn't say how the order's payment stands. Nothing changed: try again. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    listOrders: {
+        parameters: {
+            query?: {
+                /** @description How many items to skip. */
+                offset?: number;
+                /** @description Items per page. */
+                limit?: number;
+                /** @description `desc` when left out. */
+                sortDir?: "asc" | "desc";
+                /** @description An order's whole reference, or the whole address of a buyer or holder, in any case. */
+                search?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderPageDto"];
+                };
+            };
+            /** @description `VALIDATION_FAILED`: the id isn't a UUID, or the query doesn't match `OrderQueryDto`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `UNAUTHENTICATED`: not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `FORBIDDEN`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such edition. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    getOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDto"];
+                };
+            };
+            /** @description `VALIDATION_FAILED`: the id isn't a UUID. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `UNAUTHENTICATED`: not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `FORBIDDEN`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such order. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    recordOrderPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderPaymentCreateDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDto"];
+                };
+            };
+            /** @description `VALIDATION_FAILED`: the id isn't a UUID, the body doesn't match `OrderPaymentCreateDto`, or `paidAt` is in the future. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `UNAUTHENTICATED`: not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `FORBIDDEN`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such order. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `CONFLICT`: the order is paid already, refunded or cancelled. `PAYMENT_UNDER_WAY`: the buyer has paid at Mollie, or is about to. `SOLD_OUT`: its reservation is over and it doesn't fit any more; `errors` names the lines and holders by their place in `OrderDto` (`lines[0]`, `lines[0].holders[1].shiftId`). `INVITATION_TAKEN`: its invitation was revoked or used, or has a newer order. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `BAD_GATEWAY`: Mollie didn't say how the order's online payment stands. Nothing changed: try again. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    receivePaymentWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/x-www-form-urlencoded": components["schemas"]["PaymentWebhookDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `VALIDATION_FAILED`, or `BAD_REQUEST` without an `id`: the form doesn't match `PaymentWebhookDto`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    getManagedTicket: {
+        parameters: {
+            query: {
+                /** @description The token of the ticket's manage link. */
+                token: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagedTicketDto"];
+                };
+            };
+            /** @description `INVALID_TOKEN`: the link is unknown or was replaced, or the edition is over. `VALIDATION_FAILED`: the query doesn't match `TicketManageQueryDto`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `TOO_MANY_REQUESTS`: too many requests from this IP; see `Retry-After`. */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

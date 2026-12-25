@@ -14,6 +14,7 @@ import { peekFestivalMode } from "#/features/festival/hooks/useFestival";
 import { dateRangeShort } from "#/features/festival/lib/festival";
 import { siteSettingsQueryOptions } from "#/features/settings/api/settings";
 import { AnnouncementBanner } from "#/features/settings/components/AnnouncementBanner";
+import { analyticsScripts } from "#/lib/analytics";
 import { site } from "#/lib/site";
 import { m } from "#/paraglide/messages";
 import { getLocale } from "#/paraglide/runtime";
@@ -44,7 +45,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 		return { featured };
 	},
 
-	head: ({ loaderData }) => {
+	head: ({ loaderData, matches }) => {
 		const featured = loaderData?.featured ?? null;
 		// Without an edition there is nothing to date the site by, so the title
 		// falls back to the bare festival name rather than printing "undefined"
@@ -92,15 +93,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 				{ rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
 				{ rel: "manifest", href: "/manifest.json" },
 			],
-			scripts: site.cfBeaconToken
-				? [
-						{
-							src: "https://static.cloudflareinsights.com/beacon.min.js",
-							defer: true,
-							"data-cf-beacon": JSON.stringify({ token: site.cfBeaconToken }),
-						},
-					]
-				: [],
+			scripts: analyticsScripts(matches.map(({ routeId }) => routeId)),
 		};
 	},
 	notFoundComponent: NotFound,

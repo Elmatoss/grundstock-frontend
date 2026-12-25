@@ -119,6 +119,9 @@
                 "const": "BAD_REQUEST"
               },
               {
+                "const": "CAPACITY_TOO_LOW"
+              },
+              {
                 "const": "CONFLICT"
               },
               {
@@ -140,10 +143,37 @@
                 "const": "INVALID_TOKEN"
               },
               {
+                "const": "INVITATION_TAKEN"
+              },
+              {
                 "const": "LAST_ADMIN"
               },
               {
                 "const": "NOT_FOUND"
+              },
+              {
+                "const": "PAYMENT_UNDER_WAY"
+              },
+              {
+                "const": "PRICE_CHANGED"
+              },
+              {
+                "const": "PRODUCT_IN_USE"
+              },
+              {
+                "const": "SALE_CLOSED"
+              },
+              {
+                "const": "SHIFT_IN_USE"
+              },
+              {
+                "const": "SHIFT_TYPE_IN_USE"
+              },
+              {
+                "const": "SOLD_OUT"
+              },
+              {
+                "const": "TEAM_SLUG_TAKEN"
               },
               {
                 "const": "TOO_MANY_REQUESTS"
@@ -170,7 +200,7 @@
             "type": "string"
           },
           "errors": {
-            "description": "Only with `VALIDATION_FAILED` from type validation: the paths that didn't match.",
+            "description": "The parts of the request that are wrong: always with `VALIDATION_FAILED` from type validation, and\nwith the codes of rules checked in code whose route says so (`SOLD_OUT`: what ran out).",
             "items": {
               "$ref": "#/components/schemas/ValidationErrorDto"
             },
@@ -192,7 +222,7 @@
             "type": "string"
           },
           "expected": {
-            "description": "The type the value should have had, as typia describes it.",
+            "description": "For developers: the type the value should have had, as typia describes it, or the rule it broke.",
             "type": "string"
           }
         },
@@ -718,6 +748,2565 @@
         },
         "required": [
           "role"
+        ],
+        "type": "object"
+      },
+      "CurrentEditionDto": {
+        "additionalProperties": false,
+        "description": "The edition the shop sells for: the published one with the next end (D30).",
+        "properties": {
+          "year": {
+            "description": "Sanity's `festivalEdition` of the same year holds its programme.",
+            "type": "integer"
+          },
+          "startsAt": {
+            "description": "Einlass.",
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "description": "The end of Abreise.",
+            "type": "string",
+            "format": "date-time"
+          },
+          "shop": {
+            "$ref": "#/components/schemas/ShopDto"
+          }
+        },
+        "required": [
+          "year",
+          "startsAt",
+          "endsAt",
+          "shop"
+        ],
+        "type": "object"
+      },
+      "ShopDto": {
+        "additionalProperties": false,
+        "description": "Whether anything can be bought now, from the sale windows and stock of the listed products.",
+        "properties": {
+          "state": {
+            "oneOf": [
+              {
+                "const": "closed"
+              },
+              {
+                "const": "open"
+              },
+              {
+                "const": "sold_out"
+              },
+              {
+                "const": "upcoming"
+              }
+            ],
+            "description": "`open`: something can be bought. `upcoming`: nothing now, but something goes on sale at\n`opensAt`. `sold_out`: nothing left of what's on sale, though a reservation that runs out can\nopen the shop again. `closed`: every sale is over, or nothing is listed."
+          },
+          "opensAt": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "format": "date-time"
+              }
+            ],
+            "description": "When the next product goes on sale; null unless `upcoming`."
+          }
+        },
+        "required": [
+          "state",
+          "opensAt"
+        ],
+        "type": "object"
+      },
+      "EditionDto": {
+        "additionalProperties": false,
+        "description": "A festival year, as admins see it (D30).",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "year": {
+            "description": "Sanity's `festivalEdition` of the same year holds its programme.",
+            "type": "integer"
+          },
+          "startsAt": {
+            "description": "Einlass.",
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "description": "The end of Abreise.",
+            "type": "string",
+            "format": "date-time"
+          },
+          "publishedAt": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "format": "date-time"
+              }
+            ],
+            "description": "When it was first published; null while it's hidden, and nothing of it is shown or sold."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "year",
+          "startsAt",
+          "endsAt",
+          "publishedAt",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "EditionCreateDto": {
+        "additionalProperties": false,
+        "description": "A new festival year, created unpublished.",
+        "properties": {
+          "year": {
+            "maximum": 2100,
+            "minimum": 2000,
+            "type": "integer"
+          },
+          "startsAt": {
+            "description": "Einlass, in `year` (read in Berlin).",
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "description": "The end of Abreise; after `startsAt`.",
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "year",
+          "startsAt",
+          "endsAt"
+        ],
+        "type": "object"
+      },
+      "EditionUpdateDto": {
+        "additionalProperties": false,
+        "description": "All of an edition's fields but whether it's published, which `setEditionPublished` changes.",
+        "properties": {
+          "year": {
+            "description": "Sanity's `festivalEdition` links by it, so a changed year has to change there too.",
+            "maximum": 2100,
+            "minimum": 2000,
+            "type": "integer"
+          },
+          "startsAt": {
+            "description": "Einlass, in `year` (read in Berlin).",
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "description": "The end of Abreise; after `startsAt`.",
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "year",
+          "startsAt",
+          "endsAt"
+        ],
+        "type": "object"
+      },
+      "EditionPublicationUpdateDto": {
+        "additionalProperties": false,
+        "properties": {
+          "published": {
+            "description": "True publishes the edition, false hides it again.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "published"
+        ],
+        "type": "object"
+      },
+      "LocalizedTextDto": {
+        "additionalProperties": false,
+        "description": "A text in both languages the product speaks (D20); the frontend picks the reader's.",
+        "properties": {
+          "de": {
+            "maxLength": 2000,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "en": {
+            "maxLength": 2000,
+            "pattern": "\\S",
+            "type": "string"
+          }
+        },
+        "required": [
+          "de",
+          "en"
+        ],
+        "type": "object"
+      },
+      "TeamDto": {
+        "additionalProperties": false,
+        "description": "A Gewerk (D19), as admins see it.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "description": "Stable, for URLs and seeds: lowercase words joined by hyphens.",
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "description": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "archivedAt": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "format": "date-time"
+              }
+            ],
+            "description": "When it was first archived; null while it's in use. An archived Gewerk gets no new shift types."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "description",
+          "archivedAt",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "TeamCreateDto": {
+        "additionalProperties": false,
+        "properties": {
+          "slug": {
+            "description": "Lowercase words joined by hyphens, e.g. `auf-abbau`. Unique.",
+            "maxLength": 50,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "description": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "description"
+        ],
+        "type": "object"
+      },
+      "TeamUpdateDto": {
+        "additionalProperties": false,
+        "description": "All of a Gewerk's fields.",
+        "properties": {
+          "slug": {
+            "description": "Lowercase words joined by hyphens, e.g. `auf-abbau`. Unique.",
+            "maxLength": 50,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "description": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "archived": {
+            "description": "True archives it (keeping the first time), false takes it back into use.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "description",
+          "archived"
+        ],
+        "type": "object"
+      },
+      "ShiftTypeDto": {
+        "additionalProperties": false,
+        "description": "What a shift is (Bar, Küche, Aufbau) in one edition, under its Gewerk.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "editionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "teamId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "description": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "requirement": {
+            "oneOf": [
+              {
+                "const": "mittelgschaftler"
+              },
+              {
+                "const": "standard"
+              }
+            ],
+            "description": "Whose shifts these are: festival tickets pick `standard` ones, Mittelgschaftler:innen theirs."
+          }
+        },
+        "required": [
+          "id",
+          "editionId",
+          "teamId",
+          "name",
+          "description",
+          "requirement"
+        ],
+        "type": "object"
+      },
+      "ShiftTypeCreateDto": {
+        "additionalProperties": false,
+        "properties": {
+          "editionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "teamId": {
+            "description": "A Gewerk that isn't archived.",
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "description": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "requirement": {
+            "oneOf": [
+              {
+                "const": "mittelgschaftler"
+              },
+              {
+                "const": "standard"
+              }
+            ]
+          }
+        },
+        "required": [
+          "editionId",
+          "teamId",
+          "name",
+          "description",
+          "requirement"
+        ],
+        "type": "object"
+      },
+      "ShiftTypeUpdateDto": {
+        "additionalProperties": false,
+        "description": "All of a shift type's fields but its edition, which stays.",
+        "properties": {
+          "teamId": {
+            "description": "Moving it to another Gewerk needs one that isn't archived.",
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "description": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "requirement": {
+            "oneOf": [
+              {
+                "const": "mittelgschaftler"
+              },
+              {
+                "const": "standard"
+              }
+            ],
+            "description": "Fixed once the type has shifts."
+          }
+        },
+        "required": [
+          "teamId",
+          "name",
+          "description",
+          "requirement"
+        ],
+        "type": "object"
+      },
+      "OpenShiftDto": {
+        "additionalProperties": false,
+        "description": "A shift that hasn't started.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "freePlaces": {
+            "description": "0 when it's full.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "startsAt",
+          "endsAt",
+          "freePlaces"
+        ],
+        "type": "object"
+      },
+      "OpenShiftTypeDto": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "description": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "shifts": {
+            "items": {
+              "$ref": "#/components/schemas/OpenShiftDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "shifts"
+        ],
+        "type": "object"
+      },
+      "TeamShiftsDto": {
+        "additionalProperties": false,
+        "description": "A Gewerk with its shift types and their shifts that can be picked, for the shift picker.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "description": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "shiftTypes": {
+            "items": {
+              "$ref": "#/components/schemas/OpenShiftTypeDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "description",
+          "shiftTypes"
+        ],
+        "type": "object"
+      },
+      "ShiftQueryDto": {
+        "additionalProperties": false,
+        "properties": {
+          "requirement": {
+            "oneOf": [
+              {
+                "const": "mittelgschaftler"
+              },
+              {
+                "const": "standard"
+              }
+            ],
+            "description": "The requirement of the ticket the shift is for (its product's `shiftRequirement`)."
+          }
+        },
+        "required": [
+          "requirement"
+        ],
+        "type": "object"
+      },
+      "ShiftDto": {
+        "additionalProperties": false,
+        "description": "A shift, as admins see it.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "shiftTypeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "capacity": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "taken": {
+            "description": "Places taken: booked tickets, active reservations and open invitations (D48). A payment that\narrived late may take it above the capacity.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "shiftTypeId",
+          "startsAt",
+          "endsAt",
+          "capacity",
+          "taken"
+        ],
+        "type": "object"
+      },
+      "ShiftCreateDto": {
+        "additionalProperties": false,
+        "description": "Several shifts of one type at once, each with the same capacity.",
+        "properties": {
+          "shiftTypeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "capacity": {
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "times": {
+            "items": {
+              "$ref": "#/components/schemas/ShiftTimesDto"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "shiftTypeId",
+          "capacity",
+          "times"
+        ],
+        "type": "object"
+      },
+      "ShiftTimesDto": {
+        "additionalProperties": false,
+        "properties": {
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "description": "After `startsAt`.",
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "startsAt",
+          "endsAt"
+        ],
+        "type": "object"
+      },
+      "ShiftUpdateDto": {
+        "additionalProperties": false,
+        "description": "All of a shift's fields but its type.",
+        "properties": {
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "description": "After `startsAt`.",
+            "type": "string",
+            "format": "date-time"
+          },
+          "capacity": {
+            "description": "Not lowered below the places taken; a shift past its capacity may keep it.",
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "startsAt",
+          "endsAt",
+          "capacity"
+        ],
+        "type": "object"
+      },
+      "ShopPriceDto": {
+        "additionalProperties": false,
+        "properties": {
+          "priceCents": {
+            "description": "Gross.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "available": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "minimum": 1,
+                "type": "integer"
+              }
+            ],
+            "description": "Left at this price; the last is also limited by the stock and the free shift places. Null: no limit."
+          }
+        },
+        "required": [
+          "priceCents",
+          "available"
+        ],
+        "type": "object"
+      },
+      "ShopProductDto": {
+        "additionalProperties": false,
+        "description": "A product the shop lists, before, during or after its sale.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "oneOf": [
+              {
+                "const": "merch"
+              },
+              {
+                "const": "shuttle"
+              },
+              {
+                "const": "ticket"
+              },
+              {
+                "const": "token"
+              }
+            ]
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "description": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "vatRateBp": {
+            "description": "In basis points: 700 is 7 %. Prices include it.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxPerOrder": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "shiftRequirement": {
+            "oneOf": [
+              {
+                "const": "mittelgschaftler"
+              },
+              {
+                "const": "none"
+              },
+              {
+                "const": "standard"
+              }
+            ],
+            "description": "Unless `none`, each ticket picks a shift of `GET /shift?requirement=…`."
+          },
+          "saleStartsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "saleEndsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "prices": {
+            "description": "What's left, cheapest first: a cart takes its tickets from the first price on, and one that needs\nmore than it has left pays the next price for the rest. Empty when it's sold out.",
+            "items": {
+              "$ref": "#/components/schemas/ShopPriceDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "description",
+          "vatRateBp",
+          "maxPerOrder",
+          "shiftRequirement",
+          "saleStartsAt",
+          "saleEndsAt",
+          "prices"
+        ],
+        "type": "object"
+      },
+      "EditionProductsDto": {
+        "additionalProperties": false,
+        "properties": {
+          "products": {
+            "description": "Hidden ones too, in the shop's order.",
+            "items": {
+              "$ref": "#/components/schemas/ProductDto"
+            },
+            "type": "array"
+          },
+          "shiftCoverage": {
+            "description": "One per requirement: whether its shifts cover its tickets.",
+            "items": {
+              "$ref": "#/components/schemas/ShiftCoverageDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "products",
+          "shiftCoverage"
+        ],
+        "type": "object"
+      },
+      "PriceTierDto": {
+        "additionalProperties": false,
+        "description": "One price of a product (D45). Its tiers sell in their order, each for its number of tickets.",
+        "properties": {
+          "priceCents": {
+            "description": "Gross. Each tier is dearer than the one before. 0 only for a hidden product.",
+            "maximum": 1000000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "quantity": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "maximum": 100000,
+                "minimum": 1,
+                "type": "integer"
+              }
+            ],
+            "description": "How many tickets it's for; null for whatever is left, which only the last tier may be."
+          }
+        },
+        "required": [
+          "priceCents",
+          "quantity"
+        ],
+        "type": "object"
+      },
+      "ProductDto": {
+        "additionalProperties": false,
+        "description": "A product, as admins see it.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "editionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "oneOf": [
+              {
+                "const": "merch"
+              },
+              {
+                "const": "shuttle"
+              },
+              {
+                "const": "ticket"
+              },
+              {
+                "const": "token"
+              }
+            ]
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "description": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "vatRateBp": {
+            "description": "In basis points: 700 is 7 % (D15).",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "capacity": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "minimum": 0,
+                "type": "integer"
+              }
+            ],
+            "description": "Null for no limit of its own."
+          },
+          "saleStartsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "saleEndsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "hidden": {
+            "description": "Not listed in the shop, sold only through an invitation (D46).",
+            "type": "boolean"
+          },
+          "maxPerOrder": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "shiftRequirement": {
+            "oneOf": [
+              {
+                "const": "mittelgschaftler"
+              },
+              {
+                "const": "none"
+              },
+              {
+                "const": "standard"
+              }
+            ]
+          },
+          "position": {
+            "type": "integer"
+          },
+          "prices": {
+            "description": "In the order they sell.",
+            "items": {
+              "$ref": "#/components/schemas/PriceTierDto"
+            },
+            "type": "array"
+          },
+          "sold": {
+            "description": "In paid orders. A payment that arrived late may take it above the capacity.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "held": {
+            "description": "In reservations that haven't run out (D48).",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "editionId",
+          "kind",
+          "name",
+          "description",
+          "vatRateBp",
+          "capacity",
+          "saleStartsAt",
+          "saleEndsAt",
+          "hidden",
+          "maxPerOrder",
+          "shiftRequirement",
+          "position",
+          "prices",
+          "sold",
+          "held"
+        ],
+        "type": "object"
+      },
+      "ShiftCoverageDto": {
+        "additionalProperties": false,
+        "description": "The tickets on sale against the shift places they need: fewer places sell the tickets out early.",
+        "properties": {
+          "requirement": {
+            "oneOf": [
+              {
+                "const": "mittelgschaftler"
+              },
+              {
+                "const": "standard"
+              }
+            ]
+          },
+          "ticketsLeft": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "minimum": 0,
+                "type": "integer"
+              }
+            ],
+            "description": "Tickets left to sell, without those of open invitations, whose shift place is taken already. Null\nwhen one of the products has no limit but the shift places."
+          },
+          "freePlaces": {
+            "description": "Free places of the shifts that haven't started.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "requirement",
+          "ticketsLeft",
+          "freePlaces"
+        ],
+        "type": "object"
+      },
+      "ProductCreateDto": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "oneOf": [
+              {
+                "const": "shuttle"
+              },
+              {
+                "const": "ticket"
+              }
+            ],
+            "description": "Fixed once it was ordered or invited to."
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "description": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "vatRateBp": {
+            "description": "In basis points: 700 is 7 % (D15). Orders keep the rate they were made with.",
+            "maximum": 10000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "capacity": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "maximum": 100000,
+                "minimum": 1,
+                "type": "integer"
+              }
+            ],
+            "description": "How many there are; null for no limit of its own. Not lowered below the ones sold and held; a\nproduct past its capacity may keep it."
+          },
+          "saleStartsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "saleEndsAt": {
+            "description": "After `saleStartsAt`, and by the edition's end.",
+            "type": "string",
+            "format": "date-time"
+          },
+          "hidden": {
+            "description": "Not listed in the shop, sold only through an invitation (D46).",
+            "type": "boolean"
+          },
+          "maxPerOrder": {
+            "description": "An order has at most 10 holders.",
+            "maximum": 10,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "shiftRequirement": {
+            "oneOf": [
+              {
+                "const": "mittelgschaftler"
+              },
+              {
+                "const": "none"
+              },
+              {
+                "const": "standard"
+              }
+            ],
+            "description": "The shift a ticket's holder picks; `none` for a shuttle. Fixed once it was ordered or invited to."
+          },
+          "position": {
+            "description": "The shop lists products in this order.",
+            "maximum": 1000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "prices": {
+            "description": "Its price, or its tiers in the order they sell, counted from the first ticket sold. Replaced as a\nwhole. Like the capacity, their total isn't lowered below the tickets sold and held.",
+            "items": {
+              "$ref": "#/components/schemas/PriceTierDto"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "type": "array"
+          },
+          "editionId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "description",
+          "vatRateBp",
+          "capacity",
+          "saleStartsAt",
+          "saleEndsAt",
+          "hidden",
+          "maxPerOrder",
+          "shiftRequirement",
+          "position",
+          "prices",
+          "editionId"
+        ],
+        "type": "object"
+      },
+      "ProductUpdateDto": {
+        "additionalProperties": false,
+        "description": "All of a product's fields but its edition, which stays.",
+        "properties": {
+          "kind": {
+            "oneOf": [
+              {
+                "const": "shuttle"
+              },
+              {
+                "const": "ticket"
+              }
+            ],
+            "description": "Fixed once it was ordered or invited to."
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "description": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "vatRateBp": {
+            "description": "In basis points: 700 is 7 % (D15). Orders keep the rate they were made with.",
+            "maximum": 10000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "capacity": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "maximum": 100000,
+                "minimum": 1,
+                "type": "integer"
+              }
+            ],
+            "description": "How many there are; null for no limit of its own. Not lowered below the ones sold and held; a\nproduct past its capacity may keep it."
+          },
+          "saleStartsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "saleEndsAt": {
+            "description": "After `saleStartsAt`, and by the edition's end.",
+            "type": "string",
+            "format": "date-time"
+          },
+          "hidden": {
+            "description": "Not listed in the shop, sold only through an invitation (D46).",
+            "type": "boolean"
+          },
+          "maxPerOrder": {
+            "description": "An order has at most 10 holders.",
+            "maximum": 10,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "shiftRequirement": {
+            "oneOf": [
+              {
+                "const": "mittelgschaftler"
+              },
+              {
+                "const": "none"
+              },
+              {
+                "const": "standard"
+              }
+            ],
+            "description": "The shift a ticket's holder picks; `none` for a shuttle. Fixed once it was ordered or invited to."
+          },
+          "position": {
+            "description": "The shop lists products in this order.",
+            "maximum": 1000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "prices": {
+            "description": "Its price, or its tiers in the order they sell, counted from the first ticket sold. Replaced as a\nwhole. Like the capacity, their total isn't lowered below the tickets sold and held.",
+            "items": {
+              "$ref": "#/components/schemas/PriceTierDto"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "description",
+          "vatRateBp",
+          "capacity",
+          "saleStartsAt",
+          "saleEndsAt",
+          "hidden",
+          "maxPerOrder",
+          "shiftRequirement",
+          "position",
+          "prices"
+        ],
+        "type": "object"
+      },
+      "CreatedOrderDto": {
+        "additionalProperties": false,
+        "description": "An order just placed: what the buyer gave, at the prices it was reserved for.",
+        "properties": {
+          "reference": {
+            "description": "What the buyer quotes, e.g. `GS27-7KQ4M9`.",
+            "type": "string"
+          },
+          "accessToken": {
+            "description": "With the reference, it reads the order's status, pays and cancels it. Only this answer holds it, so\nkeep it for the order page.",
+            "type": "string"
+          },
+          "status": {
+            "oneOf": [
+              {
+                "const": "awaiting_payment"
+              },
+              {
+                "const": "cancelled"
+              },
+              {
+                "const": "expired"
+              },
+              {
+                "const": "paid"
+              },
+              {
+                "const": "refunded"
+              },
+              {
+                "const": "reserved"
+              }
+            ]
+          },
+          "reservedUntil": {
+            "description": "The tickets, seats and shift places are held until then.",
+            "type": "string",
+            "format": "date-time"
+          },
+          "totalCents": {
+            "description": "Gross, the sum of the lines.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/CreatedOrderLineDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "reference",
+          "accessToken",
+          "status",
+          "reservedUntil",
+          "totalCents",
+          "lines"
+        ],
+        "type": "object"
+      },
+      "CreatedOrderHolderDto": {
+        "additionalProperties": false,
+        "properties": {
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "email": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "Null when the ticket goes to the buyer, also for a holder given the buyer's address."
+          },
+          "shiftId": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "format": "uuid"
+              }
+            ]
+          }
+        },
+        "required": [
+          "firstName",
+          "lastName",
+          "email",
+          "shiftId"
+        ],
+        "type": "object"
+      },
+      "CreatedOrderLineDto": {
+        "additionalProperties": false,
+        "description": "One product at one price: a product whose tickets cross a price tier has two lines.",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "productName": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "unitPriceCents": {
+            "description": "Gross.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "vatRateBp": {
+            "description": "In basis points: 700 is 7 %.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "holders": {
+            "description": "One per ticket or seat.",
+            "items": {
+              "$ref": "#/components/schemas/CreatedOrderHolderDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "productId",
+          "productName",
+          "unitPriceCents",
+          "vatRateBp",
+          "holders"
+        ],
+        "type": "object"
+      },
+      "OrderCreateDto": {
+        "additionalProperties": false,
+        "description": "A cart to order. A guest gives `email`, `firstName`, `lastName` and `locale`; whoever is signed in\norders with their account and gives none of the four.",
+        "properties": {
+          "altcha": {
+            "description": "The ALTCHA widget's payload: its solution to a challenge from `GET /altcha/challenge`.",
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "email": {
+            "description": "The guest's address. One that has an account gets the order there, without signing in.",
+            "maxLength": 254,
+            "type": "string",
+            "format": "email"
+          },
+          "firstName": {
+            "maxLength": 100,
+            "pattern": "^(?!\\s*$)[^\\u0000]+$",
+            "type": "string"
+          },
+          "lastName": {
+            "maxLength": 100,
+            "pattern": "^(?!\\s*$)[^\\u0000]+$",
+            "type": "string"
+          },
+          "locale": {
+            "oneOf": [
+              {
+                "const": "de"
+              },
+              {
+                "const": "en"
+              }
+            ],
+            "description": "The language of the mails to an address without an account yet."
+          },
+          "termsAccepted": {
+            "const": true,
+            "description": "The Ticketbedingungen."
+          },
+          "lines": {
+            "description": "One per product, with at most 10 holders in all.",
+            "items": {
+              "$ref": "#/components/schemas/OrderLineCreateDto"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "type": "array"
+          },
+          "expectedTotalCents": {
+            "description": "The total the buyer was shown, from the prices of `GET /product`.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "altcha",
+          "termsAccepted",
+          "lines",
+          "expectedTotalCents"
+        ],
+        "type": "object"
+      },
+      "OrderHolderCreateDto": {
+        "additionalProperties": false,
+        "properties": {
+          "firstName": {
+            "maxLength": 100,
+            "pattern": "^(?!\\s*$)[^\\u0000]+$",
+            "type": "string"
+          },
+          "lastName": {
+            "maxLength": 100,
+            "pattern": "^(?!\\s*$)[^\\u0000]+$",
+            "type": "string"
+          },
+          "email": {
+            "description": "Where the ticket goes; to the buyer when left out.",
+            "maxLength": 254,
+            "type": "string",
+            "format": "email"
+          },
+          "shiftId": {
+            "description": "From `GET /shift`, exactly when the product's `shiftRequirement` isn't `none`.",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "firstName",
+          "lastName"
+        ],
+        "type": "object"
+      },
+      "OrderLineCreateDto": {
+        "additionalProperties": false,
+        "properties": {
+          "productId": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "type": "string"
+          },
+          "holders": {
+            "description": "One per ticket or seat, at most the product's `maxPerOrder`. The first pay the cheaper price.",
+            "items": {
+              "$ref": "#/components/schemas/OrderHolderCreateDto"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "productId",
+          "holders"
+        ],
+        "type": "object"
+      },
+      "OrderRefundDto": {
+        "additionalProperties": false,
+        "description": "A payment that couldn't pay the order any more, so its money goes back in full.",
+        "properties": {
+          "reason": {
+            "oneOf": [
+              {
+                "const": "already_paid"
+              },
+              {
+                "const": "order_cancelled"
+              },
+              {
+                "const": "sold_out"
+              }
+            ],
+            "description": "Why: when the money arrived, what the order needs was `sold_out`, the order was cancelled, or it was\npaid already."
+          },
+          "amountCents": {
+            "description": "Gross.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "reason",
+          "amountCents"
+        ],
+        "type": "object"
+      },
+      "OrderStatusDto": {
+        "additionalProperties": false,
+        "description": "All an order's access token shows.",
+        "properties": {
+          "status": {
+            "oneOf": [
+              {
+                "const": "awaiting_payment"
+              },
+              {
+                "const": "cancelled"
+              },
+              {
+                "const": "expired"
+              },
+              {
+                "const": "paid"
+              },
+              {
+                "const": "refunded"
+              },
+              {
+                "const": "reserved"
+              }
+            ],
+            "description": "`expired` as soon as a `reserved` order's time is up."
+          },
+          "reservedUntil": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "totalCents": {
+            "description": "Gross.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "paymentStatus": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "const": "authorized"
+              },
+              {
+                "const": "cancelled"
+              },
+              {
+                "const": "expired"
+              },
+              {
+                "const": "failed"
+              },
+              {
+                "const": "open"
+              },
+              {
+                "const": "paid"
+              },
+              {
+                "const": "pending"
+              }
+            ],
+            "description": "How the newest online payment stands, as far as we've heard from Mollie; null when none was\nstarted. After `cancelled`, `expired` or `failed`, an `awaiting_payment` order can start another\nuntil `reservedUntil`, and after `paid` as well: that money went back before it could pay the order.\nWith any other order that isn't `paid`, `paid` is money that goes back by us, see `refund`, or that\nwent back by a chargeback or by hand."
+          },
+          "refund": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OrderRefundDto"
+              }
+            ],
+            "description": "The newest payment we give back, by hand if our refund failed; null when there's none, as nearly\nalways, and for money that went back without us."
+          }
+        },
+        "required": [
+          "status",
+          "reservedUntil",
+          "totalCents",
+          "paymentStatus",
+          "refund"
+        ],
+        "type": "object"
+      },
+      "OrderStatusQueryDto": {
+        "additionalProperties": false,
+        "properties": {
+          "reference": {
+            "maxLength": 32,
+            "type": "string"
+          },
+          "token": {
+            "description": "The order's `accessToken`.",
+            "maxLength": 128,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reference",
+          "token"
+        ],
+        "type": "object"
+      },
+      "StartedPaymentDto": {
+        "additionalProperties": false,
+        "properties": {
+          "checkoutUrl": {
+            "description": "Mollie's page, to send the buyer to. It sends them back to the order page.",
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "checkoutUrl"
+        ],
+        "type": "object"
+      },
+      "OrderPayDto": {
+        "additionalProperties": false,
+        "properties": {
+          "reference": {
+            "maxLength": 32,
+            "type": "string"
+          },
+          "token": {
+            "description": "The order's `accessToken`.",
+            "maxLength": 128,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reference",
+          "token"
+        ],
+        "type": "object"
+      },
+      "OrderCancelDto": {
+        "additionalProperties": false,
+        "properties": {
+          "reference": {
+            "maxLength": 32,
+            "type": "string"
+          },
+          "token": {
+            "description": "The order's `accessToken`.",
+            "maxLength": 128,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reference",
+          "token"
+        ],
+        "type": "object"
+      },
+      "OrderBuyerDto": {
+        "additionalProperties": false,
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firstName": {
+            "description": "As the buyer gave it for this order.",
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "email": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "Their account's; null once that's deleted."
+          }
+        },
+        "required": [
+          "userId",
+          "firstName",
+          "lastName",
+          "email"
+        ],
+        "type": "object"
+      },
+      "OrderPageDto": {
+        "additionalProperties": false,
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/PageMetaDto"
+          },
+          "data": {
+            "description": "The orders on the requested page.",
+            "items": {
+              "$ref": "#/components/schemas/OrderSummaryDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "meta",
+          "data"
+        ],
+        "type": "object"
+      },
+      "OrderSummaryDto": {
+        "additionalProperties": false,
+        "description": "An order in a list, for admins.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "description": "What the buyer quotes, e.g. `GS27-7KQ4M9`.",
+            "type": "string"
+          },
+          "status": {
+            "oneOf": [
+              {
+                "const": "awaiting_payment"
+              },
+              {
+                "const": "cancelled"
+              },
+              {
+                "const": "expired"
+              },
+              {
+                "const": "paid"
+              },
+              {
+                "const": "refunded"
+              },
+              {
+                "const": "reserved"
+              }
+            ],
+            "description": "`expired` as soon as a `reserved` order's time is up."
+          },
+          "buyer": {
+            "$ref": "#/components/schemas/OrderBuyerDto"
+          },
+          "totalCents": {
+            "description": "Gross, the sum of the lines.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "reservedUntil": {
+            "description": "Until then an unpaid order holds its tickets, seats and shift places.",
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "status",
+          "buyer",
+          "totalCents",
+          "reservedUntil",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "OrderQueryDto": {
+        "additionalProperties": false,
+        "properties": {
+          "offset": {
+            "default": 0,
+            "description": "How many items to skip.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "limit": {
+            "default": 10,
+            "description": "Items per page.",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "sortDir": {
+            "oneOf": [
+              {
+                "const": "asc"
+              },
+              {
+                "const": "desc"
+              }
+            ],
+            "description": "`desc` when left out."
+          },
+          "search": {
+            "description": "An order's whole reference, or the whole address of a buyer or holder, in any case.",
+            "maxLength": 255,
+            "pattern": "^[^\\u0000]*$",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "OrderAdminDto": {
+        "additionalProperties": false,
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firstName": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "Null once the account is deleted."
+          },
+          "lastName": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "required": [
+          "userId",
+          "firstName",
+          "lastName"
+        ],
+        "type": "object"
+      },
+      "OrderDto": {
+        "additionalProperties": false,
+        "description": "An order with its holders, tickets and payments, for admins.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "description": "What the buyer quotes, e.g. `GS27-7KQ4M9`.",
+            "type": "string"
+          },
+          "status": {
+            "oneOf": [
+              {
+                "const": "awaiting_payment"
+              },
+              {
+                "const": "cancelled"
+              },
+              {
+                "const": "expired"
+              },
+              {
+                "const": "paid"
+              },
+              {
+                "const": "refunded"
+              },
+              {
+                "const": "reserved"
+              }
+            ],
+            "description": "`expired` as soon as a `reserved` order's time is up."
+          },
+          "buyer": {
+            "$ref": "#/components/schemas/OrderBuyerDto"
+          },
+          "totalCents": {
+            "description": "Gross, the sum of the lines.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "reservedUntil": {
+            "description": "Until then an unpaid order holds its tickets, seats and shift places.",
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "editionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/OrderLineDto"
+            },
+            "type": "array"
+          },
+          "payments": {
+            "items": {
+              "$ref": "#/components/schemas/OrderPaymentDto"
+            },
+            "type": "array"
+          },
+          "history": {
+            "description": "Every status it had, the first one first.",
+            "items": {
+              "$ref": "#/components/schemas/OrderHistoryDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "status",
+          "buyer",
+          "totalCents",
+          "reservedUntil",
+          "createdAt",
+          "editionId",
+          "lines",
+          "payments",
+          "history"
+        ],
+        "type": "object"
+      },
+      "OrderHistoryDto": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "oneOf": [
+              {
+                "const": "awaiting_payment"
+              },
+              {
+                "const": "cancelled"
+              },
+              {
+                "const": "expired"
+              },
+              {
+                "const": "paid"
+              },
+              {
+                "const": "refunded"
+              },
+              {
+                "const": "reserved"
+              }
+            ]
+          },
+          "changedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "changedBy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OrderAdminDto"
+              }
+            ],
+            "description": "The admin who did it; null for the buyer, a payment through Mollie, or the reservation's end."
+          }
+        },
+        "required": [
+          "status",
+          "changedAt",
+          "changedBy"
+        ],
+        "type": "object"
+      },
+      "OrderHolderDto": {
+        "additionalProperties": false,
+        "properties": {
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "email": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "Null when the ticket goes to the buyer, or once its holder's account is deleted."
+          },
+          "shift": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OrderShiftDto"
+              }
+            ]
+          },
+          "ticket": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OrderTicketDto"
+              }
+            ],
+            "description": "Null until the order is paid."
+          }
+        },
+        "required": [
+          "firstName",
+          "lastName",
+          "email",
+          "shift",
+          "ticket"
+        ],
+        "type": "object"
+      },
+      "OrderLineDto": {
+        "additionalProperties": false,
+        "description": "One product at one price: a product whose tickets cross a price tier has two lines.",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "productName": {
+            "$ref": "#/components/schemas/LocalizedTextDto",
+            "description": "Its name when it was ordered."
+          },
+          "unitPriceCents": {
+            "description": "Gross.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "vatRateBp": {
+            "description": "In basis points: 700 is 7 %.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "holders": {
+            "description": "One per ticket or seat.",
+            "items": {
+              "$ref": "#/components/schemas/OrderHolderDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "productId",
+          "productName",
+          "unitPriceCents",
+          "vatRateBp",
+          "holders"
+        ],
+        "type": "object"
+      },
+      "OrderPaymentDto": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "method": {
+            "oneOf": [
+              {
+                "const": "free"
+              },
+              {
+                "const": "manual"
+              },
+              {
+                "const": "mollie"
+              }
+            ],
+            "description": "`manual` is cash or a transfer an admin recorded, `free` an order of €0."
+          },
+          "status": {
+            "oneOf": [
+              {
+                "const": "authorized"
+              },
+              {
+                "const": "cancelled"
+              },
+              {
+                "const": "expired"
+              },
+              {
+                "const": "failed"
+              },
+              {
+                "const": "open"
+              },
+              {
+                "const": "paid"
+              },
+              {
+                "const": "pending"
+              }
+            ]
+          },
+          "amountCents": {
+            "description": "Gross.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "paidAt": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "format": "date-time"
+              }
+            ],
+            "description": "Null until it's paid."
+          },
+          "refunds": {
+            "description": "What went back of it, or is about to, the first one first.",
+            "items": {
+              "$ref": "#/components/schemas/PaymentRefundDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "method",
+          "status",
+          "amountCents",
+          "paidAt",
+          "refunds"
+        ],
+        "type": "object"
+      },
+      "OrderShiftDto": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedTextDto",
+            "description": "The shift type's."
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "startsAt",
+          "endsAt"
+        ],
+        "type": "object"
+      },
+      "OrderTicketDto": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "description": "What its QR code holds.",
+            "type": "string"
+          },
+          "status": {
+            "oneOf": [
+              {
+                "const": "cancelled"
+              },
+              {
+                "const": "valid"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "status"
+        ],
+        "type": "object"
+      },
+      "PaymentRefundDto": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "oneOf": [
+              {
+                "const": "automatic"
+              },
+              {
+                "const": "chargeback"
+              },
+              {
+                "const": "manual"
+              }
+            ],
+            "description": "`automatic` is one we made, `manual` one made in Mollie's dashboard."
+          },
+          "reason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "const": "already_paid"
+              },
+              {
+                "const": "order_cancelled"
+              },
+              {
+                "const": "sold_out"
+              }
+            ],
+            "description": "Why we made it; null for the other two."
+          },
+          "status": {
+            "oneOf": [
+              {
+                "const": "cancelled"
+              },
+              {
+                "const": "failed"
+              },
+              {
+                "const": "pending"
+              },
+              {
+                "const": "processing"
+              },
+              {
+                "const": "queued"
+              },
+              {
+                "const": "refunded"
+              },
+              {
+                "const": "requested"
+              }
+            ],
+            "description": "A chargeback is `refunded`, and `failed` once it's reversed."
+          },
+          "amountCents": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "movedAt": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "format": "date-time"
+              }
+            ],
+            "description": "When the money left us; null while it hasn't."
+          },
+          "cameBackAt": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "format": "date-time"
+              }
+            ],
+            "description": "When it came back, by a refund that failed or a chargeback that was reversed."
+          }
+        },
+        "required": [
+          "kind",
+          "reason",
+          "status",
+          "amountCents",
+          "movedAt",
+          "cameBackAt"
+        ],
+        "type": "object"
+      },
+      "OrderPaymentCreateDto": {
+        "additionalProperties": false,
+        "properties": {
+          "paidAt": {
+            "description": "When the money came in, not in the future; now when left out.",
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "PaymentWebhookDto": {
+        "additionalProperties": false,
+        "description": "What Mollie posts: which payment changed, not how. Further fields are ignored.",
+        "properties": {
+          "id": {
+            "description": "Mollie's id of the payment.",
+            "maxLength": 64,
+            "pattern": "^tr_[A-Za-z0-9]+$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "ManagedTicketDto": {
+        "additionalProperties": false,
+        "description": "A ticket or shuttle seat, as its manage link shows it.",
+        "properties": {
+          "code": {
+            "description": "What the QR code holds: 12 characters, upper case.",
+            "type": "string"
+          },
+          "status": {
+            "oneOf": [
+              {
+                "const": "cancelled"
+              },
+              {
+                "const": "valid"
+              }
+            ],
+            "description": "A `cancelled` one doesn't get anyone in."
+          },
+          "holder": {
+            "$ref": "#/components/schemas/TicketHolderDto"
+          },
+          "product": {
+            "$ref": "#/components/schemas/TicketProductDto"
+          },
+          "shift": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TicketShiftDto"
+              }
+            ],
+            "description": "Null for a ticket without a shift, and for a cancelled one."
+          },
+          "edition": {
+            "$ref": "#/components/schemas/TicketEditionDto"
+          }
+        },
+        "required": [
+          "code",
+          "status",
+          "holder",
+          "product",
+          "shift",
+          "edition"
+        ],
+        "type": "object"
+      },
+      "TicketEditionDto": {
+        "additionalProperties": false,
+        "properties": {
+          "year": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "year",
+          "startsAt",
+          "endsAt"
+        ],
+        "type": "object"
+      },
+      "TicketHolderDto": {
+        "additionalProperties": false,
+        "properties": {
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "firstName",
+          "lastName"
+        ],
+        "type": "object"
+      },
+      "TicketProductDto": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "oneOf": [
+              {
+                "const": "merch"
+              },
+              {
+                "const": "shuttle"
+              },
+              {
+                "const": "ticket"
+              },
+              {
+                "const": "token"
+              }
+            ]
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedTextDto",
+            "description": "Its name when it was ordered."
+          }
+        },
+        "required": [
+          "kind",
+          "name"
+        ],
+        "type": "object"
+      },
+      "TicketShiftDto": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/LocalizedTextDto",
+            "description": "The shift type's."
+          },
+          "teamName": {
+            "$ref": "#/components/schemas/LocalizedTextDto",
+            "description": "The Gewerk's."
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "name",
+          "teamName",
+          "startsAt",
+          "endsAt"
+        ],
+        "type": "object"
+      },
+      "TicketManageQueryDto": {
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "description": "The token of the ticket's manage link.",
+            "maxLength": 128,
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
         ],
         "type": "object"
       },
@@ -1828,6 +4417,2576 @@
         "x-samchon-controller": "UserController"
       }
     },
+    "/edition/current": {
+      "get": {
+        "summary": "Get the current edition",
+        "description": "The edition the shop sells for: the published one with the next end, so the coming festival,\nor the one running now, and whether its shop is open. None between a festival's end and the\nnext one's publishing.",
+        "tags": [
+          "Edition"
+        ],
+        "operationId": "getCurrentEdition",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentEditionDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no published edition is coming up or running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "edition",
+          "current",
+          "getCurrent"
+        ],
+        "x-samchon-controller": "EditionController"
+      }
+    },
+    "/edition": {
+      "get": {
+        "summary": "List editions",
+        "description": "Every edition, published or not, the newest year first.",
+        "tags": [
+          "Edition"
+        ],
+        "operationId": "listEditions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EditionDto"
+                  },
+                  "type": "array"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "edition",
+          "list"
+        ],
+        "x-samchon-controller": "EditionController"
+      },
+      "post": {
+        "summary": "Create an edition",
+        "description": "A new edition, unpublished: nothing of it is shown or sold until `setEditionPublished`.",
+        "tags": [
+          "Edition"
+        ],
+        "operationId": "createEdition",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditionCreateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the body doesn't match `EditionCreateDto`, it ends before it starts, or it starts in another year (in Berlin).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`EDITION_YEAR_TAKEN`: there is an edition for that year already.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "edition",
+          "create"
+        ],
+        "x-samchon-controller": "EditionController"
+      }
+    },
+    "/edition/{id}": {
+      "get": {
+        "summary": "Get an edition",
+        "description": "One edition, published or not.",
+        "tags": [
+          "Edition"
+        ],
+        "operationId": "getEdition",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the id isn't a UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such edition.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "edition",
+          "get"
+        ],
+        "x-samchon-controller": "EditionController"
+      },
+      "put": {
+        "summary": "Update an edition",
+        "description": "Change an edition's year or times, published or not. A wrong one is corrected here rather than\ndeleted.",
+        "tags": [
+          "Edition"
+        ],
+        "operationId": "updateEdition",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditionUpdateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the id isn't a UUID, the body doesn't match `EditionUpdateDto`, it ends before it starts, or it starts in another year (in Berlin).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such edition.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`EDITION_YEAR_TAKEN`: another edition has that year.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "edition",
+          "update"
+        ],
+        "x-samchon-controller": "EditionController"
+      }
+    },
+    "/edition/{id}/publication": {
+      "put": {
+        "summary": "Publish or hide an edition",
+        "description": "Publish an edition, or hide it again. Publishing one already published keeps the time it was\nfirst published.",
+        "tags": [
+          "Edition"
+        ],
+        "operationId": "setEditionPublished",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditionPublicationUpdateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the id isn't a UUID, or the body doesn't match `EditionPublicationUpdateDto`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such edition.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "edition",
+          "publication",
+          "setPublished"
+        ],
+        "x-samchon-controller": "EditionController"
+      }
+    },
+    "/team": {
+      "get": {
+        "summary": "List Gewerke",
+        "description": "Every Gewerk, archived ones too, by slug.",
+        "tags": [
+          "Team"
+        ],
+        "operationId": "listTeams",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TeamDto"
+                  },
+                  "type": "array"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "team",
+          "list"
+        ],
+        "x-samchon-controller": "TeamController"
+      },
+      "post": {
+        "summary": "Create a Gewerk",
+        "description": "A new Gewerk.",
+        "tags": [
+          "Team"
+        ],
+        "operationId": "createTeam",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamCreateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the body doesn't match `TeamCreateDto`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`TEAM_SLUG_TAKEN`: another Gewerk has that slug.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "team",
+          "create"
+        ],
+        "x-samchon-controller": "TeamController"
+      }
+    },
+    "/team/{id}": {
+      "put": {
+        "summary": "Update a Gewerk",
+        "description": "Change a Gewerk, or archive it: an archived Gewerk keeps its shift types and history, and gets\nno new shift types.",
+        "tags": [
+          "Team"
+        ],
+        "operationId": "updateTeam",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamUpdateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the id isn't a UUID, or the body doesn't match `TeamUpdateDto`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such Gewerk.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`TEAM_SLUG_TAKEN`: another Gewerk has that slug.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "team",
+          "update"
+        ],
+        "x-samchon-controller": "TeamController"
+      }
+    },
+    "/edition/{id}/shift-type": {
+      "get": {
+        "summary": "List an edition's shift types",
+        "description": "An edition's shift types, in the order they were created.",
+        "tags": [
+          "Shift"
+        ],
+        "operationId": "listShiftTypes",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ShiftTypeDto"
+                  },
+                  "type": "array"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the id isn't a UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such edition.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "edition",
+          "shift_type",
+          "list"
+        ],
+        "x-samchon-controller": "ShiftTypeController"
+      }
+    },
+    "/shift-type": {
+      "post": {
+        "summary": "Create a shift type",
+        "description": "A new shift type in an edition, under a Gewerk that isn't archived.",
+        "tags": [
+          "Shift"
+        ],
+        "operationId": "createShiftType",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShiftTypeCreateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftTypeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the body doesn't match `ShiftTypeCreateDto`, or its edition or Gewerk doesn't exist, or the Gewerk is archived.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "shift_type",
+          "create"
+        ],
+        "x-samchon-controller": "ShiftTypeController"
+      }
+    },
+    "/shift-type/{id}": {
+      "put": {
+        "summary": "Update a shift type",
+        "description": "Change a shift type. Its requirement is fixed once it has shifts.",
+        "tags": [
+          "Shift"
+        ],
+        "operationId": "updateShiftType",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShiftTypeUpdateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftTypeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the id isn't a UUID, the body doesn't match `ShiftTypeUpdateDto`, or it moves to a Gewerk that doesn't exist or is archived.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such shift type.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`SHIFT_TYPE_IN_USE`: it changes the requirement of a type that has shifts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "shift_type",
+          "update"
+        ],
+        "x-samchon-controller": "ShiftTypeController"
+      },
+      "delete": {
+        "summary": "Delete a shift type",
+        "description": "Delete a shift type that has no shifts.",
+        "tags": [
+          "Shift"
+        ],
+        "operationId": "deleteShiftType",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the id isn't a UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such shift type.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`SHIFT_TYPE_IN_USE`: it has shifts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "shift_type",
+          "_delete"
+        ],
+        "x-samchon-controller": "ShiftTypeController"
+      }
+    },
+    "/shift": {
+      "get": {
+        "summary": "List the shifts to pick from",
+        "description": "The current edition's shifts a ticket of the requirement can pick, grouped by Gewerk and shift\ntype, with their free places. Shifts that have started aren't listed; full ones are, with 0.",
+        "tags": [
+          "Shift"
+        ],
+        "operationId": "listOpenShifts",
+        "parameters": [
+          {
+            "name": "requirement",
+            "in": "query",
+            "schema": {
+              "oneOf": [
+                {
+                  "const": "mittelgschaftler"
+                },
+                {
+                  "const": "standard"
+                }
+              ]
+            },
+            "required": true,
+            "description": "The requirement of the ticket the shift is for (its product's `shiftRequirement`)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TeamShiftsDto"
+                  },
+                  "type": "array"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the query doesn't match `ShiftQueryDto`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no published edition is coming up or running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "shift",
+          "listOpen"
+        ],
+        "x-samchon-controller": "ShiftController"
+      },
+      "post": {
+        "summary": "Create shifts",
+        "description": "Several shifts of one type at once, each with the same capacity.",
+        "tags": [
+          "Shift"
+        ],
+        "operationId": "createShifts",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShiftCreateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ShiftDto"
+                  },
+                  "type": "array"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the body doesn't match `ShiftCreateDto`, a shift ends before it starts or has a time outside the years 1–9999, or the shift type doesn't exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "shift",
+          "create"
+        ],
+        "x-samchon-controller": "ShiftController"
+      }
+    },
+    "/edition/{id}/shift": {
+      "get": {
+        "summary": "List an edition's shifts",
+        "description": "An edition's shifts with their places taken, by start.",
+        "tags": [
+          "Shift"
+        ],
+        "operationId": "listShifts",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ShiftDto"
+                  },
+                  "type": "array"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the id isn't a UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such edition.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "edition",
+          "shift",
+          "list"
+        ],
+        "x-samchon-controller": "ShiftController"
+      }
+    },
+    "/shift/{id}": {
+      "put": {
+        "summary": "Update a shift",
+        "description": "Change a shift's times or capacity. The capacity can't be lowered below the places taken.",
+        "tags": [
+          "Shift"
+        ],
+        "operationId": "updateShift",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShiftUpdateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the id isn't a UUID, the body doesn't match `ShiftUpdateDto`, or it ends before it starts or has a time outside the years 1–9999.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such shift.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`CAPACITY_TOO_LOW`: it lowers the capacity below the places taken.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "shift",
+          "update"
+        ],
+        "x-samchon-controller": "ShiftController"
+      },
+      "delete": {
+        "summary": "Delete a shift",
+        "description": "Delete a shift nobody ever picked or was invited to.",
+        "tags": [
+          "Shift"
+        ],
+        "operationId": "deleteShift",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the id isn't a UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such shift.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`SHIFT_IN_USE`: a reservation, an invitation or a ticket refers to it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "shift",
+          "_delete"
+        ],
+        "x-samchon-controller": "ShiftController"
+      }
+    },
+    "/product": {
+      "get": {
+        "summary": "List the shop's products",
+        "description": "The current edition's products the shop lists, in its order, each with what's left of it at\nwhich price. Also the ones whose sale hasn't started or is over, and sold-out ones.",
+        "tags": [
+          "Product"
+        ],
+        "operationId": "listShopProducts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ShopProductDto"
+                  },
+                  "type": "array"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no published edition is coming up or running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "product",
+          "listForShop"
+        ],
+        "x-samchon-controller": "ProductController"
+      },
+      "post": {
+        "summary": "Create a product",
+        "description": "A new product in an edition, with its price tiers.",
+        "tags": [
+          "Product"
+        ],
+        "operationId": "createProduct",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductCreateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the body doesn't match `ProductCreateDto`, its edition doesn't exist, its sale ends before it starts, after the edition or outside the years 1–9999, a shuttle requires a shift, its tiers don't get dearer or one before the last has no quantity, or it's free without being hidden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "product",
+          "create"
+        ],
+        "x-samchon-controller": "ProductController"
+      }
+    },
+    "/edition/{id}/product": {
+      "get": {
+        "summary": "List an edition's products",
+        "description": "An edition's products, hidden ones too, with how many are sold and held, and per shift\nrequirement the tickets left against the free shift places.",
+        "tags": [
+          "Product"
+        ],
+        "operationId": "listProducts",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditionProductsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the id isn't a UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such edition.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "edition",
+          "product",
+          "list"
+        ],
+        "x-samchon-controller": "ProductController"
+      }
+    },
+    "/product/{id}": {
+      "get": {
+        "summary": "Get a product",
+        "description": "One product, with how many are sold and held.",
+        "tags": [
+          "Product"
+        ],
+        "operationId": "getProduct",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the id isn't a UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such product.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "product",
+          "get"
+        ],
+        "x-samchon-controller": "ProductController"
+      },
+      "put": {
+        "summary": "Update a product",
+        "description": "Change a product and its price tiers, which are replaced as a whole. Its kind and shift\nrequirement are fixed once it was ordered or invited to, and neither its capacity nor its tiers'\ntotal can be lowered below the tickets sold and held. Orders keep the price, VAT rate and name\nthey were made with.",
+        "tags": [
+          "Product"
+        ],
+        "operationId": "updateProduct",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductUpdateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the id isn't a UUID, the body doesn't match `ProductUpdateDto`, its sale ends before it starts, after the edition or outside the years 1–9999, a shuttle requires a shift, its tiers don't get dearer or one before the last has no quantity, or it's free without being hidden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such product.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`PRODUCT_IN_USE`: it changes the kind or shift requirement of a product that was ordered or invited to; `CAPACITY_TOO_LOW`: it lowers the capacity or the tiers' total below the tickets sold and held.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "product",
+          "update"
+        ],
+        "x-samchon-controller": "ProductController"
+      },
+      "delete": {
+        "summary": "Delete a product",
+        "description": "Delete a product nobody ever ordered or was invited to, with its price tiers.",
+        "tags": [
+          "Product"
+        ],
+        "operationId": "deleteProduct",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the id isn't a UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such product.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`PRODUCT_IN_USE`: an order or an invitation refers to it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "product",
+          "_delete"
+        ],
+        "x-samchon-controller": "ProductController"
+      }
+    },
+    "/order": {
+      "post": {
+        "summary": "Place an order",
+        "description": "Order a cart, as a guest or signed in: holds its tickets, seats and shift places for 30 minutes,\nor none of them. A guest's address that has an account gets the order there, without signing\nanyone in.",
+        "tags": [
+          "Order"
+        ],
+        "operationId": "createOrder",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderCreateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedOrderDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the body doesn't match `OrderCreateDto`, a guest's fields are missing or sent while signed in, a product has two lines or more tickets than its `maxPerOrder`, the order has more than 10 holders, or a holder's shift is missing, not needed or of another requirement. `errors` names the parts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: no guest's fields, and not signed in (any more): sign in, or order as a guest.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ALTCHA_FAILED`: solve a new challenge and send the order again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`SOLD_OUT`: `errors` names each line with too few tickets left (`lines[0]`) and each holder whose shift has no place left, is gone or has started (`lines[0].holders[1].shiftId`). `PRICE_CHANGED`: the cart doesn't cost `expectedTotalCents`; load `GET /product` again. `SALE_CLOSED`: `errors` names each line whose product isn't on sale.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`TOO_MANY_REQUESTS`: too many orders from this IP or account; see `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "order",
+          "create"
+        ],
+        "x-samchon-controller": "OrderController"
+      }
+    },
+    "/order/status": {
+      "get": {
+        "summary": "Get an order's status",
+        "description": "An order's status, for whoever has its access token.",
+        "tags": [
+          "Order"
+        ],
+        "operationId": "getOrderStatus",
+        "parameters": [
+          {
+            "name": "reference",
+            "in": "query",
+            "schema": {
+              "maxLength": 32,
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "name": "token",
+            "in": "query",
+            "schema": {
+              "maxLength": 128,
+              "type": "string"
+            },
+            "required": true,
+            "description": "The order's `accessToken`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderStatusDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the query doesn't match `OrderStatusQueryDto`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no order has that reference and token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`TOO_MANY_REQUESTS`: too many requests from this IP; see `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "order",
+          "status",
+          "getStatus"
+        ],
+        "x-samchon-controller": "OrderController"
+      }
+    },
+    "/order/pay": {
+      "post": {
+        "summary": "Pay an order",
+        "description": "Start paying an order online, given its access token: answers Mollie's page for it, the same one\nwhile that's open. The order is `awaiting_payment` from then on, and held until `reservedUntil`\nas before.",
+        "tags": [
+          "Order"
+        ],
+        "operationId": "payOrder",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderPayDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartedPaymentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the body doesn't match `OrderPayDto`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no order has that reference and token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`PAYMENT_UNDER_WAY`: the buyer has paid at Mollie, or is about to; `GET /order/status` shows how that went once we know. `CONFLICT`: the order is paid, cancelled or past `reservedUntil`, or it costs nothing; `GET /order/status` says which.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`TOO_MANY_REQUESTS`: too many requests for this order or from this IP; see `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "`BAD_GATEWAY`: Mollie failed or didn't answer. Nothing changed: try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "order",
+          "pay"
+        ],
+        "x-samchon-controller": "OrderController"
+      }
+    },
+    "/order/cancel": {
+      "post": {
+        "summary": "Cancel an order",
+        "description": "Give up an order that isn't paid, given its access token: its tickets, seats and shift places are\nfree at once. Also answers 204 when it's cancelled or expired already. Mollie's page stays open\nuntil its payment expires; whoever still pays there gets the money back.",
+        "tags": [
+          "Order"
+        ],
+        "operationId": "cancelOrder",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderCancelDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the body doesn't match `OrderCancelDto`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no order has that reference and token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`PAYMENT_UNDER_WAY`: the buyer has paid at Mollie, or is about to. `CONFLICT`: the order is paid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`TOO_MANY_REQUESTS`: too many requests for this order or from this IP; see `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "`BAD_GATEWAY`: Mollie didn't say how the order's payment stands. Nothing changed: try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "order",
+          "cancel"
+        ],
+        "x-samchon-controller": "OrderController"
+      }
+    },
+    "/edition/{id}/order": {
+      "get": {
+        "summary": "List an edition's orders",
+        "description": "A page of an edition's orders, newest first unless sorted otherwise. `search` finds the orders of\na reference, or of a buyer's or holder's address.",
+        "tags": [
+          "Order"
+        ],
+        "operationId": "listOrders",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "schema": {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "required": false,
+            "description": "How many items to skip."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "default": 10,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "required": false,
+            "description": "Items per page."
+          },
+          {
+            "name": "sortDir",
+            "in": "query",
+            "schema": {
+              "oneOf": [
+                {
+                  "const": "asc"
+                },
+                {
+                  "const": "desc"
+                }
+              ]
+            },
+            "required": false,
+            "description": "`desc` when left out."
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "maxLength": 255,
+              "pattern": "^[^\\u0000]*$",
+              "type": "string"
+            },
+            "required": false,
+            "description": "An order's whole reference, or the whole address of a buyer or holder, in any case."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the id isn't a UUID, or the query doesn't match `OrderQueryDto`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such edition.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "edition",
+          "order",
+          "list"
+        ],
+        "x-samchon-controller": "OrderController"
+      }
+    },
+    "/order/{id}": {
+      "get": {
+        "summary": "Get an order",
+        "description": "An order with its lines, holders and their tickets, its payments, and who moved it to which\nstatus.",
+        "tags": [
+          "Order"
+        ],
+        "operationId": "getOrder",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "schema": {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the id isn't a UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such order.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "order",
+          "get"
+        ],
+        "x-samchon-controller": "OrderController"
+      }
+    },
+    "/order/{id}/payment": {
+      "post": {
+        "summary": "Record a payment by hand",
+        "description": "Record that an order was paid in full in cash or by a transfer, which issues its tickets. The\norder's history names the admin. One whose reservation is over is paid too if its tickets and\nshift places are still free.",
+        "tags": [
+          "Order"
+        ],
+        "operationId": "recordOrderPayment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "schema": {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderPaymentCreateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the id isn't a UUID, the body doesn't match `OrderPaymentCreateDto`, or `paidAt` is in the future.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such order.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`CONFLICT`: the order is paid already, refunded or cancelled. `PAYMENT_UNDER_WAY`: the buyer has paid at Mollie, or is about to. `SOLD_OUT`: its reservation is over and it doesn't fit any more; `errors` names the lines and holders by their place in `OrderDto` (`lines[0]`, `lines[0].holders[1].shiftId`). `INVITATION_TAKEN`: its invitation was revoked or used, or has a newer order.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "`BAD_GATEWAY`: Mollie didn't say how the order's online payment stands. Nothing changed: try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "order",
+          "payment",
+          "recordPayment"
+        ],
+        "x-samchon-controller": "OrderController"
+      }
+    },
+    "/payment/webhook": {
+      "post": {
+        "summary": "Receive Mollie's webhook",
+        "description": "Mollie's webhook, for Mollie alone: a payment's status changed. The call proves nothing about who\nmakes it, so it only names the payment, which we then ask Mollie about. An id we don't know gets\nthe same answer.",
+        "tags": [
+          "Payment"
+        ],
+        "operationId": "receivePaymentWebhook",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentWebhookDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`, or `BAD_REQUEST` without an `id`: the form doesn't match `PaymentWebhookDto`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "payment",
+          "webhook",
+          "receive"
+        ],
+        "x-samchon-controller": "PaymentController"
+      }
+    },
+    "/ticket/manage": {
+      "get": {
+        "summary": "Get a ticket by its manage link",
+        "description": "The ticket of a manage link, signed in or not, until its edition is over.",
+        "tags": [
+          "Ticket"
+        ],
+        "operationId": "getManagedTicket",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "query",
+            "schema": {
+              "maxLength": 128,
+              "type": "string"
+            },
+            "required": true,
+            "description": "The token of the ticket's manage link."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagedTicketDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`INVALID_TOKEN`: the link is unknown or was replaced, or the edition is over. `VALIDATION_FAILED`: the query doesn't match `TicketManageQueryDto`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`TOO_MANY_REQUESTS`: too many requests from this IP; see `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "ticket",
+          "manage",
+          "getManaged"
+        ],
+        "x-samchon-controller": "TicketController"
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health check",
@@ -1917,6 +7076,27 @@
     },
     {
       "name": "User"
+    },
+    {
+      "name": "Edition"
+    },
+    {
+      "name": "Team"
+    },
+    {
+      "name": "Shift"
+    },
+    {
+      "name": "Product"
+    },
+    {
+      "name": "Order"
+    },
+    {
+      "name": "Payment"
+    },
+    {
+      "name": "Ticket"
     },
     {
       "name": "Health"

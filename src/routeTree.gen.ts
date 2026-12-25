@@ -21,6 +21,7 @@ import { Route as ImpressumRouteImport } from './routes/impressum'
 import { Route as HelfenRouteImport } from './routes/helfen'
 import { Route as FestivalPolicyRouteImport } from './routes/festival-policy'
 import { Route as DatenschutzRouteImport } from './routes/datenschutz'
+import { Route as BestellungRouteImport } from './routes/bestellung'
 import { Route as AnreiseRouteImport } from './routes/anreise'
 import { Route as ProtectedRouteRouteImport } from './routes/_protected/route'
 import { Route as AuthRouteRouteImport } from './routes/_auth/route'
@@ -98,6 +99,11 @@ const FestivalPolicyRoute = FestivalPolicyRouteImport.update({
 const DatenschutzRoute = DatenschutzRouteImport.update({
   id: '/datenschutz',
   path: '/datenschutz',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BestellungRoute = BestellungRouteImport.update({
+  id: '/bestellung',
+  path: '/bestellung',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AnreiseRoute = AnreiseRouteImport.update({
@@ -195,6 +201,7 @@ const ArchivYearArtistsSlugRoute = ArchivYearArtistsSlugRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/anreise': typeof AnreiseRoute
+  '/bestellung': typeof BestellungRoute
   '/datenschutz': typeof DatenschutzRoute
   '/festival-policy': typeof FestivalPolicyRoute
   '/helfen': typeof HelfenRoute
@@ -224,6 +231,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/anreise': typeof AnreiseRoute
+  '/bestellung': typeof BestellungRoute
   '/datenschutz': typeof DatenschutzRoute
   '/festival-policy': typeof FestivalPolicyRoute
   '/helfen': typeof HelfenRoute
@@ -256,6 +264,7 @@ export interface FileRoutesById {
   '/_auth': typeof AuthRouteRouteWithChildren
   '/_protected': typeof ProtectedRouteRouteWithChildren
   '/anreise': typeof AnreiseRoute
+  '/bestellung': typeof BestellungRoute
   '/datenschutz': typeof DatenschutzRoute
   '/festival-policy': typeof FestivalPolicyRoute
   '/helfen': typeof HelfenRoute
@@ -288,6 +297,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/anreise'
+    | '/bestellung'
     | '/datenschutz'
     | '/festival-policy'
     | '/helfen'
@@ -317,6 +327,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/anreise'
+    | '/bestellung'
     | '/datenschutz'
     | '/festival-policy'
     | '/helfen'
@@ -348,6 +359,7 @@ export interface FileRouteTypes {
     | '/_auth'
     | '/_protected'
     | '/anreise'
+    | '/bestellung'
     | '/datenschutz'
     | '/festival-policy'
     | '/helfen'
@@ -381,6 +393,7 @@ export interface RootRouteChildren {
   AuthRouteRoute: typeof AuthRouteRouteWithChildren
   ProtectedRouteRoute: typeof ProtectedRouteRouteWithChildren
   AnreiseRoute: typeof AnreiseRoute
+  BestellungRoute: typeof BestellungRoute
   DatenschutzRoute: typeof DatenschutzRoute
   FestivalPolicyRoute: typeof FestivalPolicyRoute
   HelfenRoute: typeof HelfenRoute
@@ -483,6 +496,13 @@ declare module '@tanstack/react-router' {
       path: '/datenschutz'
       fullPath: '/datenschutz'
       preLoaderRoute: typeof DatenschutzRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/bestellung': {
+      id: '/bestellung'
+      path: '/bestellung'
+      fullPath: '/bestellung'
+      preLoaderRoute: typeof BestellungRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/anreise': {
@@ -669,6 +689,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRouteRoute: AuthRouteRouteWithChildren,
   ProtectedRouteRoute: ProtectedRouteRouteWithChildren,
   AnreiseRoute: AnreiseRoute,
+  BestellungRoute: BestellungRoute,
   DatenschutzRoute: DatenschutzRoute,
   FestivalPolicyRoute: FestivalPolicyRoute,
   HelfenRoute: HelfenRoute,
