@@ -283,6 +283,23 @@ describe("Order", () => {
 			expect(GET).toHaveBeenCalledTimes(asked);
 		});
 
+		it("says what happens to the money when the order was cancelled meanwhile", async () => {
+			apiSays({ status: "cancelled", paymentStatus: "open" });
+			await open();
+			expect(title()).toBe(m.order_cancelled_title());
+			expect(screen.getByRole("status").textContent).toBe(
+				m.order_cancelled_open_text(),
+			);
+
+			apiSays({
+				status: "cancelled",
+				paymentStatus: "paid",
+				refund: { reason: "order_cancelled", amountCents: 4500 },
+			});
+			await pass(3_000);
+			expect(screen.getByRole("status").textContent).toContain("45,00");
+		});
+
 		it("doesn't take a payment whose money went back for a paid order", async () => {
 			apiSays({ ...AWAITING, paymentStatus: "paid" });
 			await open();
