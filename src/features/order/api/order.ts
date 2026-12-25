@@ -55,7 +55,13 @@ export function orderStatusQueryOptions(access: OrderAccess) {
 				? await readStatus(access)
 				: first;
 			const previous = client.getQueryData<OrderAnswer>(queryKey);
-			return { ...answer, count: (previous?.count ?? 0) + 1 };
+			return {
+				...answer,
+				count: (previous?.count ?? 0) + 1,
+				isOpenSinceFirst:
+					answer.order.paymentStatus === "open" &&
+					(previous?.isOpenSinceFirst ?? true),
+			};
 		},
 		refetchOnWindowFocus: ({ state }) => mayAsk(state),
 		refetchOnReconnect: ({ state }) => mayAsk(state),

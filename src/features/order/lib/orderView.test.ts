@@ -38,9 +38,14 @@ function order(overrides: Partial<OrderStatus>): OrderStatus {
 	};
 }
 
-const HELD: OrderContext = { hold: "running", isUnderWay: false };
-const ENDING: OrderContext = { hold: "ending", isUnderWay: false };
-const OVER: OrderContext = { hold: "over", isUnderWay: false };
+const HELD: OrderContext = {
+	hold: "running",
+	isUnderWay: false,
+	isConfirming: false,
+};
+const CONFIRMING: OrderContext = { ...HELD, isConfirming: true };
+const ENDING: OrderContext = { ...HELD, hold: "ending" };
+const OVER: OrderContext = { ...HELD, hold: "over" };
 
 const NOTHING = { pay: null, cancel: false, orderAgain: false, live: false };
 const ACTS = { ...NOTHING, pay: "start", cancel: true };
@@ -70,6 +75,8 @@ const ROWS = [
 		"payment_open",
 		{ ...WAITS, pay: "continue", cancel: true },
 	],
+	["awaiting_payment", "open", null, CONFIRMING, "payment_confirming", WAITS],
+	["awaiting_payment", "failed", null, CONFIRMING, "payment_failed", ACTS],
 	["awaiting_payment", "pending", null, HELD, "payment_processing", WAITS],
 	["awaiting_payment", "authorized", null, HELD, "payment_processing", WAITS],
 	["awaiting_payment", "cancelled", null, HELD, "payment_cancelled", ACTS],
@@ -137,7 +144,7 @@ describe("orderView", () => {
 						for (const isUnderWay of [true, false]) {
 							const { kind } = orderView(
 								order({ status, paymentStatus, refund }),
-								{ hold, isUnderWay },
+								{ hold, isUnderWay, isConfirming: isUnderWay },
 							);
 							expect(kind.startsWith("paid")).toBe(status === "paid");
 						}

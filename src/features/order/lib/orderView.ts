@@ -4,6 +4,7 @@ import type { Hold } from "./hold";
 export type OrderViewKind =
 	| "reserved"
 	| "checking"
+	| "payment_confirming"
 	| "payment_open"
 	| "payment_processing"
 	| "payment_cancelled"
@@ -40,6 +41,8 @@ export interface OrderContext {
 	hold: Hold;
 	/** The API just said that a payment is under way, which the status may not show yet. */
 	isUnderWay: boolean;
+	/** The page just loaded with an open payment, which may be paid without us knowing yet. */
+	isConfirming: boolean;
 }
 
 function view(kind: OrderViewKind, rest: Partial<OrderView> = {}): OrderView {
@@ -68,7 +71,7 @@ function reservedView({ totalCents }: OrderStatus, { hold }: OrderContext) {
 
 function awaitingView(
 	{ paymentStatus }: OrderStatus,
-	{ hold, isUnderWay }: OrderContext,
+	{ hold, isUnderWay, isConfirming }: OrderContext,
 ) {
 	if (hold === "ending") return view("checking", { live: true });
 	if (isPaymentLive(paymentStatus)) {
@@ -76,6 +79,7 @@ function awaitingView(
 		if (paymentStatus !== "open" || isUnderWay) {
 			return view("payment_processing", { live: true });
 		}
+		if (isConfirming) return view("payment_confirming", { live: true });
 		return view("payment_open", { pay: "continue", cancel: true, live: true });
 	}
 	if (hold === "over") {

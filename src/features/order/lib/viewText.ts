@@ -16,6 +16,10 @@ export const VIEW_TEXT: Record<OrderViewKind, ViewText> = {
 		title: () => m.order_checking_title(),
 		text: () => m.order_checking_text(),
 	},
+	payment_confirming: {
+		title: () => m.order_payment_confirming_title(),
+		text: () => m.order_payment_confirming_text(),
+	},
 	payment_open: {
 		title: () => m.order_payment_open_title(),
 		text: () => m.order_payment_open_text(),

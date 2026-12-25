@@ -13,6 +13,8 @@ export interface OrderAnswer {
 	receivedAt: number;
 	/** Which answer this is since the page asked first; the polling slows down with it. */
 	count: number;
+	/** The payment has been open since the first answer: the buyer may just be back from Mollie. */
+	isOpenSinceFirst: boolean;
 }
 
 /** What the last click on pay or cancel came to. */

@@ -422,6 +422,8 @@
   "order_reserved_text": "Deine Plätze sind für dich reserviert. Bezahl, bevor die Zeit um ist, sonst werden sie wieder frei.",
   "order_checking_title": "Einen Moment …",
   "order_checking_text": "Wir sehen nach, wie es um deine Reservierung steht.",
+  "order_payment_confirming_title": "Wir prüfen deine Zahlung …",
+  "order_payment_confirming_text": "Das dauert meist nur ein paar Sekunden. Bitte lass diese Seite offen, es geht hier von allein weiter.",
   "order_payment_open_title": "Noch keine Zahlung bestätigt",
   "order_payment_open_text": "Schon bezahlt? Dann geht es hier von allein weiter, sobald die Bestätigung da ist. Wenn nicht, mach einfach mit der Zahlung weiter.",
   "order_payment_processing_title": "Deine Zahlung wird verarbeitet",

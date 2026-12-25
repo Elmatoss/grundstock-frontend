@@ -25,6 +25,7 @@ function answer(
 		serverTime: AT - 3_600_000,
 		receivedAt: AT - 3_600_000,
 		count,
+		isOpenSinceFirst: false,
 	};
 }
 

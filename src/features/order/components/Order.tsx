@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { LogoMark } from "#/components/LogoMark";
 import { Button } from "#/components/ui/button";
 import { AuthCard } from "#/features/account/components/AuthCard";
 import { Notice } from "#/features/account/components/Notice";
@@ -66,6 +67,8 @@ export function Order({ access }: OrderProps) {
 	const showsClickError =
 		clickError !== null && (view.cancel || view.kind === "payment_processing");
 
+	const canOnlyWait = view.live && !view.pay && !view.orderAgain && !hasStopped;
+
 	return (
 		<AuthCard
 			title={title()}
@@ -73,6 +76,9 @@ export function Order({ access }: OrderProps) {
 			footer={<OrderContact />}
 		>
 			<div className="flex flex-col gap-5">
+				{canOnlyWait && (
+					<LogoMark className="h-14 animate-pulse self-center text-glow-soft" />
+				)}
 				<OrderFacts
 					reference={access.reference}
 					order={order}

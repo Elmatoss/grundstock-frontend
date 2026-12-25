@@ -62,6 +62,22 @@ describe("orderStatusQueryOptions", () => {
 		expect((await ask(client)).count).toBe(2);
 	});
 
+	it("remembers whether the payment has been open since the first answer", async () => {
+		const says = (paymentStatus: OrderStatus["paymentStatus"]) =>
+			GET.mockResolvedValue(
+				answer({ status: "awaiting_payment", paymentStatus }),
+			);
+		const client = new QueryClient();
+		says("open");
+		expect((await ask(client)).isOpenSinceFirst).toBe(true);
+		expect((await ask(client)).isOpenSinceFirst).toBe(true);
+
+		says("failed");
+		expect((await ask(client)).isOpenSinceFirst).toBe(false);
+		says("open");
+		expect((await ask(client)).isOpenSinceFirst).toBe(false);
+	});
+
 	it.each<Partial<OrderStatus>>([
 		{ status: "awaiting_payment", paymentStatus: "paid" },
 		{

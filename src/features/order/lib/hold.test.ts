@@ -20,6 +20,7 @@ function answered(before: number, serverTime: number | null = END - before) {
 		serverTime,
 		receivedAt: END - before - BEHIND,
 		count: 1,
+		isOpenSinceFirst: false,
 	} satisfies OrderAnswer;
 }
 

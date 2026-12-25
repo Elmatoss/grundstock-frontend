@@ -15,6 +15,9 @@ import { orderView } from "../lib/orderView";
 import { isUnknownOrder, pollDelay } from "../lib/polling";
 import type { ClickOutcome, OrderAccess, OrderAnswer } from "../types";
 
+// About 15 s for Mollie's webhook. Then the buttons come: a buyer who gave up there looks the same
+const CONFIRMING_ANSWERS = 5;
+
 interface AskedState {
 	data: OrderAnswer | undefined;
 	errorUpdateCount: number;
@@ -36,21 +39,25 @@ export function useOrder(access: OrderAccess) {
 		since: number;
 	} | null>(null);
 
-	const describe = (answer: OrderAnswer) => {
+	const describe = (state: AskedState) => {
+		const answer = state.data;
+		if (!answer) return null;
 		const refusedAfter =
 			outcome && isApiError(outcome.error, "CONFLICT") ? outcome.count : null;
 		return orderView(answer.order, {
 			hold: holdOf(answer, now, refusedAfter),
 			isUnderWay: isApiError(outcome?.error, "PAYMENT_UNDER_WAY"),
+			isConfirming:
+				answer.isOpenSinceFirst && countAnswers(state) <= CONFIRMING_ANSWERS,
 		});
 	};
 	// Off to Mollie, unless the buyer stops that: then the status says what's possible again
 	const isLeaving = outcome?.checkoutUrl !== undefined;
-	const isLive = (answer: OrderAnswer | undefined) =>
-		answer !== undefined && (isLeaving || describe(answer).live);
+	const isLive = (state: AskedState) =>
+		state.data !== undefined && (isLeaving || describe(state)?.live === true);
 	const delayAfter = (state: AskedState & { error: unknown }) =>
 		pollDelay({
-			live: isLive(state.data),
+			live: isLive(state),
 			answers: countAnswers(state) - (polling?.since ?? 0),
 			error: state.error,
 		});
@@ -60,8 +67,8 @@ export function useOrder(access: OrderAccess) {
 		refetchInterval: ({ state }) => delayAfter(state),
 	});
 
-	const view = query.data ? describe(query.data) : null;
-	const live = isLive(query.data);
+	const view = describe(query);
+	const live = isLive(query);
 	// Quick again whenever there's something new to wait for
 	const phase = isLeaving ? "leaving" : view?.live ? view.kind : "still";
 	if (polling?.phase !== phase) {

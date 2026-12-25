@@ -89,6 +89,13 @@ async function open() {
 	await pass();
 }
 
+/** With a payment that's still open after the page has waited for news of it. */
+async function openUnpaid() {
+	apiSays({ ...AWAITING, paymentStatus: "open" });
+	await open();
+	await pass(15_000);
+}
+
 function button(name: string) {
 	return screen.getByRole("button", { name });
 }
@@ -232,10 +239,36 @@ describe("Order", () => {
 	});
 
 	describe("back from Mollie", () => {
+		it("only checks the payment at first, and then lets the buyer act", async () => {
+			apiSays({ ...AWAITING, paymentStatus: "open" });
+			await open();
+			expect(title()).toBe(m.order_payment_confirming_title());
+			expect(screen.queryByRole("button")).toBeNull();
+			await pass(14_000);
+			expect(title()).toBe(m.order_payment_confirming_title());
+
+			await pass(1_000);
+			expect(title()).toBe(m.order_payment_open_title());
+			expect(isDisabled(m.order_pay_continue())).toBe(false);
+			expect(isDisabled(m.order_cancel())).toBe(false);
+		});
+
+		it("lets the buyer act too when the API stops answering meanwhile", async () => {
+			apiSays({ ...AWAITING, paymentStatus: "open" });
+			await open();
+			GET.mockRejectedValue(new TypeError("Failed to fetch"));
+			await pass(15_000);
+
+			expect(title()).toBe(m.order_payment_open_title());
+			expect(screen.getByRole("alert").textContent).toContain(
+				m.order_error_stale(),
+			);
+		});
+
 		it("polls until the API says paid, and says so no sooner", async () => {
 			apiSays({ ...AWAITING, paymentStatus: "open" });
 			await open();
-			expect(title()).toBe(m.order_payment_open_title());
+			expect(title()).toBe(m.order_payment_confirming_title());
 
 			apiSays({ ...AWAITING, paymentStatus: "pending" });
 			await pass(3_000);
@@ -300,7 +333,7 @@ describe("Order", () => {
 			);
 			await pass(3_000);
 			expect(GET).toHaveBeenCalledTimes(2);
-			expect(title()).toBe(m.order_payment_open_title());
+			expect(title()).toBe(m.order_payment_confirming_title());
 			expect(screen.getByRole("alert").textContent).toContain(
 				m.order_error_stale(),
 			);
@@ -383,9 +416,8 @@ describe("Order", () => {
 		});
 
 		it("lets the buyer act again when this tab stayed and the payment came to nothing", async () => {
-			apiSays({ ...AWAITING, paymentStatus: "open" });
 			POST.mockImplementation(async () => ok(CHECKOUT));
-			await open();
+			await openUnpaid();
 			await click(m.order_pay_continue());
 
 			apiSays({ ...AWAITING, paymentStatus: "failed" });
@@ -421,9 +453,8 @@ describe("Order", () => {
 		});
 
 		it("waits for a payment that's under way, and polls for how it went", async () => {
-			apiSays({ ...AWAITING, paymentStatus: "open" });
 			POST.mockResolvedValue(failed(409, "PAYMENT_UNDER_WAY"));
-			await open();
+			await openUnpaid();
 			await click(m.order_pay_continue());
 
 			expect(title()).toBe(m.order_payment_processing_title());
@@ -539,9 +570,8 @@ describe("Order", () => {
 
 	describe("cancelling", () => {
 		it("asks first, and warns about Mollie's open page", async () => {
-			apiSays({ ...AWAITING, paymentStatus: "open" });
 			POST.mockResolvedValue({ response: new Response(null, { status: 204 }) });
-			await open();
+			await openUnpaid();
 			await click(m.order_cancel());
 			expect(POST).not.toHaveBeenCalled();
 			expect(screen.getByText(m.order_cancel_open())).toBeDefined();
@@ -580,8 +610,7 @@ describe("Order", () => {
 		});
 
 		it("says that a payment is under way when that's why it can't", async () => {
-			apiSays({ ...AWAITING, paymentStatus: "open" });
-			await open();
+			await openUnpaid();
 			await click(m.order_cancel());
 			apiSays({ ...AWAITING, paymentStatus: "pending" });
 			POST.mockResolvedValue(failed(409, "PAYMENT_UNDER_WAY"));
