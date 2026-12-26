@@ -9,6 +9,7 @@ const TABS = [
 	{ to: "/admin/gewerke", label: () => m.admin_tab_teams() },
 	{ to: "/admin/schichten", label: () => m.admin_tab_shifts() },
 	{ to: "/admin/produkte", label: () => m.admin_tab_products() },
+	{ to: "/admin/bestellungen", label: () => m.admin_tab_orders() },
 ] as const;
 
 /** What every admin page has around it: the way to the others. */

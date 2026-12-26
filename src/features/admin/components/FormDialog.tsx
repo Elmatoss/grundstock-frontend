@@ -20,6 +20,8 @@ interface FormDialogProps {
 	isPending: boolean;
 	/** Null while nothing has failed. */
 	error: Error | null;
+	/** What to say about `error` where the usual text doesn't fit. */
+	errorText?: React.ReactNode;
 	onSubmit: () => void;
 	onClose: () => void;
 	children?: React.ReactNode;
@@ -33,6 +35,7 @@ export function FormDialog({
 	danger,
 	isPending,
 	error,
+	errorText,
 	onSubmit,
 	onClose,
 	children,
@@ -65,7 +68,7 @@ export function FormDialog({
 					}}
 				>
 					{children}
-					{error && <Notice>{refusalText(error)}</Notice>}
+					{error && <Notice>{errorText ?? refusalText(error)}</Notice>}
 					<div className="flex flex-wrap gap-3">
 						<Button
 							type="submit"

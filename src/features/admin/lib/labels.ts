@@ -1,8 +1,16 @@
 import { m } from "#/paraglide/messages";
+import type {
+	Order,
+	OrderPayment,
+	OrderSummary,
+	PaymentRefund,
+} from "../api/orders";
 import type { Product } from "../api/products";
 import type { ShiftType } from "../api/shifts";
+import type { PaymentState } from "./money";
 
 type Requirement = ShiftType["requirement"];
+type Ticket = NonNullable<Order["lines"][number]["holders"][number]["ticket"]>;
 
 /** Whose shifts a type's are. */
 export const REQUIREMENT_LABELS = {
@@ -28,3 +36,48 @@ export const PRODUCT_KIND_LABELS = {
 	merch: () => m.admin_kind_merch(),
 	token: () => m.admin_kind_token(),
 } satisfies Record<Product["kind"], () => string>;
+
+export const ORDER_STATUS_LABELS = {
+	reserved: () => m.admin_order_status_reserved(),
+	awaiting_payment: () => m.admin_order_status_awaiting_payment(),
+	paid: () => m.admin_order_status_paid(),
+	expired: () => m.admin_order_status_expired(),
+	cancelled: () => m.admin_order_status_cancelled(),
+	refunded: () => m.admin_order_status_refunded(),
+} satisfies Record<OrderSummary["status"], () => string>;
+
+export const PAYMENT_METHOD_LABELS = {
+	manual: () => m.admin_payment_method_manual(),
+	mollie: () => m.admin_payment_method_mollie(),
+	free: () => m.admin_payment_method_free(),
+} satisfies Record<OrderPayment["method"], () => string>;
+
+export const PAYMENT_STATE_LABELS = {
+	open: () => m.admin_payment_state_open(),
+	pending: () => m.admin_payment_state_pending(),
+	authorized: () => m.admin_payment_state_authorized(),
+	cancelled: () => m.admin_payment_state_cancelled(),
+	expired: () => m.admin_payment_state_expired(),
+	failed: () => m.admin_payment_state_failed(),
+	received: () => m.admin_payment_state_received(),
+	partly_gone: () => m.admin_payment_state_partly_gone(),
+	going_back: () => m.admin_payment_state_going_back(),
+	gone: () => m.admin_payment_state_gone(),
+} satisfies Record<PaymentState, () => string>;
+
+export const REFUND_KIND_LABELS = {
+	automatic: () => m.admin_refund_automatic(),
+	manual: () => m.admin_refund_manual(),
+	chargeback: () => m.admin_refund_chargeback(),
+} satisfies Record<PaymentRefund["kind"], () => string>;
+
+export const REFUND_REASON_LABELS = {
+	sold_out: () => m.admin_refund_reason_sold_out(),
+	order_cancelled: () => m.admin_refund_reason_order_cancelled(),
+	already_paid: () => m.admin_refund_reason_already_paid(),
+} satisfies Record<NonNullable<PaymentRefund["reason"]>, () => string>;
+
+export const TICKET_STATUS_LABELS = {
+	valid: () => m.admin_ticket_valid(),
+	cancelled: () => m.admin_ticket_cancelled(),
+} satisfies Record<Ticket["status"], () => string>;

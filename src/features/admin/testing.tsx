@@ -4,6 +4,7 @@ import { type ReactNode, Suspense, useSyncExternalStore } from "react";
 import { vi } from "vitest";
 import { getContext } from "#/integrations/tanstack-query/root-provider";
 import type { Edition } from "./api/editions";
+import type { Order, OrderSummary } from "./api/orders";
 import type { Product, SellableProduct, ShiftCoverage } from "./api/products";
 import type { Shift, ShiftType } from "./api/shifts";
 import type { Team } from "./api/teams";
@@ -138,6 +139,119 @@ export const ARTIST_TICKET: SellableProduct = {
 	prices: [{ priceCents: 0, quantity: null }],
 };
 
+/** One festival ticket with a shift for somebody else, one without for the buyer; nothing paid yet. */
+export const OPEN_ORDER: Order = {
+	id: "66666666-6666-4666-8666-111111111111",
+	editionId: EDITION.id,
+	reference: "GS27-7KQ4M9",
+	status: "awaiting_payment",
+	buyer: {
+		userId: "77777777-7777-4777-8777-111111111111",
+		firstName: "Bea",
+		lastName: "Beispiel",
+		email: "bea@example.com",
+	},
+	totalCents: 12_500,
+	reservedUntil: "2027-02-01T12:20:00.000Z",
+	createdAt: "2027-02-01T11:50:30.000Z",
+	lines: [
+		{
+			productId: FESTIVAL_TICKET.id,
+			productName: FESTIVAL_TICKET.name,
+			unitPriceCents: 8000,
+			vatRateBp: 700,
+			holders: [
+				{
+					firstName: "Hanno",
+					lastName: "Halter",
+					email: "hanno@example.com",
+					shift: {
+						id: EVENING.id,
+						name: SERVING.name,
+						startsAt: EVENING.startsAt,
+						endsAt: EVENING.endsAt,
+					},
+					ticket: null,
+				},
+			],
+		},
+		{
+			productId: "55555555-5555-4555-8555-444444444444",
+			productName: text("Tagesticket", "Day ticket"),
+			unitPriceCents: 4500,
+			vatRateBp: 700,
+			holders: [
+				{
+					firstName: "Bea",
+					lastName: "Beispiel",
+					email: null,
+					shift: null,
+					ticket: null,
+				},
+			],
+		},
+	],
+	payments: [],
+	history: [
+		{
+			status: "awaiting_payment",
+			changedAt: "2027-02-01T11:50:30.000Z",
+			changedBy: null,
+		},
+	],
+};
+
+const CODES = ["7KQ4M9XR2TPA", "B3WN8HCD5EFG"];
+
+/** `OPEN_ORDER` once an admin has recorded its payment. */
+export const PAID_ORDER: Order = {
+	...OPEN_ORDER,
+	status: "paid",
+	lines: OPEN_ORDER.lines.map((line, index) => ({
+		...line,
+		holders: line.holders.map((holder) => ({
+			...holder,
+			ticket: {
+				id: `88888888-8888-4888-8888-00000000000${index}`,
+				code: CODES[index] ?? "",
+				status: "valid" as const,
+			},
+		})),
+	})),
+	payments: [
+		{
+			id: "99999999-9999-4999-8999-111111111111",
+			method: "manual",
+			status: "paid",
+			amountCents: 12_500,
+			paidAt: "2027-02-01T12:00:00.000Z",
+			refunds: [],
+		},
+	],
+	history: [
+		...OPEN_ORDER.history,
+		{
+			status: "paid",
+			changedAt: "2027-02-01T12:00:00.000Z",
+			changedBy: {
+				userId: "77777777-7777-4777-8777-999999999999",
+				firstName: "Ada",
+				lastName: "Admin",
+			},
+		},
+	],
+};
+
+export function summaryOf({
+	editionId: _editionId,
+	lines: _lines,
+	payments: _payments,
+	history: _history,
+	...summary
+}: Order): OrderSummary {
+	return summary;
+}
+
 /** What the API lists from now on; null fails with a 503. */
 export const says = {
 	editions: [] as Edition[] | null,
@@ -146,6 +260,8 @@ export const says = {
 	shifts: [] as Shift[] | null,
 	products: [] as Product[] | null,
 	coverage: [] as ShiftCoverage[],
+	/** Of `EDITION`, the newest first. */
+	orders: [] as Order[] | null,
 	role: "admin",
 };
 
@@ -159,6 +275,7 @@ export function resetSays() {
 		{ requirement: "standard", ticketsLeft: 377, freePlaces: 300 },
 		{ requirement: "mittelgschaftler", ticketsLeft: null, freePlaces: 40 },
 	];
+	says.orders = [OPEN_ORDER];
 	says.role = "admin";
 }
 
@@ -180,10 +297,30 @@ export function refused(
 /** The answer never came. */
 export const lost = () => Promise.reject(new TypeError("Failed to fetch"));
 
-export async function answerGet(
-	path: string,
-	init?: { params?: { path?: { id?: string } } },
-) {
+interface GetInit {
+	params?: {
+		path?: { id?: string };
+		query?: { offset?: number; limit?: number; search?: string };
+	};
+}
+
+/** The page asked for, of the orders with this reference or address. */
+function orderPage(orders: Order[], { params }: GetInit = {}) {
+	const { offset = 0, limit = 10, search: wanted } = params?.query ?? {};
+	const found = orders.filter(
+		({ reference, buyer, lines }) =>
+			!wanted ||
+			reference === wanted.toUpperCase() ||
+			buyer.email === wanted ||
+			lines.some(({ holders }) => holders.some((h) => h.email === wanted)),
+	);
+	return {
+		data: found.slice(offset, offset + limit).map(summaryOf),
+		meta: { offset, limit, totalCount: found.length },
+	};
+}
+
+export async function answerGet(path: string, init?: GetInit) {
 	const listed = (list: unknown[] | null) =>
 		// New objects each time, as from the API
 		list ? ok(structuredClone(list)) : refused(503, "UNAVAILABLE");
@@ -207,6 +344,18 @@ export async function answerGet(
 					shiftCoverage: says.coverage,
 				}),
 			);
+		case "/edition/{id}/order":
+			if (!says.orders) return refused(503, "UNAVAILABLE");
+			return ok(
+				structuredClone(
+					orderPage(editionId === EDITION.id ? says.orders : [], init),
+				),
+			);
+		case "/order/{id}": {
+			if (!says.orders) return refused(503, "UNAVAILABLE");
+			const order = says.orders.find(({ id }) => id === init?.params?.path?.id);
+			return order ? ok(structuredClone(order)) : refused(404, "NOT_FOUND");
+		}
 		case "/account":
 			return ok({ id: "a", email: "admin@example.com", role: says.role });
 		default:
@@ -215,6 +364,8 @@ export async function answerGet(
 }
 
 let search: Record<string, unknown> = {};
+/** The parts of the address that a page takes, `orderId` for one. */
+export const pathParams: Record<string, string> = {};
 const listeners = new Set<() => void>();
 
 /** Changes the address's search params, as a link would. */
@@ -234,18 +385,24 @@ export const fakeRouter = {
 	getRouteApi: () => ({
 		useSearch: () => useSyncExternalStore(subscribe, () => search),
 		useNavigate: () => navigate,
+		useParams: () => pathParams,
 	}),
 	Link: ({
 		to,
-		search: params,
+		params = {},
+		search: searchParams,
 		children,
 		...props
 	}: {
 		to: string;
+		params?: Record<string, string>;
 		search?: Record<string, unknown>;
 		children: ReactNode;
 	}) => (
-		<a href={`${to}?${JSON.stringify(params ?? {})}`} {...props}>
+		<a
+			href={`${to.replace(/\$(\w+)/g, (_, name) => params[name] ?? "")}?${JSON.stringify(searchParams ?? {})}`}
+			{...props}
+		>
 			{children}
 		</a>
 	),

@@ -1,6 +1,6 @@
 import { createMemoryHistory, createRouter } from "@tanstack/react-router";
 import { describe, expect, it, vi } from "vitest";
-import { EDITION } from "#/features/admin/testing";
+import { EDITION, OPEN_ORDER } from "#/features/admin/testing";
 import { getContext } from "#/integrations/tanstack-query/root-provider";
 import { routeTree } from "#/routeTree.gen";
 
@@ -10,6 +10,7 @@ vi.mock("#/lib/api/client", () => ({ api: { GET } }));
 const ANSWERS: Record<string, unknown> = {
 	"/edition": [EDITION],
 	"/edition/{id}/product": { products: [], shiftCoverage: [] },
+	"/order/{id}": OPEN_ORDER,
 };
 
 /** Where an account with this role ends up, and what was asked on the way. */
@@ -46,6 +47,9 @@ describe.each([
 	["/admin/schichten", SHIFT_LISTS],
 	["/admin/schichten/neu", SHIFT_LISTS],
 	["/admin/produkte", ["/edition", "/edition/{id}/product"]],
+	// Its orders load on the page, which alone knows the search
+	["/admin/bestellungen", ["/edition"]],
+	[`/admin/bestellungen/${OPEN_ORDER.id}`, ["/edition", "/order/{id}"]],
 ])("%s", (path, lists) => {
 	it("sends an account without the admin role away, asking for nothing", async () => {
 		expect(await visit(path, "shift_lead")).toEqual({

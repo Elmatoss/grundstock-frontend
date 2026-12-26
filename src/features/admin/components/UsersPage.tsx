@@ -9,6 +9,7 @@ import { m } from "#/paraglide/messages";
 import { userListQueryOptions } from "../api/users";
 import { normalizeUserQuery, type SortField, type UserSearch } from "../types";
 import { AdminHeading } from "./AdminHeading";
+import { Pager } from "./Pager";
 import { UserTable } from "./UserTable";
 
 const route = getRouteApi("/_protected/_admin/admin/");
@@ -51,10 +52,6 @@ export function UsersPage() {
 			offset: undefined,
 		});
 	};
-
-	const { offset, limit, totalCount } = page.meta;
-	const from = page.data.length === 0 ? 0 : offset + 1;
-	const to = offset + page.data.length;
 
 	return (
 		<main className="flex flex-col gap-8">
@@ -114,31 +111,11 @@ export function UsersPage() {
 				onSort={sort}
 			/>
 
-			<div className="flex flex-wrap items-center justify-between gap-4 text-sm text-moon-dim">
-				<p className="m-0" aria-live="polite">
-					{m.admin_page_range({ from, to, total: totalCount })}
-				</p>
-				<div className="flex gap-3">
-					<Button
-						variant="secondary"
-						size="sm"
-						disabled={offset === 0}
-						onClick={() =>
-							update({ offset: Math.max(0, offset - limit) || undefined })
-						}
-					>
-						{m.admin_page_prev()}
-					</Button>
-					<Button
-						variant="secondary"
-						size="sm"
-						disabled={offset + limit >= totalCount}
-						onClick={() => update({ offset: offset + limit })}
-					>
-						{m.admin_page_next()}
-					</Button>
-				</div>
-			</div>
+			<Pager
+				meta={page.meta}
+				count={page.data.length}
+				onTurn={(offset) => update({ offset: offset || undefined })}
+			/>
 		</main>
 	);
 }
