@@ -382,6 +382,7 @@
   "admin_col_status": "Status",
   "admin_col_created": "Registriert",
   "admin_empty": "Keine Konten gefunden.",
+  "admin_users_failed": "Wir konnten die Konten nicht laden.",
   "admin_no_name": "noch kein Name",
   "admin_role_for": "Rolle von {email}",
   "admin_role_self": "Deine eigene Rolle kann nur ein anderer Admin ändern.",

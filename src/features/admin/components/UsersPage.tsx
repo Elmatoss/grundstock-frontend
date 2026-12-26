@@ -1,10 +1,13 @@
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
+import { useState } from "react";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { NativeSelect } from "#/components/ui/native-select";
 import { accountQueryOptions } from "#/features/account/api/account";
+import { Notice } from "#/features/account/components/Notice";
 import { ROLE_LABELS, ROLES } from "#/features/account/lib/labels";
+import { errorMessage } from "#/lib/api/error-message";
 import { m } from "#/paraglide/messages";
 import { userListQueryOptions } from "../api/users";
 import { normalizeUserQuery, type SortField, type UserSearch } from "../types";
@@ -15,20 +18,26 @@ import { UserTable } from "./UserTable";
 const route = getRouteApi("/_protected/_admin/admin/");
 
 export function UsersPage() {
-	const search = route.useSearch();
+	const address = route.useSearch();
 	const navigate = route.useNavigate();
-	const query = normalizeUserQuery(search);
-	const { data: page } = useSuspenseQuery(userListQueryOptions(query));
+	const [search, setSearch] = useState("");
+	const [typed, setTyped] = useState("");
+	const query = normalizeUserQuery(address, search);
+	const users = useQuery({
+		...userListQueryOptions(query),
+		placeholderData: keepPreviousData,
+	});
 	const { data: me } = useQuery(accountQueryOptions);
 
+	// Going back would bring the page of another search, which the address doesn't know
 	const update = (next: UserSearch) =>
-		navigate({ search: (prev) => ({ ...prev, ...next }) });
+		navigate({ search: { ...address, ...next }, replace: true });
 
 	const onFilter = (event: React.FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const form = new FormData(event.currentTarget);
+		setSearch(typed.trim());
 		update({
-			search: String(form.get("search") ?? "").trim() || undefined,
 			role: ROLES.find((role) => role === form.get("role")),
 			offset: undefined,
 		});
@@ -61,8 +70,6 @@ export function UsersPage() {
 				onSubmit={onFilter}
 				aria-label={m.admin_search_label()}
 				className="flex flex-wrap items-end gap-3"
-				// A new URL brings new defaults for the uncontrolled fields
-				key={`${search.search ?? ""}|${search.role ?? ""}`}
 			>
 				<div className="flex min-w-60 flex-1 flex-col gap-1.5">
 					<label
@@ -73,10 +80,12 @@ export function UsersPage() {
 					</label>
 					<Input
 						id="admin-search"
-						name="search"
 						type="search"
 						maxLength={255}
-						defaultValue={search.search ?? ""}
+						// The browser would offer the addresses to whoever sits here next
+						autoComplete="off"
+						value={typed}
+						onChange={({ target }) => setTyped(target.value)}
 						placeholder={m.admin_search_placeholder()}
 					/>
 				</div>
@@ -90,7 +99,9 @@ export function UsersPage() {
 					<NativeSelect
 						id="admin-role"
 						name="role"
-						defaultValue={search.role ?? ""}
+						// A new URL brings a new default
+						key={address.role ?? ""}
+						defaultValue={address.role ?? ""}
 					>
 						<option value="">{m.admin_role_all()}</option>
 						{ROLES.map((role) => (
@@ -103,19 +114,37 @@ export function UsersPage() {
 				<Button type="submit">{m.admin_search_submit()}</Button>
 			</form>
 
-			<UserTable
-				users={page.data}
-				selfId={me?.id}
-				sortBy={query.sortBy}
-				sortDir={query.sortDir}
-				onSort={sort}
-			/>
-
-			<Pager
-				meta={page.meta}
-				count={page.data.length}
-				onTurn={(offset) => update({ offset: offset || undefined })}
-			/>
+			{users.data ? (
+				<>
+					<UserTable
+						users={users.data.data}
+						selfId={me?.id}
+						sortBy={query.sortBy}
+						sortDir={query.sortDir}
+						onSort={sort}
+					/>
+					<Pager
+						meta={users.data.meta}
+						count={users.data.data.length}
+						onTurn={(offset) => update({ offset: offset || undefined })}
+					/>
+				</>
+			) : users.error ? (
+				<div className="flex flex-col items-start gap-4">
+					<Notice>
+						{m.admin_users_failed()} {errorMessage(users.error)}
+					</Notice>
+					<Button
+						variant="secondary"
+						disabled={users.isFetching}
+						onClick={() => users.refetch()}
+					>
+						{m.admin_retry()}
+					</Button>
+				</div>
+			) : (
+				<output className="text-moon-dim">{m.state_loading()}</output>
+			)}
 		</main>
 	);
 }
