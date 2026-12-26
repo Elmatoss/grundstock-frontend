@@ -58,6 +58,15 @@ function PrivacyDe() {
 				Wenn du dich in dein Konto einloggst, kommt ein zweites funktionales
 				Cookie hinzu, das Anmelde-Cookie (siehe Abschnitt 7).
 			</p>
+			<p>
+				Im Ticketshop merkt sich dein Browser in diesem Tab (sessionStorage),
+				was du ausgesucht und eingetragen hast: Tickets, Schichten, Namen und
+				E-Mail-Adressen, nach einer Bestellung auch den Zugang zu deiner
+				Reservierung. So geht beim Neuladen oder auf anderen Seiten nichts
+				verloren. Diese Daten bleiben auf deinem Gerät und enden in der Regel,
+				wenn du den Tab schließt. Zu uns kommen deine Angaben erst, wenn du
+				bestellst (§ 25 Abs. 2 Nr. 2 TDDDG, Art. 6 Abs. 1 lit. b DSGVO).
+			</p>
 			<h2>4. Bilder-CDN (Sanity)</h2>
 			<p>
 				Bilder auf dieser Website (z.&nbsp;B. Artist-Fotos) liefern wir über das
@@ -227,6 +236,15 @@ function PrivacyEn() {
 			<p>
 				When you sign in to your account, a second functional cookie is added,
 				the sign-in cookie (see section 7).
+			</p>
+			<p>
+				In the ticket shop, your browser remembers in this tab (sessionStorage)
+				what you have chosen and typed: tickets, shifts, names and email
+				addresses, and after an order also the access to your reservation. That
+				way nothing is lost when you reload or visit other pages. This data
+				stays on your device and usually ends when you close the tab. We only
+				receive what you typed when you order (Section 25(2)(2) TDDDG, Art.
+				6(1)(b) GDPR).
 			</p>
 			<h2>4. Image CDN (Sanity)</h2>
 			<p>

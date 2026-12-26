@@ -32,6 +32,8 @@ function strings() {
 interface AltchaWidgetProps {
 	/** The solution to send as `altcha`, or null until there is one (again). */
 	onPayload: (payload: string | null) => void;
+	/** Solves right away instead of with the form's first focus. */
+	startsAtOnce?: boolean;
 }
 
 /**
@@ -39,10 +41,16 @@ interface AltchaWidgetProps {
  * the API, no third party is asked. A solution is good for one request, so the
  * parent remounts this (a new `key`) after every failed submit.
  */
-export function AltchaWidget({ onPayload }: AltchaWidgetProps) {
-	const ref = useRef<HTMLElement>(null);
+export function AltchaWidget({
+	onPayload,
+	startsAtOnce = false,
+}: AltchaWidgetProps) {
+	const ref = useRef<HTMLElementTagNameMap["altcha-widget"]>(null);
 	// The custom element touches `window` when its module loads: browser only
 	const [defined, setDefined] = useState(false);
+	const [auto, setAuto] = useState<"onload" | "onfocus">(
+		startsAtOnce ? "onload" : "onfocus",
+	);
 
 	useEffect(() => {
 		let cancelled = false;
@@ -59,11 +67,19 @@ export function AltchaWidget({ onPayload }: AltchaWidgetProps) {
 	useEffect(() => {
 		const widget = ref.current;
 		if (!defined || !widget) return;
+		let isSolved = false;
 		const onStateChange = (event: Event) => {
 			const { state, payload } = (
 				event as CustomEvent<{ state: string; payload?: string }>
 			).detail;
 			onPayload(state === "verified" && payload ? payload : null);
+			// After 15 minutes. It would stay like that; reset, the next focus solves a new one.
+			// On a device whose clock is ahead it expires while it's being solved: that goes on
+			if (state === "expired" && isSolved) widget.reset();
+			isSolved = state === "verified";
+			// "onload" is for the first one: only "onfocus" solves another after a reset,
+			// which altcha also does when the browser brings the page back
+			if (isSolved) setAuto("onfocus");
 		};
 		widget.addEventListener("statechange", onStateChange);
 		return () => widget.removeEventListener("statechange", onStateChange);
@@ -85,7 +101,7 @@ export function AltchaWidget({ onPayload }: AltchaWidgetProps) {
 			language={getLocale()}
 			// Starts solving once the form is focused, so it's done by the time
 			// the address is typed
-			auto="onfocus"
+			auto={auto}
 			configuration={JSON.stringify({ hideLogo: true, hideFooter: true })}
 			style={{
 				"--altcha-max-width": "100%",

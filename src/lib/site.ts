@@ -5,10 +5,14 @@
 // See docs/MULTI-YEAR.md.
 export const site = {
 	baseUrl: "https://grundstock-festival.de",
-	// Null until 2027's presale and shift sign-up exist — the in-house shop and
-	// shift picker are due in January (grundstock-backend/docs/PLAN.md). Every
-	// link to one of these renders "Infos folgen bald" instead, and the short
-	// URLs /tickets and /helfen land on the homepage section that says so.
+	// Our own shop at /tickets. Named modes only, so that no other build opens it
+	// by accident; presale adds "production". It only hides the page: what stops
+	// sales is each product's sale window in the API.
+	hasShop: ["development", "staging"].includes(import.meta.env.MODE),
+	// Where /tickets leads while hasShop is off, e.g. Eventfrog. Null, like the
+	// other two, until 2027's exists: every link to one of these renders "Infos
+	// folgen bald" instead, and the short URLs /tickets and /helfen land on the
+	// homepage section that says so.
 	ticketUrl: null as string | null,
 	helfertoolUrl: null as string | null,
 	mittelgschaftlerEmail: null as string | null,

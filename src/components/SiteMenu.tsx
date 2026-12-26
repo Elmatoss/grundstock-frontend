@@ -2,10 +2,9 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { LogoMark } from "#/components/LogoMark";
+import { HAS_TICKETS, TicketsLink } from "#/components/TicketsLink";
 import { useFestival } from "#/features/festival/hooks/useFestival";
-import { site } from "#/lib/site";
 import { m } from "#/paraglide/messages";
-import { localizeHref } from "#/paraglide/runtime";
 
 // Curated: content pages only — legal boilerplate (Impressum, Datenschutz,
 // Ticketbedingungen) stays footer-only
@@ -143,15 +142,10 @@ export function SiteMenu() {
 			>
 				{/* see Hero: no ticket link to a festival that is over or not on sale
 				    yet — the menu skips the placeholder, the hero already shows it */}
-				{!isOver && site.ticketUrl && (
-					<a
-						href={localizeHref("/tickets")}
-						target="_blank"
-						rel="noopener noreferrer"
-						className="btn btn-primary btn-lg no-underline"
-					>
+				{!isOver && HAS_TICKETS && (
+					<TicketsLink className="btn btn-primary btn-lg no-underline">
 						{m.cta_tickets()}
-					</a>
+					</TicketsLink>
 				)}
 				<Link
 					to="/"

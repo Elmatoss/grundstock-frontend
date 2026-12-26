@@ -16,7 +16,7 @@ function PolicyDe() {
 	return (
 		<>
 			<p>
-				Mit dem Kauf eines Tickets zum Grundstock 2026 stimmst du zu, dich an
+				Mit dem Kauf eines Tickets zum Grundstock 2027 stimmst du zu, dich an
 				unsere Festival-Policy zu halten, keine verbotenen Gegenstände
 				mitzuführen und unsere{" "}
 				<Link to="/ticketbedingungen">Ticketbedingungen</Link> gelesen zu haben
@@ -161,7 +161,7 @@ function PolicyEn() {
 	return (
 		<>
 			<p>
-				By buying a ticket for Grundstock 2026 you agree to follow our festival
+				By buying a ticket for Grundstock 2027 you agree to follow our festival
 				policy, not to bring any prohibited items, and confirm that you have
 				read and accept our <Link to="/ticketbedingungen">ticket terms</Link>.
 			</p>

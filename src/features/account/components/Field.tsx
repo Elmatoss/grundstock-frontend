@@ -1,16 +1,20 @@
 import { useId } from "react";
 import { Input } from "#/components/ui/input";
+import { cn } from "#/lib/utils";
 
 interface FieldProps extends React.ComponentProps<typeof Input> {
 	label: string;
 	hint?: string;
+	/** What the API refused; shown instead of the hint. */
+	error?: string;
 }
 
 /** A labelled input. Constraints (required, type, minLength) are the browser's own validation. */
-export function Field({ label, hint, id, ...props }: FieldProps) {
+export function Field({ label, hint, error, id, ...props }: FieldProps) {
 	const fallbackId = useId();
 	const inputId = id ?? fallbackId;
 	const hintId = `${inputId}-hint`;
+	const note = error ?? hint;
 	return (
 		<div className="flex flex-col gap-1.5">
 			<label htmlFor={inputId} className="text-sm font-semibold text-moon">
@@ -18,12 +22,16 @@ export function Field({ label, hint, id, ...props }: FieldProps) {
 			</label>
 			<Input
 				id={inputId}
-				aria-describedby={hint ? hintId : undefined}
+				aria-describedby={note ? hintId : undefined}
+				aria-invalid={error ? true : undefined}
 				{...props}
 			/>
-			{hint && (
-				<p id={hintId} className="m-0 text-xs text-moon-dim">
-					{hint}
+			{note && (
+				<p
+					id={hintId}
+					className={cn("m-0 text-xs", error ? "text-moon" : "text-moon-dim")}
+				>
+					{note}
 				</p>
 			)}
 		</div>

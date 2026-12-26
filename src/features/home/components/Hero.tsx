@@ -1,10 +1,9 @@
 import { ComingSoon } from "#/components/ComingSoon";
+import { HAS_TICKETS, TicketsLink } from "#/components/TicketsLink";
 import { useFestival } from "#/features/festival/hooks/useFestival";
 import { dateRangeLabel } from "#/features/festival/lib/festival";
 import { FestivalLive } from "#/features/timetable/components/FestivalLive";
-import { site } from "#/lib/site";
 import { m } from "#/paraglide/messages";
-import { localizeHref } from "#/paraglide/runtime";
 
 // Type-only hero: the typographic GRUNDSTOCK *is* the brand here, so the
 // eye-mark stays in the header/footer rather than competing with it. Atmosphere
@@ -38,20 +37,13 @@ export function Hero({ previewNow }: { previewNow?: number | null }) {
 					<FestivalLive previewNow={previewNow} />
 				</div>
 				<div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-					{/* No ticket link once the festival is over: it points at an Eventfrog
-					    event that has been and gone. Plain anchor via the /tickets proxy,
-					    because the Worker request count is the ticket-conversion metric
-					    (docs/PLAN.md §8). Announced but not on sale yet: a placeholder. */}
+					{/* No ticket link once the festival is over. Announced but not on sale
+					    yet: a placeholder. */}
 					{!isOver &&
-						(site.ticketUrl ? (
-							<a
-								href={localizeHref("/tickets")}
-								target="_blank"
-								rel="noopener noreferrer"
-								className="btn btn-primary btn-lg no-underline"
-							>
+						(HAS_TICKETS ? (
+							<TicketsLink className="btn btn-primary btn-lg no-underline">
 								{m.cta_tickets()}
-							</a>
+							</TicketsLink>
 						) : (
 							<ComingSoon label={m.tickets_coming_soon()} />
 						))}

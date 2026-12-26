@@ -1,0 +1,81 @@
+import { z } from "zod";
+import type { OrderAccess } from "#/features/order/types";
+import type { Cart, Guest, ShopProduct } from "../types";
+import { EMPTY_CART } from "./cart";
+
+/** What the shop keeps in this tab, across reloads and other pages (D71). */
+export interface SavedShop {
+	cart: Cart;
+	guest: Guest;
+	/** Placed in this tab, the first one first: nothing else leads back to one that isn't paid yet. */
+	orders: OrderAccess[];
+}
+
+export const EMPTY_SHOP: SavedShop = {
+	cart: EMPTY_CART,
+	guest: { firstName: "", lastName: "", email: "" },
+	orders: [],
+};
+
+const KEY = "gs_shop";
+
+const textSchema = z.object({ de: z.string(), en: z.string() });
+
+const productSchema = z.object({
+	id: z.string(),
+	kind: z.enum(["merch", "shuttle", "ticket", "token"]),
+	name: textSchema,
+	description: textSchema.nullable(),
+	vatRateBp: z.number(),
+	maxPerOrder: z.number(),
+	shiftRequirement: z.enum(["mittelgschaftler", "none", "standard"]),
+	saleStartsAt: z.string(),
+	saleEndsAt: z.string(),
+	prices: z.array(
+		z.object({ priceCents: z.number(), available: z.number().nullable() }),
+	),
+}) satisfies z.ZodType<ShopProduct>;
+
+const savedShopSchema = z.object({
+	cart: z.object({
+		lines: z.array(
+			z.object({
+				product: productSchema,
+				holders: z.array(
+					z.object({
+						id: z.string(),
+						firstName: z.string().nullable(),
+						lastName: z.string().nullable(),
+						email: z.string(),
+						shiftId: z.string(),
+					}),
+				),
+			}),
+		),
+		nextHolderId: z.number(),
+	}),
+	guest: z.object({
+		firstName: z.string(),
+		lastName: z.string(),
+		email: z.string(),
+	}),
+	orders: z.array(z.object({ reference: z.string(), token: z.string() })),
+}) satisfies z.ZodType<SavedShop>;
+
+/** Empty too when an older version of the site saved something else. */
+export function readShop(): SavedShop {
+	try {
+		const saved = JSON.parse(sessionStorage.getItem(KEY) ?? "null");
+		return savedShopSchema.safeParse(saved).data ?? EMPTY_SHOP;
+	} catch {
+		return EMPTY_SHOP;
+	}
+}
+
+export function writeShop(shop: SavedShop) {
+	try {
+		sessionStorage.setItem(KEY, JSON.stringify(shop));
+	} catch {
+		// Browsers can forbid it: the shop then lasts as long as its page
+	}
+}

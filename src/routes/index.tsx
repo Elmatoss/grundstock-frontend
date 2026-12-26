@@ -87,14 +87,22 @@ export const Route = createFileRoute("/")({
 									name: "Neues Brett e.V.",
 									email: site.contactEmail,
 								},
-								// An Offer needs somewhere to buy — none until presale opens
-								...(site.ticketUrl && {
-									offers: {
-										"@type": "Offer",
-										url: site.ticketUrl,
-										availability: "https://schema.org/InStock",
-									},
-								}),
+								// An Offer needs somewhere to buy — none until presale opens.
+								// Whether anything is left only the shop knows
+								...(site.hasShop
+									? {
+											offers: {
+												"@type": "Offer",
+												url: `${site.baseUrl}/tickets`,
+											},
+										}
+									: site.ticketUrl && {
+											offers: {
+												"@type": "Offer",
+												url: site.ticketUrl,
+												availability: "https://schema.org/InStock",
+											},
+										}),
 							}),
 						},
 					]

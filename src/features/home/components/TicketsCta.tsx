@@ -1,8 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ComingSoon } from "#/components/ComingSoon";
-import { site } from "#/lib/site";
+import { HAS_TICKETS, TicketsLink } from "#/components/TicketsLink";
 import { m } from "#/paraglide/messages";
-import { localizeHref } from "#/paraglide/runtime";
 
 export function TicketsCta() {
 	return (
@@ -21,15 +20,10 @@ export function TicketsCta() {
 				<p className="mx-auto mt-4 mb-0 max-w-xl text-moon-dim">
 					{m.tickets_text()}
 				</p>
-				{site.ticketUrl ? (
-					<a
-						href={localizeHref("/tickets")}
-						target="_blank"
-						rel="noopener noreferrer"
-						className="mt-6 btn btn-primary btn-lg no-underline"
-					>
+				{HAS_TICKETS ? (
+					<TicketsLink className="mt-6 btn btn-primary btn-lg no-underline">
 						{m.cta_tickets()}
-					</a>
+					</TicketsLink>
 				) : (
 					<ComingSoon className="mt-6" />
 				)}
