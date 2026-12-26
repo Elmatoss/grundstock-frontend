@@ -3,7 +3,7 @@ import {
 	type QueryClient,
 	queryOptions,
 } from "@tanstack/react-query";
-import { userKeys } from "#/features/admin/api/users";
+import { adminKeys } from "#/features/admin/api/keys";
 import { api, type Schemas } from "#/lib/api/client";
 import { unwrap } from "#/lib/api/errors";
 
@@ -36,7 +36,7 @@ export function refreshAccount(client: QueryClient) {
 /** After the session ended: nobody is signed in, and what only it could see is gone. */
 export function forgetAccount(client: QueryClient) {
 	client.setQueryData(accountKeys.session, null);
-	client.removeQueries({ queryKey: userKeys.all });
+	client.removeQueries({ queryKey: adminKeys.all });
 }
 
 // Ends the account's other sessions; this browser stays signed in

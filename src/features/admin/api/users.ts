@@ -2,11 +2,12 @@ import { mutationOptions, queryOptions } from "@tanstack/react-query";
 import { api, type Schemas } from "#/lib/api/client";
 import { unwrap } from "#/lib/api/errors";
 import type { UserQuery } from "../types";
+import { adminKeys } from "./keys";
 
 export type User = Schemas["UserDto"];
 
 export const userKeys = {
-	all: ["users"] as const,
+	all: [...adminKeys.all, "users"] as const,
 	list: (query: UserQuery) => [...userKeys.all, "list", query] as const,
 };
 

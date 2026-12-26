@@ -35,3 +35,13 @@ export function normalizeUserQuery(search: UserSearch) {
 }
 
 export type UserQuery = ReturnType<typeof normalizeUserQuery>;
+
+/** The shift pages' search params: the edition by its year, the coming one by default. */
+export const zShiftsSearch = z.object({
+	year: z.number().int().optional().catch(undefined),
+});
+
+/** The shift type stays in the address, so that the way back from a login leads to the same rows. */
+export const zNewShiftsSearch = zShiftsSearch.extend({
+	type: z.uuid().optional().catch(undefined),
+});
