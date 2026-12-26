@@ -58,6 +58,8 @@ function reload(client: QueryClient, editionId: string) {
 	void client.invalidateQueries({
 		queryKey: editionKeys.shiftTypes(editionId),
 	});
+	// Their list says whether the shifts cover the tickets
+	void client.invalidateQueries({ queryKey: editionKeys.products(editionId) });
 	void client.invalidateQueries({ queryKey: shopKeys.all });
 }
 

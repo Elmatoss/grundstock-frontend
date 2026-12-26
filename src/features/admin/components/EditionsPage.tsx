@@ -4,6 +4,7 @@ import { Button } from "#/components/ui/button";
 import { formatDateTime } from "#/features/shop/lib/format";
 import { m } from "#/paraglide/messages";
 import { type Edition, editionListQueryOptions } from "../api/editions";
+import { ownCopy } from "../api/lists";
 import { AdminHeading } from "./AdminHeading";
 import { AdminTable } from "./AdminTable";
 import { EditionDialog } from "./EditionDialog";
@@ -56,7 +57,9 @@ export function EditionsPage() {
 									variant="secondary"
 									size="sm"
 									aria-label={m.admin_edit_item({ name: edition.year })}
-									onClick={() => setDialog({ kind: "edit", edition })}
+									onClick={() =>
+										setDialog({ kind: "edit", edition: ownCopy(edition) })
+									}
 								>
 									{m.admin_edit()}
 								</Button>

@@ -4,6 +4,7 @@ import { Button } from "#/components/ui/button";
 import { localized } from "#/features/shop/lib/format";
 import { m } from "#/paraglide/messages";
 import type { Edition } from "../api/editions";
+import { ownCopy } from "../api/lists";
 import {
 	type Shift,
 	type ShiftType,
@@ -87,9 +88,11 @@ export function EditionShifts({
 							shifts={shifts.filter(
 								({ shiftTypeId }) => shiftTypeId === type.id,
 							)}
-							onEdit={() => setDialog({ kind: "type", type })}
+							onEdit={() => setDialog({ kind: "type", type: ownCopy(type) })}
 							onDelete={() => setDialog({ kind: "deleteType", type })}
-							onEditShift={(shift) => setDialog({ kind: "shift", shift, type })}
+							onEditShift={(shift) =>
+								setDialog({ kind: "shift", shift: ownCopy(shift), type })
+							}
 							onDeleteShift={(shift) =>
 								setDialog({ kind: "deleteShift", shift, type })
 							}

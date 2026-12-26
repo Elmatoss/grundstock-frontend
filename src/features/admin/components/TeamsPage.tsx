@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Button } from "#/components/ui/button";
 import { localized } from "#/features/shop/lib/format";
 import { m } from "#/paraglide/messages";
+import { ownCopy } from "../api/lists";
 import { type Team, teamListQueryOptions } from "../api/teams";
 import { AdminHeading } from "./AdminHeading";
 import { AdminTable } from "./AdminTable";
@@ -50,7 +51,7 @@ export function TeamsPage() {
 								variant="secondary"
 								size="sm"
 								aria-label={m.admin_edit_item({ name: localized(team.name) })}
-								onClick={() => setDialog({ team })}
+								onClick={() => setDialog({ team: ownCopy(team) })}
 							>
 								{m.admin_edit()}
 							</Button>

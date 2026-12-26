@@ -219,6 +219,39 @@ describe("TeamsPage", () => {
 		expect(field(m.admin_slug()).value).toBe("food");
 	});
 
+	it("can be changed back after a lost answer", async () => {
+		await open(<TeamsPage />);
+		await click(m.admin_edit_item({ name: "Küche" }));
+		PUT.mockImplementationOnce(() => {
+			says.teams = [BAR, { ...KITCHEN, slug: "food" }];
+			return lost();
+		}).mockResolvedValue(ok(KITCHEN));
+		type(m.admin_slug(), "food");
+		await click(m.admin_save());
+		type(m.admin_slug(), KITCHEN.slug);
+		await click(m.admin_save());
+		expect(PUT.mock.calls[1]?.[1].body.slug).toBe(KITCHEN.slug);
+	});
+
+	it("forgets what an earlier form tried", async () => {
+		PUT.mockResolvedValueOnce(
+			refused(409, "TEAM_SLUG_TAKEN"),
+		).mockResolvedValue(ok(KITCHEN));
+		await open(<TeamsPage />);
+		await click(m.admin_edit_item({ name: "Küche" }));
+		type(m.admin_slug(), "bar");
+		await click(m.admin_save());
+		await click(m.admin_cancel());
+		await click(m.admin_edit_item({ name: "Küche" }));
+		says.teams = [BAR, { ...KITCHEN, slug: "food" }];
+		type(m.admin_name_en(), "Kitchen crew");
+		await click(m.admin_save());
+		expect(PUT.mock.calls[1]?.[1].body).toMatchObject({
+			slug: "food",
+			name: { de: "Küche", en: "Kitchen crew" },
+		});
+	});
+
 	it("changes nothing without knowing how it is now", async () => {
 		await open(<TeamsPage />);
 		await click(m.admin_edit_item({ name: "Küche" }));

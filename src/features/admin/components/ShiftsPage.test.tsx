@@ -224,6 +224,40 @@ describe("the shift types", () => {
 		expect(field(m.admin_name_en()).value).toBe("Cooking dinner");
 	});
 
+	it("can be changed back after a lost answer", async () => {
+		await open(<ShiftsPage />);
+		await click(m.admin_edit_item({ name: "Kochen" }));
+		const name = { de: "Kochen", en: "Cooking dinner" };
+		PUT.mockImplementationOnce(() => {
+			says.types = [SERVING, { ...COOKING, name }];
+			return lost();
+		}).mockResolvedValue(ok(COOKING));
+		type(m.admin_name_en(), name.en);
+		await click(m.admin_save());
+		type(m.admin_name_en(), COOKING.name.en);
+		await click(m.admin_save());
+		expect(PUT.mock.calls[1]?.[1].body.name).toEqual(COOKING.name);
+	});
+
+	it("forget what an earlier form tried", async () => {
+		PUT.mockResolvedValueOnce(
+			refused(400, "VALIDATION_FAILED", ["name.en"]),
+		).mockResolvedValue(ok(COOKING));
+		await open(<ShiftsPage />);
+		await click(m.admin_edit_item({ name: "Kochen" }));
+		type(m.admin_name_en(), "Cooking dinner");
+		await click(m.admin_save());
+		await click(m.admin_cancel());
+		await click(m.admin_edit_item({ name: "Kochen" }));
+		says.types = [SERVING, { ...COOKING, name: { de: "Kochen", en: "Cooks" } }];
+		type(m.admin_name_de(), "Abendessen");
+		await click(m.admin_save());
+		expect(PUT.mock.calls[1]?.[1].body.name).toEqual({
+			de: "Abendessen",
+			en: "Cooks",
+		});
+	});
+
 	it("can stay in an archived Gewerk while they're edited", async () => {
 		says.types = [{ ...COOKING, teamId: OLD_TEAM.id }];
 		PUT.mockResolvedValue(ok(COOKING));
@@ -458,6 +492,25 @@ describe("a shift", () => {
 		await click(m.admin_save());
 		expect(field(m.admin_capacity()).validity.valid).toBe(false);
 		expect(PUT).not.toHaveBeenCalled();
+	});
+
+	it("forgets what an earlier form tried", async () => {
+		PUT.mockResolvedValueOnce(
+			refused(409, "CAPACITY_TOO_LOW"),
+		).mockResolvedValue(ok(EVENING));
+		await openShift();
+		type(m.admin_capacity(), "1");
+		await click(m.admin_save());
+		await click(m.admin_cancel());
+		await click(m.admin_edit_item({ name: eveningName() }));
+		says.shifts = [{ ...EVENING, capacity: 7 }];
+		type(m.admin_shift_to(), "23:00");
+		await click(m.admin_save());
+		expect(PUT.mock.calls[1]?.[1].body).toEqual({
+			startsAt: EVENING.startsAt,
+			endsAt: "2027-08-12T21:00:00.000Z",
+			capacity: 7,
+		});
 	});
 
 	it("marks a time that the clock change skips", async () => {

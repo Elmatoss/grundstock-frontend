@@ -35,6 +35,14 @@ export async function askFirst<T>(
 // What was typed into a form each time it was sent, by the item it opened with
 const sentBefore = new WeakMap<object, unknown[]>();
 
+/**
+ * What an edit form has to open with. The list keeps an item's object as long as nothing in it changes, so
+ * the next form would take what this one has sent for its own, and undo another admin's change.
+ */
+export function ownCopy<Item extends object>(item: Item): Item {
+	return { ...item };
+}
+
 function isGroup(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -61,6 +69,7 @@ function merge(typed: unknown, before: unknown[], current: unknown): unknown {
  * What to send for an edit: a field that was left alone, down to one language of a text, goes as it is by
  * now, not as it was when the form opened, or it would undo another admin's change. One that was sent
  * before and is typed back isn't left alone: that answer may have been lost. An array goes as a whole.
+ * `opened` is the form's `ownCopy`.
  */
 export function withUntouched<Item extends object, Body extends object>(
 	typed: Body,

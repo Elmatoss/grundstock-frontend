@@ -4,6 +4,7 @@ import { type ReactNode, Suspense, useSyncExternalStore } from "react";
 import { vi } from "vitest";
 import { getContext } from "#/integrations/tanstack-query/root-provider";
 import type { Edition } from "./api/editions";
+import type { Product, SellableProduct, ShiftCoverage } from "./api/products";
 import type { Shift, ShiftType } from "./api/shifts";
 import type { Team } from "./api/teams";
 
@@ -86,12 +87,65 @@ export const EVENING: Shift = {
 	taken: 2,
 };
 
+/** Two tiers and a rest; on sale from December to the festival's start. */
+export const FESTIVAL_TICKET: SellableProduct = {
+	id: "55555555-5555-4555-8555-111111111111",
+	editionId: EDITION.id,
+	kind: "ticket",
+	name: text("Festivalticket", "Festival ticket"),
+	description: text("Mit einer Schicht", "With one shift"),
+	vatRateBp: 700,
+	capacity: 500,
+	saleStartsAt: "2026-11-30T23:00:00.000Z",
+	saleEndsAt: "2027-08-12T12:00:00.000Z",
+	hidden: false,
+	maxPerOrder: 4,
+	shiftRequirement: "standard",
+	position: 1,
+	prices: [
+		{ priceCents: 8000, quantity: 150 },
+		{ priceCents: 10050, quantity: 200 },
+		{ priceCents: 12000, quantity: null },
+	],
+	sold: 120,
+	held: 3,
+};
+/** Nobody has ordered it yet. */
+export const SHUTTLE: SellableProduct = {
+	...FESTIVAL_TICKET,
+	id: "55555555-5555-4555-8555-222222222222",
+	kind: "shuttle",
+	name: text("Shuttle hin", "Shuttle there"),
+	description: null,
+	vatRateBp: 1900,
+	capacity: 50,
+	shiftRequirement: "none",
+	position: 2,
+	prices: [{ priceCents: 1000, quantity: null }],
+	sold: 0,
+	held: 0,
+};
+export const ARTIST_TICKET: SellableProduct = {
+	...SHUTTLE,
+	id: "55555555-5555-4555-8555-333333333333",
+	kind: "ticket",
+	name: text("Künstlerticket", "Artist ticket"),
+	vatRateBp: 700,
+	capacity: null,
+	hidden: true,
+	maxPerOrder: 1,
+	position: 3,
+	prices: [{ priceCents: 0, quantity: null }],
+};
+
 /** What the API lists from now on; null fails with a 503. */
 export const says = {
 	editions: [] as Edition[] | null,
 	teams: [] as Team[] | null,
 	types: [] as ShiftType[] | null,
 	shifts: [] as Shift[] | null,
+	products: [] as Product[] | null,
+	coverage: [] as ShiftCoverage[],
 	role: "admin",
 };
 
@@ -100,6 +154,11 @@ export function resetSays() {
 	says.teams = [BAR, OLD_TEAM, KITCHEN];
 	says.types = [SERVING, COOKING];
 	says.shifts = [EVENING];
+	says.products = [FESTIVAL_TICKET, SHUTTLE, ARTIST_TICKET];
+	says.coverage = [
+		{ requirement: "standard", ticketsLeft: 377, freePlaces: 300 },
+		{ requirement: "mittelgschaftler", ticketsLeft: null, freePlaces: 40 },
+	];
 	says.role = "admin";
 }
 
@@ -140,6 +199,14 @@ export async function answerGet(
 			);
 		case "/edition/{id}/shift":
 			return listed(editionId === EDITION.id ? says.shifts : []);
+		case "/edition/{id}/product":
+			if (!says.products) return refused(503, "UNAVAILABLE");
+			return ok(
+				structuredClone({
+					products: editionId === EDITION.id ? says.products : [],
+					shiftCoverage: says.coverage,
+				}),
+			);
 		case "/account":
 			return ok({ id: "a", email: "admin@example.com", role: says.role });
 		default:

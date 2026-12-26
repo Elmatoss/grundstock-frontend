@@ -17,6 +17,7 @@ export const editionKeys = {
 	list: [...adminKeys.all, "editions", "list"] as const,
 	shiftTypes: (id: string) => [...editionKeys.all, id, "shift-types"] as const,
 	shifts: (id: string) => [...editionKeys.all, id, "shifts"] as const,
+	products: (id: string) => [...editionKeys.all, id, "products"] as const,
 };
 
 async function listEditions() {

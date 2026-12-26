@@ -7,7 +7,10 @@ import { routeTree } from "#/routeTree.gen";
 const { GET } = vi.hoisted(() => ({ GET: vi.fn() }));
 vi.mock("#/lib/api/client", () => ({ api: { GET } }));
 
-const ANSWERS: Record<string, unknown> = { "/edition": [EDITION] };
+const ANSWERS: Record<string, unknown> = {
+	"/edition": [EDITION],
+	"/edition/{id}/product": { products: [], shiftCoverage: [] },
+};
 
 /** Where an account with this role ends up, and what was asked on the way. */
 async function visit(path: string, role: string) {
@@ -42,6 +45,7 @@ describe.each([
 	["/admin/gewerke", ["/team"]],
 	["/admin/schichten", SHIFT_LISTS],
 	["/admin/schichten/neu", SHIFT_LISTS],
+	["/admin/produkte", ["/edition", "/edition/{id}/product"]],
 ])("%s", (path, lists) => {
 	it("sends an account without the admin role away, asking for nothing", async () => {
 		expect(await visit(path, "shift_lead")).toEqual({

@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { m } from "#/paraglide/messages";
 import { AdminHeading } from "./AdminHeading";
 
-/** Shifts belong to an edition, so without one there's nothing to show yet. */
+/** Shifts and products belong to an edition, so without one there's nothing to show yet. */
 export function NoEdition({ title }: { title: string }) {
 	return (
 		<main className="flex flex-col gap-8">

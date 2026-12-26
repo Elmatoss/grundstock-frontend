@@ -10,6 +10,7 @@ import {
 	EDITION,
 	field,
 	HIDDEN_EDITION,
+	lost,
 	marked,
 	NOW,
 	ok,
@@ -190,6 +191,42 @@ describe("EditionsPage", () => {
 		await click(m.admin_hide_item({ name: 2027 }));
 		await click(m.admin_hide());
 		expect(button(m.admin_publish_item({ name: 2027 }))).toBeTruthy();
+	});
+
+	it("can be changed back after a lost answer", async () => {
+		await open(<EditionsPage />);
+		await click(m.admin_edit_item({ name: 2027 }));
+		const end = field(m.admin_edition_end()).value;
+		PUT.mockImplementationOnce(() => {
+			says.editions = [{ ...EDITION, endsAt: "2027-08-15T18:00:00.000Z" }];
+			return lost();
+		}).mockResolvedValue(ok(EDITION));
+		type(m.admin_edition_end(), "2027-08-15T20:00");
+		await click(m.admin_save());
+		type(m.admin_edition_end(), end);
+		await click(m.admin_save());
+		expect(PUT.mock.calls[1]?.[1].body.endsAt).toBe(EDITION.endsAt);
+	});
+
+	it("forgets what an earlier form tried", async () => {
+		PUT.mockResolvedValueOnce(
+			refused(409, "EDITION_YEAR_TAKEN"),
+		).mockResolvedValue(ok(EDITION));
+		await open(<EditionsPage />);
+		await click(m.admin_edit_item({ name: 2027 }));
+		type(m.admin_edition_end(), "2027-08-15T20:00");
+		await click(m.admin_save());
+		await click(m.admin_cancel());
+		await click(m.admin_edit_item({ name: 2027 }));
+		const endsAt = "2027-08-15T10:00:00.000Z";
+		says.editions = [{ ...EDITION, endsAt }];
+		type(m.admin_edition_start(), "2027-08-11T16:00");
+		await click(m.admin_save());
+		expect(PUT.mock.calls[1]?.[1].body).toEqual({
+			year: 2027,
+			startsAt: "2027-08-11T14:00:00.000Z",
+			endsAt,
+		});
 	});
 
 	it("publishes and hides after a confirmation", async () => {
