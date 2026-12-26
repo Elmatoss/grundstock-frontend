@@ -537,5 +537,21 @@
   "shop_placed_title": "Deine Plätze sind reserviert",
   "shop_placed_text": "Bezahlen kannst du auf der Seite deiner Reservierung.",
   "shop_placed_continue": "Weiter zur Reservierung",
-  "shop_placed_again": "Noch etwas bestellen"
+  "shop_placed_again": "Noch etwas bestellen",
+  "ticket_page_title": "Dein Ticket",
+  "ticket_show": "Zeig diesen QR-Code am Einlass. Wer ihn vorzeigt, kommt damit rein: Gib ihn nur an die Person weiter, die das Ticket nutzen soll.",
+  "ticket_show_shuttle": "Zeig diesen QR-Code beim Einsteigen. Wer ihn vorzeigt, fährt damit mit: Gib ihn nur an die Person weiter, die den Platz nutzen soll.",
+  "ticket_screenshot": "Mach am besten einen Screenshot, falls du später kein Netz hast.",
+  "ticket_qr_label": "QR-Code mit dem Ticketcode {code}",
+  "ticket_code": "Ticketcode",
+  "ticket_holder": "Name",
+  "ticket_shift": "Schicht",
+  "ticket_festival": "Festival",
+  "ticket_cancelled_title": "Ticket storniert",
+  "ticket_cancelled_text": "Dieses Ticket gilt nicht mehr.",
+  "ticket_product": "Ticket",
+  "ticket_retry": "Noch einmal versuchen",
+  "ticket_error_stale": "Wir konnten gerade nicht nachsehen, ob sich etwas geändert hat.",
+  "ticket_not_found_text": "Unter diesem Link finden wir kein Ticket. Vielleicht fehlt ein Stück davon: Öffne ihn noch einmal vollständig. Ist das Festival vorbei, geht er nicht mehr.",
+  "ticket_contact": "Fragen? Schreib uns an"
 }

@@ -23,6 +23,7 @@ import {
 	TICKET,
 	TOILET_SHIFT,
 } from "../fixtures";
+import { EMPTY_SHOP, readShop } from "../lib/savedShop";
 import type { OrderBody, ShopProduct, TeamShifts } from "../types";
 import { ShopPage } from "./ShopPage";
 
@@ -805,6 +806,13 @@ describe("Shop", () => {
 			getContext().queryClient.clear();
 			return open();
 		}
+		/** The page as it was, which Back can bring up without loading it. */
+		const restore = () =>
+			act(async () => {
+				window.dispatchEvent(
+					Object.assign(new Event("pageshow"), { persisted: true }),
+				);
+			});
 		const accept = () => fireEvent.click(screen.getByRole("checkbox"));
 
 		it("is the cart with its names and shifts, but not the consent", async () => {
@@ -903,6 +911,42 @@ describe("Shop", () => {
 			);
 		});
 
+		it("is what another page has saved since, once Back brings this one up", async () => {
+			await openFilled();
+			const orders = [{ reference: "GS27-VERA02", token: "secret-token" }];
+			sessionStorage.setItem(
+				"gs_shop",
+				JSON.stringify({ ...EMPTY_SHOP, orders }),
+			);
+			await restore();
+			expect(screen.queryByText(m.shop_summary_title())).toBeNull();
+			expect(
+				button(m.shop_orders_open({ reference: "GS27-VERA02" })),
+			).toBeDefined();
+
+			await add(SHUTTLE);
+			expect(readShop()?.orders).toEqual(orders);
+		});
+
+		it("is still the way to an order when its cart can't be read", async () => {
+			const orders = [{ reference: "GS27-VERA02", token: "secret-token" }];
+			const cart = cartOf({ product: TICKET, shiftIds: [BAR_SHIFT] });
+			const lines = cart.lines.map((line) => ({
+				...line,
+				product: { ...line.product, kind: "a new one" },
+			}));
+			sessionStorage.setItem(
+				"gs_shop",
+				JSON.stringify({ ...EMPTY_SHOP, cart: { ...cart, lines }, orders }),
+			);
+			await open();
+			await add(SHUTTLE);
+			await reload();
+			expect(
+				button(m.shop_orders_open({ reference: "GS27-VERA02" })),
+			).toBeDefined();
+		});
+
 		it("leads to each of several orders", async () => {
 			await openFilled();
 			await order();
@@ -970,6 +1014,7 @@ describe("Shop", () => {
 			vi.spyOn(Storage.prototype, "getItem").mockImplementation(forbid);
 			vi.spyOn(Storage.prototype, "setItem").mockImplementation(forbid);
 			await openFilled();
+			await restore();
 			await order();
 			expect(leaveFor).toHaveBeenCalledTimes(1);
 		});

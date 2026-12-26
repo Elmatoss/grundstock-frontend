@@ -537,5 +537,21 @@
   "shop_placed_title": "Your places are reserved",
   "shop_placed_text": "You can pay on your reservation's page.",
   "shop_placed_continue": "Go to your reservation",
-  "shop_placed_again": "Order something else"
+  "shop_placed_again": "Order something else",
+  "ticket_page_title": "Your ticket",
+  "ticket_show": "Show this QR code at the entrance. Whoever shows it gets in with it: only pass it on to the person who is going to use the ticket.",
+  "ticket_show_shuttle": "Show this QR code when you board. Whoever shows it rides with it: only pass it on to the person who is going to use the seat.",
+  "ticket_screenshot": "Best take a screenshot, in case you have no signal later.",
+  "ticket_qr_label": "QR code with the ticket code {code}",
+  "ticket_code": "Ticket code",
+  "ticket_holder": "Name",
+  "ticket_shift": "Shift",
+  "ticket_festival": "Festival",
+  "ticket_cancelled_title": "Ticket cancelled",
+  "ticket_cancelled_text": "This ticket is no longer valid.",
+  "ticket_product": "Ticket",
+  "ticket_retry": "Try again",
+  "ticket_error_stale": "We couldn't check just now whether anything has changed.",
+  "ticket_not_found_text": "We can't find a ticket under this link. Part of it may be missing: open it again in full. Once the festival is over, it no longer works.",
+  "ticket_contact": "Questions? Write to us at"
 }

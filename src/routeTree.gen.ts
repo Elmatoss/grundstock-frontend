@@ -14,6 +14,7 @@ import { Route as VereinRouteImport } from './routes/verein'
 import { Route as TimetableRouteImport } from './routes/timetable'
 import { Route as TicketsRouteImport } from './routes/tickets'
 import { Route as TicketbedingungenRouteImport } from './routes/ticketbedingungen'
+import { Route as TicketRouteImport } from './routes/ticket'
 import { Route as MittelgschaftlerRouteImport } from './routes/mittelgschaftler'
 import { Route as LineupRouteImport } from './routes/lineup'
 import { Route as InfosRouteImport } from './routes/infos'
@@ -64,6 +65,11 @@ const TicketsRoute = TicketsRouteImport.update({
 const TicketbedingungenRoute = TicketbedingungenRouteImport.update({
   id: '/ticketbedingungen',
   path: '/ticketbedingungen',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TicketRoute = TicketRouteImport.update({
+  id: '/ticket',
+  path: '/ticket',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MittelgschaftlerRoute = MittelgschaftlerRouteImport.update({
@@ -209,6 +215,7 @@ export interface FileRoutesByFullPath {
   '/infos': typeof InfosRoute
   '/lineup': typeof LineupRoute
   '/mittelgschaftler': typeof MittelgschaftlerRoute
+  '/ticket': typeof TicketRoute
   '/ticketbedingungen': typeof TicketbedingungenRoute
   '/tickets': typeof TicketsRoute
   '/timetable': typeof TimetableRoute
@@ -239,6 +246,7 @@ export interface FileRoutesByTo {
   '/infos': typeof InfosRoute
   '/lineup': typeof LineupRoute
   '/mittelgschaftler': typeof MittelgschaftlerRoute
+  '/ticket': typeof TicketRoute
   '/ticketbedingungen': typeof TicketbedingungenRoute
   '/tickets': typeof TicketsRoute
   '/timetable': typeof TimetableRoute
@@ -272,6 +280,7 @@ export interface FileRoutesById {
   '/infos': typeof InfosRoute
   '/lineup': typeof LineupRoute
   '/mittelgschaftler': typeof MittelgschaftlerRoute
+  '/ticket': typeof TicketRoute
   '/ticketbedingungen': typeof TicketbedingungenRoute
   '/tickets': typeof TicketsRoute
   '/timetable': typeof TimetableRoute
@@ -305,6 +314,7 @@ export interface FileRouteTypes {
     | '/infos'
     | '/lineup'
     | '/mittelgschaftler'
+    | '/ticket'
     | '/ticketbedingungen'
     | '/tickets'
     | '/timetable'
@@ -335,6 +345,7 @@ export interface FileRouteTypes {
     | '/infos'
     | '/lineup'
     | '/mittelgschaftler'
+    | '/ticket'
     | '/ticketbedingungen'
     | '/tickets'
     | '/timetable'
@@ -367,6 +378,7 @@ export interface FileRouteTypes {
     | '/infos'
     | '/lineup'
     | '/mittelgschaftler'
+    | '/ticket'
     | '/ticketbedingungen'
     | '/tickets'
     | '/timetable'
@@ -401,6 +413,7 @@ export interface RootRouteChildren {
   InfosRoute: typeof InfosRoute
   LineupRoute: typeof LineupRoute
   MittelgschaftlerRoute: typeof MittelgschaftlerRoute
+  TicketRoute: typeof TicketRoute
   TicketbedingungenRoute: typeof TicketbedingungenRoute
   TicketsRoute: typeof TicketsRoute
   TimetableRoute: typeof TimetableRoute
@@ -447,6 +460,13 @@ declare module '@tanstack/react-router' {
       path: '/ticketbedingungen'
       fullPath: '/ticketbedingungen'
       preLoaderRoute: typeof TicketbedingungenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ticket': {
+      id: '/ticket'
+      path: '/ticket'
+      fullPath: '/ticket'
+      preLoaderRoute: typeof TicketRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mittelgschaftler': {
@@ -697,6 +717,7 @@ const rootRouteChildren: RootRouteChildren = {
   InfosRoute: InfosRoute,
   LineupRoute: LineupRoute,
   MittelgschaftlerRoute: MittelgschaftlerRoute,
+  TicketRoute: TicketRoute,
   TicketbedingungenRoute: TicketbedingungenRoute,
   TicketsRoute: TicketsRoute,
   TimetableRoute: TimetableRoute,

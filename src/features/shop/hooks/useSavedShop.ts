@@ -10,7 +10,7 @@ function createStore() {
 	let shop: SavedShop | null = null;
 	const listeners = new Set<() => void>();
 	const get = () => {
-		shop ??= readShop();
+		shop ??= readShop() ?? EMPTY_SHOP;
 		return shop;
 	};
 	return {
@@ -22,9 +22,17 @@ function createStore() {
 			for (const listener of listeners) listener();
 		},
 		subscribe: (listener: () => void) => {
+			// Back can bring this page up as it was, though another one has saved an order since
+			const onPageShow = ({ persisted }: PageTransitionEvent) => {
+				if (!persisted) return;
+				shop = readShop() ?? shop;
+				listener();
+			};
 			listeners.add(listener);
+			window.addEventListener("pageshow", onPageShow);
 			return () => {
 				listeners.delete(listener);
+				window.removeEventListener("pageshow", onPageShow);
 			};
 		},
 	};

@@ -2,9 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("./site", () => ({ site: { cfBeaconToken: "beacon-token" } }));
 
-const HOME = ["__root__", "/"];
-const ORDER = ["__root__", "/bestellung"];
-
 describe("analyticsScripts", () => {
 	let analyticsScripts: typeof import("./analytics").analyticsScripts;
 
@@ -16,24 +13,24 @@ describe("analyticsScripts", () => {
 		vi.unstubAllGlobals();
 	});
 
-	it("counts visits, except the order page's", () => {
-		expect(analyticsScripts(HOME)).toHaveLength(1);
-		expect(analyticsScripts(HOME)[0]["data-cf-beacon"]).toContain(
+	it("counts visits, except where a token is in the address", () => {
+		expect(analyticsScripts(false)).toHaveLength(1);
+		expect(analyticsScripts(false)[0]["data-cf-beacon"]).toContain(
 			"beacon-token",
 		);
-		expect(analyticsScripts(ORDER)).toEqual([]);
+		expect(analyticsScripts(true)).toEqual([]);
 	});
 
-	it("stays away for the rest of the visit once the order was shown", () => {
-		analyticsScripts(ORDER);
+	it("stays away for the rest of the visit once a token was in the address", () => {
+		analyticsScripts(true);
 
-		expect(analyticsScripts(HOME)).toEqual([]);
+		expect(analyticsScripts(false)).toEqual([]);
 	});
 
 	it("keeps nothing in mind on the Worker, which serves everyone", () => {
 		vi.stubGlobal("document", undefined);
-		analyticsScripts(ORDER);
+		analyticsScripts(true);
 
-		expect(analyticsScripts(HOME)).toHaveLength(1);
+		expect(analyticsScripts(false)).toHaveLength(1);
 	});
 });

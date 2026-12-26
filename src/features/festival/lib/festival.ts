@@ -142,7 +142,7 @@ export function dateRangeShort(edition: Edition) {
  * shared month and year on its own, and does it correctly per locale — including
  * the cases this festival has never had yet, like a range crossing into September.
  */
-export function dateRangeLabel(edition: Edition) {
+export function dateRangeLabel(edition: Pick<Edition, "from" | "to">) {
 	return new Intl.DateTimeFormat(intlLocale(), {
 		day: "numeric",
 		month: "long",

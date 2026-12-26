@@ -16,6 +16,7 @@ import { siteSettingsQueryOptions } from "#/features/settings/api/settings";
 import { AnnouncementBanner } from "#/features/settings/components/AnnouncementBanner";
 import { analyticsScripts } from "#/lib/analytics";
 import { site } from "#/lib/site";
+import { hasTokenInAddress } from "#/lib/token-address";
 import { m } from "#/paraglide/messages";
 import { getLocale } from "#/paraglide/runtime";
 import TanStackQueryDevtools from "../integrations/tanstack-query/devtools";
@@ -45,8 +46,10 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 		return { featured };
 	},
 
-	head: ({ loaderData, matches }) => {
+	head: ({ loaderData, match }) => {
 		const featured = loaderData?.featured ?? null;
+		// The address as it is: a route's own search leaves out a token it can't use
+		const hasToken = hasTokenInAddress(match.search);
 		// Without an edition there is nothing to date the site by, so the title
 		// falls back to the bare festival name rather than printing "undefined"
 		const title = featured
@@ -86,6 +89,8 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 					content: getLocale() === "de" ? "en_GB" : "de_DE",
 				},
 				{ name: "twitter:card", content: "summary_large_image" },
+				// Our own pages would get the whole address as their referrer, the token with it
+				...(hasToken ? [{ name: "referrer", content: "strict-origin" }] : []),
 			],
 			links: [
 				{ rel: "stylesheet", href: appCss },
@@ -93,7 +98,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 				{ rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
 				{ rel: "manifest", href: "/manifest.json" },
 			],
-			scripts: analyticsScripts(matches.map(({ routeId }) => routeId)),
+			scripts: analyticsScripts(hasToken),
 		};
 	},
 	notFoundComponent: NotFound,

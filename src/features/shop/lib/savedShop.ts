@@ -36,39 +36,48 @@ const productSchema = z.object({
 	),
 }) satisfies z.ZodType<ShopProduct>;
 
+const cartSchema = z.object({
+	lines: z.array(
+		z.object({
+			product: productSchema,
+			holders: z.array(
+				z.object({
+					id: z.string(),
+					firstName: z.string().nullable(),
+					lastName: z.string().nullable(),
+					email: z.string(),
+					shiftId: z.string(),
+				}),
+			),
+		}),
+	),
+	nextHolderId: z.number(),
+});
+
+const guestSchema = z.object({
+	firstName: z.string(),
+	lastName: z.string(),
+	email: z.string(),
+});
+
+const ordersSchema = z.array(
+	z.object({ reference: z.string(), token: z.string() }),
+);
+
+// Each part by itself: a cart that an older version of the site saved mustn't take the orders with it
 const savedShopSchema = z.object({
-	cart: z.object({
-		lines: z.array(
-			z.object({
-				product: productSchema,
-				holders: z.array(
-					z.object({
-						id: z.string(),
-						firstName: z.string().nullable(),
-						lastName: z.string().nullable(),
-						email: z.string(),
-						shiftId: z.string(),
-					}),
-				),
-			}),
-		),
-		nextHolderId: z.number(),
-	}),
-	guest: z.object({
-		firstName: z.string(),
-		lastName: z.string(),
-		email: z.string(),
-	}),
-	orders: z.array(z.object({ reference: z.string(), token: z.string() })),
+	cart: cartSchema.catch(EMPTY_SHOP.cart),
+	guest: guestSchema.catch(EMPTY_SHOP.guest),
+	orders: ordersSchema.catch(EMPTY_SHOP.orders),
 }) satisfies z.ZodType<SavedShop>;
 
-/** Empty too when an older version of the site saved something else. */
-export function readShop(): SavedShop {
+/** Null when nothing is saved, or the browser forbids reading it. */
+export function readShop(): SavedShop | null {
 	try {
 		const saved = JSON.parse(sessionStorage.getItem(KEY) ?? "null");
-		return savedShopSchema.safeParse(saved).data ?? EMPTY_SHOP;
+		return savedShopSchema.safeParse(saved).data ?? null;
 	} catch {
-		return EMPTY_SHOP;
+		return null;
 	}
 }
 
