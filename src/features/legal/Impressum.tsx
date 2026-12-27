@@ -40,9 +40,9 @@ export function ImpressumPage() {
 			<h2>Haftung für Links</h2>
 			<p>
 				Unsere Website enthält Links zu externen Websites Dritter (z.&nbsp;B.
-				Ticketshop und Helfertool), auf deren Inhalte wir keinen Einfluss haben.
-				Für diese fremden Inhalte übernehmen wir keine Gewähr; verantwortlich
-				ist stets der jeweilige Anbieter.
+				Instagram), auf deren Inhalte wir keinen Einfluss haben. Für diese
+				fremden Inhalte übernehmen wir keine Gewähr; verantwortlich ist stets
+				der jeweilige Anbieter.
 			</p>
 		</LegalLayout>
 	);

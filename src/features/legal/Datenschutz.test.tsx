@@ -55,11 +55,10 @@ describe.each<PageLocale>(["de", "en"])("DatenschutzPage in %s", (locale) => {
 		vi.resetModules();
 	});
 
-	it("names Eventfrog and nothing of our shop while that's off", async () => {
+	it("says nothing of our shop while that's off", async () => {
 		const page = await open("without-shop", locale);
-		expect(page.text).toContain("Eventfrog");
 		expect(page.text).not.toMatch(
-			/Mollie|Ticketshop|ticket shop|Art\. 14 |Airtable/,
+			/Mollie|Ticketshop|ticket shop|Art\. 14 |Eventfrog|Airtable/,
 		);
 		expect(page.headings.map(Number.parseFloat)).toEqual(upTo(9));
 		expect(page.referenced).toEqual([hosting, account]);

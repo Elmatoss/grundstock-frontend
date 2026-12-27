@@ -11,12 +11,7 @@ export const site = {
 	// It only hides the page: what stops sales is each product's sale window in
 	// the API.
 	hasShop: ["development", "staging"].includes(import.meta.env.MODE),
-	// Where /tickets leads while hasShop is off, e.g. Eventfrog. Null, like the
-	// other two, until 2027's exists: every link to one of these renders "Infos
-	// folgen bald" instead, and the short URLs /tickets and /helfen land on the
-	// homepage section that says so.
-	ticketUrl: null as string | null,
-	helfertoolUrl: null as string | null,
+	// Null until 2027's exists: its buttons render "Infos folgen bald" instead.
 	mittelgschaftlerEmail: null as string | null,
 	contactEmail: "info@neues-brett.de",
 	instagramUrl: "https://www.instagram.com/grundstock.neuesbrett",

@@ -30,7 +30,7 @@ Target state:
 | What nests per year | `artist`, `stage`, `workshop`, `memory` | Stages change between years (Bunker → Schepperschuppen), so they nest too. |
 | FAQ | **Stays global.** | One list, shown on `/infos` for the upcoming festival. Archive years show no FAQ. No busywork per year. |
 | Programme day | **`dayIndex` (1..n)**, dates derived from `edition.from` | Works for a Fri–Sun or four-day year. Weekday labels come from `Intl`, not from message keys. Needs a small data migration. |
-| Logistics (ticket URL, shuttle times, helper tool, contact mail) | **Stay in `src/lib/site.ts`.** | Opening a new year needs a one-line deploy for these. Deliberate: they change once a year, and a typo'd IBAN in a CMS field is worse than a typo'd IBAN in a reviewed commit. |
+| Logistics (shuttle times, contact mail) | **Stay in `src/lib/site.ts`.** | Opening a new year needs a one-line deploy for these. Deliberate: they change once a year, and a typo'd IBAN in a CMS field is worse than a typo'd IBAN in a reviewed commit. |
 | Dates, aftermovie, recap text | **Move to the edition document.** | These are what the countdown and the archive read, so they must be editable without a deploy. The "it's over, thanks for being part of it" line is *not* here: it says the same thing every year, so it is a translated string in the frontend rather than a field somebody has to remember to fill in. |
 | Going live with a new year | **Sanity's publish state is the gate.** | A half-configured 2027 stays a draft and is invisible to the site (`perspective=published`). No extra `announced` flag needed. |
 
@@ -279,9 +279,9 @@ Then write `docs/NEW-YEAR.md` — the checklist for opening an edition:
 
 1. Create and publish the `festivalEdition` document (year, from, to, days).
 2. Add stages, then artists and workshops inside that year's folder.
-3. Update the five logistics values in `src/lib/site.ts` (ticket URL, helper-tool
-   URL, Mittelgschaftler mail, shuttle times, and re-check `site.genres` against
-   the new lineup — it is curated by hand and goes stale immediately).
+3. Update the logistics values in `src/lib/site.ts` (Mittelgschaftler mail, shuttle
+   times, and re-check `genres` against the new lineup — it is curated by hand and
+   goes stale immediately).
 4. Update the year in the legal pages' body text.
 5. Add the previous year to `public/sitemap.xml`.
 
@@ -319,7 +319,7 @@ in [`grundstock-backend/docs/PLAN.md`](../../grundstock-backend/docs/PLAN.md)
 - **Accounts:** built in-house (server-side sessions, magic links, passwords).
   No Auth0 or other hosted auth.
 - **Tickets:** a go, with Mollie for payments, live before presale in January
-  2027. Eventfrog stays the fallback until the first real payout.
+  2027. There's no fallback, tickets are only sold on this site.
 - **Shift management:** replaces the Airtable Helfertool. Every ticket comes
   with one shift, picked in the checkout (the backend's PLAN, D29).
 - **Merch shop:** in the backend's backlog, after tickets and shifts.

@@ -1,8 +1,9 @@
 import { ComingSoon } from "#/components/ComingSoon";
-import { HAS_TICKETS, TicketsLink } from "#/components/TicketsLink";
+import { TicketsLink } from "#/components/TicketsLink";
 import { useFestival } from "#/features/festival/hooks/useFestival";
 import { dateRangeLabel } from "#/features/festival/lib/festival";
 import { FestivalLive } from "#/features/timetable/components/FestivalLive";
+import { site } from "#/lib/site";
 import { m } from "#/paraglide/messages";
 
 // Type-only hero: the typographic GRUNDSTOCK *is* the brand here, so the
@@ -40,7 +41,7 @@ export function Hero({ previewNow }: { previewNow?: number | null }) {
 					{/* No ticket link once the festival is over. Announced but not on sale
 					    yet: a placeholder. */}
 					{!isOver &&
-						(HAS_TICKETS ? (
+						(site.hasShop ? (
 							<TicketsLink className="btn btn-primary btn-lg no-underline">
 								{m.cta_tickets()}
 							</TicketsLink>

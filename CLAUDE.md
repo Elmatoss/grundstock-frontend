@@ -35,7 +35,7 @@ Every piece of programme content in the CMS belongs to a `festivalEdition` (a ye
 - `useFestival()` / `loadFestivalMode()` (`src/features/festival/`) answer "which festival is this page about": `upcoming`, `featured` (the upcoming edition, or — while none is announced — the last one that ended), `isOver`, `archive`.
 - Programme queries take a year and key hierarchically: `['edition', year, 'artists', 'list']`. Never query artists/workshops/memories without a year.
 - A programme day is `dayIndex` (1-based), resolved to a calendar date against the edition — never a stored weekday. Labels come from `Intl` via `dayLabel(date)`, so an edition running Fri–Sun needs no code change.
-- Dates, recap text and the aftermovie live on the edition. Ticket URL, shuttle times, contact addresses and the curated `genres` list stay in `src/lib/site.ts` — they change by deploy.
+- Dates, recap text and the aftermovie live on the edition. Shuttle times, contact addresses and the curated `genres` list stay in `src/lib/site.ts` — they change by deploy.
 - Ended editions live under `/archiv/<year>`. The archive *index* omits the featured edition, but `/archiv/<year>` serves any ended one so shared links never break.
 
 ## Data layer (TanStack Query + Router)

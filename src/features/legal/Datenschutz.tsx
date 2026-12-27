@@ -112,10 +112,8 @@ function PrivacyDe() {
 			<h2>6. Externe Links</h2>
 			<p>
 				Unsere Website verlinkt auf eigenständige Angebote Dritter mit eigenen
-				Datenschutzerklärungen, zum Beispiel Instagram.{" "}
-				{!site.hasShop &&
-					"Auch unsere Tickets verkaufen wir über ein solches Angebot, Eventfrog."}{" "}
-				Beim Klick auf einen solchen Link verlässt du unsere Website.
+				Datenschutzerklärungen, zum Beispiel Instagram. Beim Klick auf einen
+				solchen Link verlässt du unsere Website.
 			</p>
 			<h2>7. Konto</h2>
 			<p>
@@ -340,10 +338,8 @@ function PrivacyEn() {
 			<h2>6. External links</h2>
 			<p>
 				Our website links to independent third-party services with their own
-				privacy policies, for example Instagram.{" "}
-				{!site.hasShop &&
-					"We also sell our tickets through such a service, Eventfrog."}{" "}
-				Clicking such a link takes you off our website.
+				privacy policies, for example Instagram. Clicking such a link takes you
+				off our website.
 			</p>
 			<h2>7. Account</h2>
 			<p>

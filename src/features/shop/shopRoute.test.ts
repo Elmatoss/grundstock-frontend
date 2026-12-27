@@ -1,11 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { site } = vi.hoisted(() => ({
-	site: {
-		baseUrl: "https://example.org",
-		hasShop: false,
-		ticketUrl: null as string | null,
-	},
+	site: { baseUrl: "https://example.org", hasShop: false },
 }));
 vi.mock("#/lib/site", () => ({ site }));
 
@@ -25,21 +21,14 @@ function openRoute() {
 describe("the tickets route", () => {
 	beforeEach(() => {
 		site.hasShop = false;
-		site.ticketUrl = null;
 	});
 
-	it("shows the shop once it's open, whatever was sold elsewhere before", () => {
+	it("shows the shop once it's there", () => {
 		site.hasShop = true;
-		site.ticketUrl = "https://tickets.example";
 		expect(openRoute()).toBeNull();
 	});
 
-	it("leads to the shop elsewhere without ours", () => {
-		site.ticketUrl = "https://tickets.example";
-		expect(openRoute()).toMatchObject({ href: "https://tickets.example" });
-	});
-
-	it("leads to the homepage's tickets section without either", () => {
+	it("leads to the homepage's tickets section without it", () => {
 		expect(openRoute()).toMatchObject({ to: "/", hash: "tickets" });
 	});
 });

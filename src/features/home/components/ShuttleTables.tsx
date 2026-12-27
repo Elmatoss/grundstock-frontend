@@ -1,7 +1,7 @@
 import { ComingSoon } from "#/components/ComingSoon";
-import { HAS_TICKETS, TicketsLink } from "#/components/TicketsLink";
+import { TicketsLink } from "#/components/TicketsLink";
 import { useFestival } from "#/features/festival/hooks/useFestival";
-import { shuttles } from "#/lib/site";
+import { shuttles, site } from "#/lib/site";
 import { m } from "#/paraglide/messages";
 import { Card } from "./Card";
 
@@ -47,7 +47,7 @@ export function ShuttleTables() {
 				</ul>
 				{/* Shuttle tickets are sold in the festival's shop, so this link is
 				    only meaningful while there is a festival to buy for — see Hero */}
-				{!isOver && HAS_TICKETS && (
+				{!isOver && site.hasShop && (
 					<TicketsLink className="mt-4 inline-block text-sm font-semibold">
 						{m.cta_tickets()} →
 					</TicketsLink>

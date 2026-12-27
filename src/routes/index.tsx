@@ -89,20 +89,12 @@ export const Route = createFileRoute("/")({
 								},
 								// An Offer needs somewhere to buy — none until presale opens.
 								// Whether anything is left only the shop knows
-								...(site.hasShop
-									? {
-											offers: {
-												"@type": "Offer",
-												url: `${site.baseUrl}/tickets`,
-											},
-										}
-									: site.ticketUrl && {
-											offers: {
-												"@type": "Offer",
-												url: site.ticketUrl,
-												availability: "https://schema.org/InStock",
-											},
-										}),
+								...(site.hasShop && {
+									offers: {
+										"@type": "Offer",
+										url: `${site.baseUrl}/tickets`,
+									},
+								}),
 							}),
 						},
 					]

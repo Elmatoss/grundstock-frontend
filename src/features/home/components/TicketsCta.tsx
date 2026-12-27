@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ComingSoon } from "#/components/ComingSoon";
-import { HAS_TICKETS, TicketsLink } from "#/components/TicketsLink";
+import { TicketsLink } from "#/components/TicketsLink";
+import { site } from "#/lib/site";
 import { m } from "#/paraglide/messages";
 
 export function TicketsCta() {
@@ -20,7 +21,7 @@ export function TicketsCta() {
 				<p className="mx-auto mt-4 mb-0 max-w-xl text-moon-dim">
 					{m.tickets_text()}
 				</p>
-				{HAS_TICKETS ? (
+				{site.hasShop ? (
 					<TicketsLink className="mt-6 btn btn-primary btn-lg no-underline">
 						{m.cta_tickets()}
 					</TicketsLink>

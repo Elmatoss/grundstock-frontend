@@ -3,7 +3,6 @@ import { ComingSoon } from "#/components/ComingSoon";
 import { MittelgschaftlerDialog } from "#/components/MittelgschaftlerDialog";
 import { site } from "#/lib/site";
 import { m } from "#/paraglide/messages";
-import { localizeHref } from "#/paraglide/runtime";
 
 function CopyIbanButton() {
 	const [copied, setCopied] = useState(false);
@@ -48,27 +47,12 @@ export function VereinPage() {
 					{m.verein_mitmachen_title()}
 				</h2>
 				<p className="mt-3 mb-0 text-moon-dim">{m.verein_mitmachen_text()}</p>
-				{/* One placeholder for both, not two identical badges side by side */}
-				{site.helfertoolUrl || site.mittelgschaftlerEmail ? (
-					<div className="mt-5 flex flex-wrap gap-3">
-						{site.helfertoolUrl && (
-							<a
-								href={localizeHref("/helfen")}
-								target="_blank"
-								rel="noopener noreferrer"
-								className="btn btn-primary no-underline"
-							>
-								{m.verein_mitmachen_schicht()}
-							</a>
-						)}
-						{site.mittelgschaftlerEmail && (
-							<MittelgschaftlerDialog email={site.mittelgschaftlerEmail}>
-								<button type="button" className="btn btn-secondary">
-									{m.verein_mitmachen_mittel()}
-								</button>
-							</MittelgschaftlerDialog>
-						)}
-					</div>
+				{site.mittelgschaftlerEmail ? (
+					<MittelgschaftlerDialog email={site.mittelgschaftlerEmail}>
+						<button type="button" className="mt-5 btn btn-secondary">
+							{m.verein_mitmachen_mittel()}
+						</button>
+					</MittelgschaftlerDialog>
 				) : (
 					<ComingSoon className="mt-5" />
 				)}
