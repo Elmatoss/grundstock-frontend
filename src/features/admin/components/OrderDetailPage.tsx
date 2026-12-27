@@ -10,6 +10,7 @@ import { BackToOrders } from "./BackToOrders";
 import { OrderBuyer } from "./OrderBuyer";
 import { OrderHistory } from "./OrderHistory";
 import { OrderLines } from "./OrderLines";
+import { OrderMails } from "./OrderMails";
 import { OrderPayments } from "./OrderPayments";
 import { OrderStatus } from "./OrderStatus";
 import { RecordPayment } from "./RecordPayment";
@@ -57,6 +58,7 @@ export function OrderDetailPage() {
 
 			<OrderLines lines={order.lines} />
 			<OrderPayments order={order} />
+			<OrderMails order={order} />
 			<OrderHistory history={order.history} />
 		</main>
 	);

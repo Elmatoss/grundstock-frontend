@@ -4,7 +4,8 @@ import { type ReactNode, Suspense, useSyncExternalStore } from "react";
 import { vi } from "vitest";
 import { getContext } from "#/integrations/tanstack-query/root-provider";
 import type { Edition } from "./api/editions";
-import type { Order, OrderSummary } from "./api/orders";
+import type { UndeliveredMail } from "./api/mails";
+import type { Order, OrderMail, OrderSummary } from "./api/orders";
 import type { Product, SellableProduct, ShiftCoverage } from "./api/products";
 import type { Shift, ShiftType } from "./api/shifts";
 import type { Team } from "./api/teams";
@@ -195,10 +196,40 @@ export const OPEN_ORDER: Order = {
 	history: [
 		{
 			status: "awaiting_payment",
+			buyerChanged: false,
 			changedAt: "2027-02-01T11:50:30.000Z",
 			changedBy: null,
 		},
 	],
+	mails: [],
+};
+
+/** What the buyer and the holder got when the order was paid; the holder's came back. */
+export const CONFIRMATION: OrderMail = {
+	id: "aaaaaaaa-aaaa-4aaa-8aaa-111111111111",
+	template: "order-confirmation",
+	recipient: "bea@example.com",
+	progress: "delivered",
+	progressedAt: "2027-02-01T12:01:00.000Z",
+	reason: null,
+};
+export const HOLDER_MAIL: OrderMail = {
+	id: "aaaaaaaa-aaaa-4aaa-8aaa-222222222222",
+	template: "ticket-holder",
+	recipient: "hanno@example.com",
+	progress: "bounced",
+	progressedAt: "2027-02-01T12:02:00.000Z",
+	reason: "550 5.1.1 <hanno@example.com>: user unknown",
+};
+
+export const UNDELIVERED: UndeliveredMail = {
+	id: HOLDER_MAIL.id,
+	template: HOLDER_MAIL.template,
+	recipient: HOLDER_MAIL.recipient,
+	kind: "bounced",
+	undeliveredAt: HOLDER_MAIL.progressedAt,
+	reason: HOLDER_MAIL.reason,
+	order: { id: OPEN_ORDER.id, reference: OPEN_ORDER.reference },
 };
 
 const CODES = ["7KQ4M9XR2TPA", "B3WN8HCD5EFG"];
@@ -232,6 +263,7 @@ export const PAID_ORDER: Order = {
 		...OPEN_ORDER.history,
 		{
 			status: "paid",
+			buyerChanged: false,
 			changedAt: "2027-02-01T12:00:00.000Z",
 			changedBy: {
 				userId: "77777777-7777-4777-8777-999999999999",
@@ -240,6 +272,7 @@ export const PAID_ORDER: Order = {
 			},
 		},
 	],
+	mails: [CONFIRMATION, HOLDER_MAIL],
 };
 
 export function summaryOf({
@@ -247,6 +280,7 @@ export function summaryOf({
 	lines: _lines,
 	payments: _payments,
 	history: _history,
+	mails: _mails,
 	...summary
 }: Order): OrderSummary {
 	return summary;
@@ -262,6 +296,8 @@ export const says = {
 	coverage: [] as ShiftCoverage[],
 	/** Of `EDITION`, the newest first. */
 	orders: [] as Order[] | null,
+	/** The undelivered ones, the latest first. */
+	mails: [] as UndeliveredMail[] | null,
 	role: "admin",
 };
 
@@ -276,6 +312,7 @@ export function resetSays() {
 		{ requirement: "mittelgschaftler", ticketsLeft: null, freePlaces: 40 },
 	];
 	says.orders = [OPEN_ORDER];
+	says.mails = [UNDELIVERED];
 	says.role = "admin";
 }
 
@@ -355,6 +392,16 @@ export async function answerGet(path: string, init?: GetInit) {
 			if (!says.orders) return refused(503, "UNAVAILABLE");
 			const order = says.orders.find(({ id }) => id === init?.params?.path?.id);
 			return order ? ok(structuredClone(order)) : refused(404, "NOT_FOUND");
+		}
+		case "/mail": {
+			if (!says.mails) return refused(503, "UNAVAILABLE");
+			const { offset = 0, limit = 10 } = init?.params?.query ?? {};
+			return ok(
+				structuredClone({
+					data: says.mails.slice(offset, offset + limit),
+					meta: { offset, limit, totalCount: says.mails.length },
+				}),
+			);
 		}
 		case "/account":
 			return ok({ id: "a", email: "admin@example.com", role: says.role });

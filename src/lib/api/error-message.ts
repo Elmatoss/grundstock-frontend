@@ -15,6 +15,7 @@ const MESSAGES = {
 	INVALID_TOKEN: () => m.error_invalid_token(),
 	INVITATION_TAKEN: () => m.error_invitation_taken(),
 	LAST_ADMIN: () => m.error_last_admin(),
+	MAIL_UNDER_WAY: () => m.error_mail_under_way(),
 	NOT_FOUND: () => m.error_not_found(),
 	PAYMENT_UNDER_WAY: () => m.error_payment_under_way(),
 	PRICE_CHANGED: () => m.error_price_changed(),

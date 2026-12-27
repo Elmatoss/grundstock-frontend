@@ -43,6 +43,7 @@ import { Route as ProtectedAdminAdminRouteRouteImport } from './routes/_protecte
 import { Route as ProtectedAdminAdminIndexRouteImport } from './routes/_protected/_admin/admin/index'
 import { Route as ArchivYearArtistsSlugRouteImport } from './routes/archiv.$year.artists.$slug'
 import { Route as ProtectedAdminAdminProdukteRouteImport } from './routes/_protected/_admin/admin/produkte'
+import { Route as ProtectedAdminAdminMailsRouteImport } from './routes/_protected/_admin/admin/mails'
 import { Route as ProtectedAdminAdminGewerkeRouteImport } from './routes/_protected/_admin/admin/gewerke'
 import { Route as ProtectedAdminAdminFestivalsRouteImport } from './routes/_protected/_admin/admin/festivals'
 import { Route as ProtectedAdminAdminBestellungenRouteRouteImport } from './routes/_protected/_admin/admin/bestellungen/route'
@@ -225,6 +226,12 @@ const ProtectedAdminAdminProdukteRoute =
     path: '/produkte',
     getParentRoute: () => ProtectedAdminAdminRouteRoute,
   } as any)
+const ProtectedAdminAdminMailsRoute =
+  ProtectedAdminAdminMailsRouteImport.update({
+    id: '/mails',
+    path: '/mails',
+    getParentRoute: () => ProtectedAdminAdminRouteRoute,
+  } as any)
 const ProtectedAdminAdminGewerkeRoute =
   ProtectedAdminAdminGewerkeRouteImport.update({
     id: '/gewerke',
@@ -300,6 +307,7 @@ export interface FileRoutesByFullPath {
   '/admin/bestellungen': typeof ProtectedAdminAdminBestellungenRouteRouteWithChildren
   '/admin/festivals': typeof ProtectedAdminAdminFestivalsRoute
   '/admin/gewerke': typeof ProtectedAdminAdminGewerkeRoute
+  '/admin/mails': typeof ProtectedAdminAdminMailsRoute
   '/admin/produkte': typeof ProtectedAdminAdminProdukteRoute
   '/archiv/$year/artists/$slug': typeof ArchivYearArtistsSlugRoute
   '/admin/': typeof ProtectedAdminAdminIndexRoute
@@ -338,6 +346,7 @@ export interface FileRoutesByTo {
   '/archiv/$year': typeof ArchivYearIndexRoute
   '/admin/festivals': typeof ProtectedAdminAdminFestivalsRoute
   '/admin/gewerke': typeof ProtectedAdminAdminGewerkeRoute
+  '/admin/mails': typeof ProtectedAdminAdminMailsRoute
   '/admin/produkte': typeof ProtectedAdminAdminProdukteRoute
   '/archiv/$year/artists/$slug': typeof ArchivYearArtistsSlugRoute
   '/admin': typeof ProtectedAdminAdminIndexRoute
@@ -382,6 +391,7 @@ export interface FileRoutesById {
   '/_protected/_admin/admin/bestellungen': typeof ProtectedAdminAdminBestellungenRouteRouteWithChildren
   '/_protected/_admin/admin/festivals': typeof ProtectedAdminAdminFestivalsRoute
   '/_protected/_admin/admin/gewerke': typeof ProtectedAdminAdminGewerkeRoute
+  '/_protected/_admin/admin/mails': typeof ProtectedAdminAdminMailsRoute
   '/_protected/_admin/admin/produkte': typeof ProtectedAdminAdminProdukteRoute
   '/archiv/$year/artists/$slug': typeof ArchivYearArtistsSlugRoute
   '/_protected/_admin/admin/': typeof ProtectedAdminAdminIndexRoute
@@ -424,6 +434,7 @@ export interface FileRouteTypes {
     | '/admin/bestellungen'
     | '/admin/festivals'
     | '/admin/gewerke'
+    | '/admin/mails'
     | '/admin/produkte'
     | '/archiv/$year/artists/$slug'
     | '/admin/'
@@ -462,6 +473,7 @@ export interface FileRouteTypes {
     | '/archiv/$year'
     | '/admin/festivals'
     | '/admin/gewerke'
+    | '/admin/mails'
     | '/admin/produkte'
     | '/archiv/$year/artists/$slug'
     | '/admin'
@@ -505,6 +517,7 @@ export interface FileRouteTypes {
     | '/_protected/_admin/admin/bestellungen'
     | '/_protected/_admin/admin/festivals'
     | '/_protected/_admin/admin/gewerke'
+    | '/_protected/_admin/admin/mails'
     | '/_protected/_admin/admin/produkte'
     | '/archiv/$year/artists/$slug'
     | '/_protected/_admin/admin/'
@@ -779,6 +792,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProtectedAdminAdminProdukteRouteImport
       parentRoute: typeof ProtectedAdminAdminRouteRoute
     }
+    '/_protected/_admin/admin/mails': {
+      id: '/_protected/_admin/admin/mails'
+      path: '/mails'
+      fullPath: '/admin/mails'
+      preLoaderRoute: typeof ProtectedAdminAdminMailsRouteImport
+      parentRoute: typeof ProtectedAdminAdminRouteRoute
+    }
     '/_protected/_admin/admin/gewerke': {
       id: '/_protected/_admin/admin/gewerke'
       path: '/gewerke'
@@ -878,6 +898,7 @@ interface ProtectedAdminAdminRouteRouteChildren {
   ProtectedAdminAdminBestellungenRouteRoute: typeof ProtectedAdminAdminBestellungenRouteRouteWithChildren
   ProtectedAdminAdminFestivalsRoute: typeof ProtectedAdminAdminFestivalsRoute
   ProtectedAdminAdminGewerkeRoute: typeof ProtectedAdminAdminGewerkeRoute
+  ProtectedAdminAdminMailsRoute: typeof ProtectedAdminAdminMailsRoute
   ProtectedAdminAdminProdukteRoute: typeof ProtectedAdminAdminProdukteRoute
   ProtectedAdminAdminIndexRoute: typeof ProtectedAdminAdminIndexRoute
   ProtectedAdminAdminSchichtenNeuRoute: typeof ProtectedAdminAdminSchichtenNeuRoute
@@ -890,6 +911,7 @@ const ProtectedAdminAdminRouteRouteChildren: ProtectedAdminAdminRouteRouteChildr
       ProtectedAdminAdminBestellungenRouteRouteWithChildren,
     ProtectedAdminAdminFestivalsRoute: ProtectedAdminAdminFestivalsRoute,
     ProtectedAdminAdminGewerkeRoute: ProtectedAdminAdminGewerkeRoute,
+    ProtectedAdminAdminMailsRoute: ProtectedAdminAdminMailsRoute,
     ProtectedAdminAdminProdukteRoute: ProtectedAdminAdminProdukteRoute,
     ProtectedAdminAdminIndexRoute: ProtectedAdminAdminIndexRoute,
     ProtectedAdminAdminSchichtenNeuRoute: ProtectedAdminAdminSchichtenNeuRoute,

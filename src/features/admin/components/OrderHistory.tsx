@@ -25,12 +25,25 @@ export function OrderHistory({ history }: Pick<Order, "history">) {
 				empty=""
 				isEmpty={false}
 			>
-				{history.map(({ status, changedAt, changedBy }) => (
+				{history.map(({ status, buyerChanged, changedAt, changedBy }) => (
 					<tr key={`${changedAt}|${status}`}>
 						<td className="whitespace-nowrap text-moon-dim">
 							{formatMoment(changedAt)}
 						</td>
-						<td className="text-moon">{ORDER_STATUS_LABELS[status]()}</td>
+						<td className="text-moon">
+							{buyerChanged ? (
+								<>
+									{m.admin_history_buyer_changed()}
+									<div className="text-moon-dim">
+										{m.admin_history_status_kept({
+											status: ORDER_STATUS_LABELS[status](),
+										})}
+									</div>
+								</>
+							) : (
+								ORDER_STATUS_LABELS[status]()
+							)}
+						</td>
 						<td className="text-moon-dim">{adminName(changedBy)}</td>
 					</tr>
 				))}

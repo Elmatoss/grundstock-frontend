@@ -149,6 +149,9 @@
                 "const": "LAST_ADMIN"
               },
               {
+                "const": "MAIL_UNDER_WAY"
+              },
+              {
                 "const": "NOT_FOUND"
               },
               {
@@ -2724,9 +2727,16 @@
             "type": "array"
           },
           "history": {
-            "description": "Every status it had, the first one first.",
+            "description": "Every status it had and every change of its buyer, the first one first.",
             "items": {
               "$ref": "#/components/schemas/OrderHistoryDto"
+            },
+            "type": "array"
+          },
+          "mails": {
+            "description": "The mails to its buyer and holders, the first one first. Kept for 90 days, and until the account of\nits recipient is deleted.",
+            "items": {
+              "$ref": "#/components/schemas/OrderMailDto"
             },
             "type": "array"
           }
@@ -2742,7 +2752,8 @@
           "editionId",
           "lines",
           "payments",
-          "history"
+          "history",
+          "mails"
         ],
         "type": "object"
       },
@@ -2771,6 +2782,10 @@
               }
             ]
           },
+          "buyerChanged": {
+            "description": "An admin corrected the buyer's address: the order went to another account, the status stayed.",
+            "type": "boolean"
+          },
           "changedAt": {
             "type": "string",
             "format": "date-time"
@@ -2789,6 +2804,7 @@
         },
         "required": [
           "status",
+          "buyerChanged",
           "changedAt",
           "changedBy"
         ],
@@ -2881,6 +2897,68 @@
           "unitPriceCents",
           "vatRateBp",
           "holders"
+        ],
+        "type": "object"
+      },
+      "OrderMailDto": {
+        "additionalProperties": false,
+        "description": "A mail about the order. What it said isn't in here: it holds the tickets' manage links.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "template": {
+            "description": "What kind of mail it is, e.g. `order-confirmation`. An old one may have a name we no longer use.",
+            "type": "string"
+          },
+          "recipient": {
+            "type": "string"
+          },
+          "progress": {
+            "oneOf": [
+              {
+                "const": "bounced"
+              },
+              {
+                "const": "delivered"
+              },
+              {
+                "const": "failed"
+              },
+              {
+                "const": "pending"
+              },
+              {
+                "const": "sent"
+              }
+            ],
+            "description": "`pending` until we've sent it, `failed` if we couldn't. `sent` until we hear what became of it:\n`delivered`, the recipient's server took it, or `bounced`, it refused it."
+          },
+          "progressedAt": {
+            "description": "When it got there; when it was written while it's `pending`.",
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "What the mail server said, in its own words, if it's `bounced`, `failed` or being tried again."
+          }
+        },
+        "required": [
+          "id",
+          "template",
+          "recipient",
+          "progress",
+          "progressedAt",
+          "reason"
         ],
         "type": "object"
       },
@@ -3133,6 +3211,19 @@
         "required": [],
         "type": "object"
       },
+      "OrderConfirmationCreateDto": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "description": "The buyer's right address, if the one they ordered with is wrong; else left out.",
+            "maxLength": 254,
+            "type": "string",
+            "format": "email"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
       "PaymentWebhookDto": {
         "additionalProperties": false,
         "description": "What Mollie posts: which payment changed, not how. Further fields are ignored.",
@@ -3147,6 +3238,139 @@
         "required": [
           "id"
         ],
+        "type": "object"
+      },
+      "MailedOrderDto": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "description": "What the buyer quotes, e.g. `GS27-7KQ4M9`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "reference"
+        ],
+        "type": "object"
+      },
+      "UndeliveredMailDto": {
+        "additionalProperties": false,
+        "description": "A mail that didn't arrive, for admins. What it said isn't in here: it can hold tokens.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "template": {
+            "description": "What kind of mail it is, e.g. `order-confirmation`. An old one may have a name we no longer use.",
+            "type": "string"
+          },
+          "recipient": {
+            "type": "string"
+          },
+          "kind": {
+            "oneOf": [
+              {
+                "const": "bounced"
+              },
+              {
+                "const": "failed"
+              }
+            ],
+            "description": "`failed`: we couldn't send it. `bounced`: we sent it, and the recipient's server refused it."
+          },
+          "undeliveredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "What the mail server said, in its own words."
+          },
+          "order": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MailedOrderDto"
+              }
+            ],
+            "description": "The order whose buyer or holder it was for; null for any other mail."
+          }
+        },
+        "required": [
+          "id",
+          "template",
+          "recipient",
+          "kind",
+          "undeliveredAt",
+          "reason",
+          "order"
+        ],
+        "type": "object"
+      },
+      "UndeliveredMailPageDto": {
+        "additionalProperties": false,
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/PageMetaDto"
+          },
+          "data": {
+            "description": "The mails on the requested page.",
+            "items": {
+              "$ref": "#/components/schemas/UndeliveredMailDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "meta",
+          "data"
+        ],
+        "type": "object"
+      },
+      "MailQueryDto": {
+        "additionalProperties": false,
+        "properties": {
+          "offset": {
+            "default": 0,
+            "description": "How many items to skip.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "limit": {
+            "default": 10,
+            "description": "Items per page.",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "sortDir": {
+            "oneOf": [
+              {
+                "const": "asc"
+              },
+              {
+                "const": "desc"
+              }
+            ],
+            "description": "`desc` when left out."
+          }
+        },
+        "required": [],
         "type": "object"
       },
       "ManagedTicketDto": {
@@ -6701,7 +6925,7 @@
     "/order/{id}": {
       "get": {
         "summary": "Get an order",
-        "description": "An order with its lines, holders and their tickets, its payments, and who moved it to which\nstatus.",
+        "description": "An order with its lines, holders and their tickets, its payments, who moved it to which status, and\nwhether its mails arrived.",
         "tags": [
           "Order"
         ],
@@ -6885,6 +7109,105 @@
         "x-samchon-controller": "OrderController"
       }
     },
+    "/order/{id}/confirmation": {
+      "post": {
+        "summary": "Send an order's confirmation again",
+        "description": "Send a paid order's tickets again: the confirmation to the buyer, and to each holder with an address\nof their own theirs. Every ticket gets a new manage link, and the links in the mails before are dead.\nWith another `email`, the order and the buyer's tickets go to that address's account, created if\nthere's none, and every ticket gets a new code as well. No account's own address changes.",
+        "tags": [
+          "Order"
+        ],
+        "operationId": "resendOrderConfirmation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "schema": {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderConfirmationCreateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the id isn't a UUID, or the body doesn't match `OrderConfirmationCreateDto`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such order.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`CONFLICT`: the order isn't paid, or its tickets are cancelled, or its buyer deleted their account and no `email` is given. `MAIL_UNDER_WAY`: a mail with its tickets is still on its way: try again once it's sent or has failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "order",
+          "confirmation",
+          "resendConfirmation"
+        ],
+        "x-samchon-controller": "OrderController"
+      }
+    },
     "/payment/webhook": {
       "post": {
         "summary": "Receive Mollie's webhook",
@@ -6925,6 +7248,166 @@
           "receive"
         ],
         "x-samchon-controller": "PaymentController"
+      }
+    },
+    "/mail": {
+      "get": {
+        "summary": "List undelivered mails",
+        "description": "A page of the mails of the last 90 days that we couldn't send or that came back, the latest first\nunless sorted otherwise. Those to an account that was deleted since aren't listed.",
+        "tags": [
+          "Mail"
+        ],
+        "operationId": "listUndeliveredMails",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "required": false,
+            "description": "How many items to skip."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "default": 10,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "required": false,
+            "description": "Items per page."
+          },
+          {
+            "name": "sortDir",
+            "in": "query",
+            "schema": {
+              "oneOf": [
+                {
+                  "const": "asc"
+                },
+                {
+                  "const": "desc"
+                }
+              ]
+            },
+            "required": false,
+            "description": "`desc` when left out."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UndeliveredMailPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the query doesn't match `MailQueryDto`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "mail",
+          "listUndelivered"
+        ],
+        "x-samchon-controller": "MailController"
+      }
+    },
+    "/mail/webhook": {
+      "post": {
+        "summary": "Receive mail events",
+        "description": "What became of our mails, from Scaleway's Topics and Events alone: a message in SNS's format, JSON sent\nas text. Only one of our own topic with Scaleway's signature is taken.",
+        "tags": [
+          "Mail"
+        ],
+        "operationId": "receiveMailEvent",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "text/plain": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the text isn't a message of a topic.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`: it isn't from our topic, or its signature is wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "`BAD_GATEWAY`: Scaleway's certificate couldn't be loaded, or the subscription not confirmed. The message has to come again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "mail",
+          "webhook",
+          "receive"
+        ],
+        "x-samchon-controller": "MailController"
       }
     },
     "/ticket/manage": {
@@ -7094,6 +7577,9 @@
     },
     {
       "name": "Payment"
+    },
+    {
+      "name": "Mail"
     },
     {
       "name": "Ticket"

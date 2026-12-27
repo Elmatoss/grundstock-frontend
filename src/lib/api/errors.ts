@@ -20,6 +20,7 @@ const ERROR_CODES = {
 	INVALID_TOKEN: true,
 	INVITATION_TAKEN: true,
 	LAST_ADMIN: true,
+	MAIL_UNDER_WAY: true,
 	NOT_FOUND: true,
 	PAYMENT_UNDER_WAY: true,
 	PRICE_CHANGED: true,

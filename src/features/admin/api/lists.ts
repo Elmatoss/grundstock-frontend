@@ -4,8 +4,11 @@ import { isApiError } from "#/lib/api/errors";
 /** Nothing was sent. */
 export class NotSentError extends Error {
 	override readonly name = "NotSentError";
-	/** `exists`: the list has it by now, so the page shows it too. */
-	readonly reason: "exists" | "list_unknown";
+	/**
+	 * `exists`: the list has it by now, so the page shows it too. `changed`: what the form promised isn't so
+	 * any more.
+	 */
+	readonly reason: "exists" | "changed" | "list_unknown";
 
 	constructor(reason: NotSentError["reason"], options?: ErrorOptions) {
 		super(reason, options);
@@ -24,7 +27,8 @@ export async function askFirst<T>(
 ): Promise<T> {
 	try {
 		const current = await list();
-		client.setQueryData(queryKey, current);
+		// Not if it's gone from the cache: whoever asked has signed out meanwhile
+		client.setQueryData<T>(queryKey, (shown) => shown && current);
 		return current;
 	} catch (cause) {
 		if (isApiError(cause) && cause.status < 500) throw cause;

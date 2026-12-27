@@ -822,8 +822,8 @@ export interface paths {
         };
         /**
          * Get an order
-         * @description An order with its lines, holders and their tickets, its payments, and who moved it to which
-         *     status.
+         * @description An order with its lines, holders and their tickets, its payments, who moved it to which status, and
+         *     whether its mails arrived.
          */
         get: operations["getOrder"];
         put?: never;
@@ -856,6 +856,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/order/{id}/confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send an order's confirmation again
+         * @description Send a paid order's tickets again: the confirmation to the buyer, and to each holder with an address
+         *     of their own theirs. Every ticket gets a new manage link, and the links in the mails before are dead.
+         *     With another `email`, the order and the buyer's tickets go to that address's account, created if
+         *     there's none, and every ticket gets a new code as well. No account's own address changes.
+         */
+        post: operations["resendOrderConfirmation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/payment/webhook": {
         parameters: {
             query?: never;
@@ -872,6 +895,48 @@ export interface paths {
          *     the same answer.
          */
         post: operations["receivePaymentWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List undelivered mails
+         * @description A page of the mails of the last 90 days that we couldn't send or that came back, the latest first
+         *     unless sorted otherwise. Those to an account that was deleted since aren't listed.
+         */
+        get: operations["listUndeliveredMails"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mail/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Receive mail events
+         * @description What became of our mails, from Scaleway's Topics and Events alone: a message in SNS's format, JSON sent
+         *     as text. Only one of our own topic with Scaleway's signature is taken.
+         */
+        post: operations["receiveMailEvent"];
         delete?: never;
         options?: never;
         head?: never;
@@ -974,7 +1039,7 @@ export interface components {
         ErrorDto: {
             /** @description The HTTP status, repeated for clients that only keep the body. */
             statusCode: number;
-            errorCode: "ALTCHA_FAILED" | "BAD_GATEWAY" | "BAD_REQUEST" | "CAPACITY_TOO_LOW" | "CONFLICT" | "EDITION_YEAR_TAKEN" | "EMAIL_TAKEN" | "FORBIDDEN" | "INTERNAL" | "INVALID_CREDENTIALS" | "INVALID_TOKEN" | "INVITATION_TAKEN" | "LAST_ADMIN" | "NOT_FOUND" | "PAYMENT_UNDER_WAY" | "PRICE_CHANGED" | "PRODUCT_IN_USE" | "SALE_CLOSED" | "SHIFT_IN_USE" | "SHIFT_TYPE_IN_USE" | "SOLD_OUT" | "TEAM_SLUG_TAKEN" | "TOO_MANY_REQUESTS" | "UNAUTHENTICATED" | "UNAVAILABLE" | "UNPROCESSABLE" | "VALIDATION_FAILED" | "WRONG_PASSWORD";
+            errorCode: "ALTCHA_FAILED" | "BAD_GATEWAY" | "BAD_REQUEST" | "CAPACITY_TOO_LOW" | "CONFLICT" | "EDITION_YEAR_TAKEN" | "EMAIL_TAKEN" | "FORBIDDEN" | "INTERNAL" | "INVALID_CREDENTIALS" | "INVALID_TOKEN" | "INVITATION_TAKEN" | "LAST_ADMIN" | "MAIL_UNDER_WAY" | "NOT_FOUND" | "PAYMENT_UNDER_WAY" | "PRICE_CHANGED" | "PRODUCT_IN_USE" | "SALE_CLOSED" | "SHIFT_IN_USE" | "SHIFT_TYPE_IN_USE" | "SOLD_OUT" | "TEAM_SLUG_TAKEN" | "TOO_MANY_REQUESTS" | "UNAUTHENTICATED" | "UNAVAILABLE" | "UNPROCESSABLE" | "VALIDATION_FAILED" | "WRONG_PASSWORD";
             /** @description For developers and logs; the frontend shows its own text per `errorCode`. */
             message: string;
             /**
@@ -1720,11 +1785,18 @@ export interface components {
             editionId: string;
             lines: components["schemas"]["OrderLineDto"][];
             payments: components["schemas"]["OrderPaymentDto"][];
-            /** @description Every status it had, the first one first. */
+            /** @description Every status it had and every change of its buyer, the first one first. */
             history: components["schemas"]["OrderHistoryDto"][];
+            /**
+             * @description The mails to its buyer and holders, the first one first. Kept for 90 days, and until the account of
+             *     its recipient is deleted.
+             */
+            mails: components["schemas"]["OrderMailDto"][];
         };
         OrderHistoryDto: {
             status: "awaiting_payment" | "cancelled" | "expired" | "paid" | "refunded" | "reserved";
+            /** @description An admin corrected the buyer's address: the order went to another account, the status stayed. */
+            buyerChanged: boolean;
             /** Format: date-time */
             changedAt: string;
             /** @description The admin who did it; null for the buyer, a payment through Mollie, or the reservation's end. */
@@ -1751,6 +1823,26 @@ export interface components {
             vatRateBp: number;
             /** @description One per ticket or seat. */
             holders: components["schemas"]["OrderHolderDto"][];
+        };
+        /** @description A mail about the order. What it said isn't in here: it holds the tickets' manage links. */
+        OrderMailDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description What kind of mail it is, e.g. `order-confirmation`. An old one may have a name we no longer use. */
+            template: string;
+            recipient: string;
+            /**
+             * @description `pending` until we've sent it, `failed` if we couldn't. `sent` until we hear what became of it:
+             *     `delivered`, the recipient's server took it, or `bounced`, it refused it.
+             */
+            progress: "bounced" | "delivered" | "failed" | "pending" | "sent";
+            /**
+             * Format: date-time
+             * @description When it got there; when it was written while it's `pending`.
+             */
+            progressedAt: string;
+            /** @description What the mail server said, in its own words, if it's `bounced`, `failed` or being tried again. */
+            reason: null | string;
         };
         OrderPaymentDto: {
             /** Format: uuid */
@@ -1802,10 +1894,58 @@ export interface components {
              */
             paidAt?: string;
         };
+        OrderConfirmationCreateDto: {
+            /**
+             * Format: email
+             * @description The buyer's right address, if the one they ordered with is wrong; else left out.
+             */
+            email?: string;
+        };
         /** @description What Mollie posts: which payment changed, not how. Further fields are ignored. */
         PaymentWebhookDto: {
             /** @description Mollie's id of the payment. */
             id: string;
+        };
+        MailedOrderDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description What the buyer quotes, e.g. `GS27-7KQ4M9`. */
+            reference: string;
+        };
+        /** @description A mail that didn't arrive, for admins. What it said isn't in here: it can hold tokens. */
+        UndeliveredMailDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description What kind of mail it is, e.g. `order-confirmation`. An old one may have a name we no longer use. */
+            template: string;
+            recipient: string;
+            /** @description `failed`: we couldn't send it. `bounced`: we sent it, and the recipient's server refused it. */
+            kind: "bounced" | "failed";
+            /** Format: date-time */
+            undeliveredAt: string;
+            /** @description What the mail server said, in its own words. */
+            reason: null | string;
+            /** @description The order whose buyer or holder it was for; null for any other mail. */
+            order: null | components["schemas"]["MailedOrderDto"];
+        };
+        UndeliveredMailPageDto: {
+            meta: components["schemas"]["PageMetaDto"];
+            /** @description The mails on the requested page. */
+            data: components["schemas"]["UndeliveredMailDto"][];
+        };
+        MailQueryDto: {
+            /**
+             * @description How many items to skip.
+             * @default 0
+             */
+            offset: number;
+            /**
+             * @description Items per page.
+             * @default 10
+             */
+            limit: number;
+            /** @description `desc` when left out. */
+            sortDir?: "asc" | "desc";
         };
         /** @description A ticket or shuttle seat, as its manage link shows it. */
         ManagedTicketDto: {
@@ -4381,6 +4521,76 @@ export interface operations {
             };
         };
     };
+    resendOrderConfirmation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderConfirmationCreateDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDto"];
+                };
+            };
+            /** @description `VALIDATION_FAILED`: the id isn't a UUID, or the body doesn't match `OrderConfirmationCreateDto`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `UNAUTHENTICATED`: not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `FORBIDDEN`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such order. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `CONFLICT`: the order isn't paid, or its tickets are cancelled, or its buyer deleted their account and no `email` is given. `MAIL_UNDER_WAY`: a mail with its tickets is still on its way: try again once it's sent or has failed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
     receivePaymentWebhook: {
         parameters: {
             query?: never;
@@ -4402,6 +4612,107 @@ export interface operations {
             };
             /** @description `VALIDATION_FAILED`, or `BAD_REQUEST` without an `id`: the form doesn't match `PaymentWebhookDto`. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    listUndeliveredMails: {
+        parameters: {
+            query?: {
+                /** @description How many items to skip. */
+                offset?: number;
+                /** @description Items per page. */
+                limit?: number;
+                /** @description `desc` when left out. */
+                sortDir?: "asc" | "desc";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UndeliveredMailPageDto"];
+                };
+            };
+            /** @description `VALIDATION_FAILED`: the query doesn't match `MailQueryDto`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `UNAUTHENTICATED`: not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `FORBIDDEN`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    receiveMailEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "text/plain": string;
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `VALIDATION_FAILED`: the text isn't a message of a topic. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `FORBIDDEN`: it isn't from our topic, or its signature is wrong. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `BAD_GATEWAY`: Scaleway's certificate couldn't be loaded, or the subscription not confirmed. The message has to come again. */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

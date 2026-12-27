@@ -7,15 +7,24 @@ import { notFound } from "@tanstack/react-router";
 import { shopKeys } from "#/features/shop/api/shop";
 import { api, type Schemas } from "#/lib/api/client";
 import { isApiError, unwrap } from "#/lib/api/errors";
+import {
+	forgetLostResend,
+	keepLostResend,
+	readLostResend,
+} from "../lib/lostResend";
+import { hasNewMails } from "../lib/orderMails";
+import { mayHaveBeenSent } from "../lib/resendRefusal";
 import { PAGE_SIZE } from "../types";
 import { editionKeys, editionListQueryOptions } from "./editions";
-import { adminKeys, readTimeout, SENT_ONCE } from "./keys";
+import { adminKeys, readTimeout, SENT_ONCE, writeTimeout } from "./keys";
+import { askFirst, NotSentError } from "./lists";
 import { userKeys } from "./users";
 
 export type OrderSummary = Schemas["OrderSummaryDto"];
 export type Order = Schemas["OrderDto"];
 export type OrderPayment = Schemas["OrderPaymentDto"];
 export type PaymentRefund = Schemas["PaymentRefundDto"];
+export type OrderMail = Schemas["OrderMailDto"];
 
 export const orderKeys = {
 	all: [...adminKeys.all, "orders"] as const,
@@ -44,16 +53,18 @@ export const orderListQueryOptions = (
 			),
 	});
 
+const getOrder = async (id: string) =>
+	unwrap(
+		await api.GET("/order/{id}", {
+			params: { path: { id } },
+			signal: readTimeout(),
+		}),
+	);
+
 export const orderQueryOptions = (id: string) =>
 	queryOptions({
 		queryKey: orderKeys.detail(id),
-		queryFn: async () =>
-			unwrap(
-				await api.GET("/order/{id}", {
-					params: { path: { id } },
-					signal: readTimeout(),
-				}),
-			),
+		queryFn: () => getOrder(id),
 	});
 
 /** What an order's page shows. An id that isn't one gets a 400, which here means the same as a 404. */
@@ -111,6 +122,77 @@ export const recordPaymentMutationOptions = ({
 				editionKeys.shifts(editionId),
 				userKeys.all,
 				shopKeys.all,
+			]) {
+				void client.invalidateQueries({ queryKey });
+			}
+		},
+	});
+
+interface ResendInput {
+	/** Only if the buyer's address has to be corrected. */
+	email: string | undefined;
+	/** The buyer's address as the dialog showed it. */
+	buyerEmail: string | null;
+	/** The order's mails when the dialog opened, by id. */
+	seen: readonly string[];
+}
+
+/**
+ * Sends a paid order's tickets again. The API would do it twice, and the second time kills the links just
+ * mailed: so not if there are mails that weren't `seen` yet (D76), and a try that got no answer is kept.
+ */
+export const resendTicketsMutationOptions = ({
+	id,
+	editionId,
+}: Pick<Order, "id" | "editionId">) =>
+	mutationOptions({
+		...SENT_ONCE,
+		mutationKey: [...orderKeys.detail(id), "resend-tickets"],
+		// See above: both the address and the answer
+		gcTime: 0,
+		mutationFn: async (
+			{ email, buyerEmail, seen }: ResendInput,
+			{ client },
+		) => {
+			const isFirstTry = readLostResend(id) === null;
+			if (isFirstTry) keepLostResend(id, seen);
+			try {
+				const current = await askFirst(client, orderKeys.detail(id), () =>
+					getOrder(id),
+				);
+				if (hasNewMails(seen, current)) throw new NotSentError("exists");
+				const now = current.buyer.email;
+				// Once the account is deleted, the API says so itself
+				if (!email && now && now !== buyerEmail) {
+					throw new NotSentError("changed");
+				}
+				const saved = unwrap(
+					await api.POST("/order/{id}/confirmation", {
+						params: { path: { id } },
+						body: { email },
+						signal: writeTimeout(),
+					}),
+				);
+				forgetLostResend(id);
+				return saved;
+			} catch (error) {
+				// An earlier try can still have gone out, however this one ended
+				if (isFirstTry && !mayHaveBeenSent(error)) forgetLostResend(id);
+				throw error;
+			}
+		},
+		onSuccess: (saved, _variables, _result, { client }) => {
+			client.setQueryData<Order>(
+				orderKeys.detail(id),
+				(shown) => shown && saved,
+			);
+		},
+		// After a failure as well: a corrected address moves the order to another account, maybe a new one
+		onSettled: (_data, _error, _variables, _result, { client }) => {
+			for (const queryKey of [
+				orderKeys.detail(id),
+				editionKeys.orders(editionId),
+				userKeys.all,
 			]) {
 				void client.invalidateQueries({ queryKey });
 			}

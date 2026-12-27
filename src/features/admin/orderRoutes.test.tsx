@@ -74,3 +74,19 @@ it("the search is kept from the list to an order and back, never in an address",
 		"/admin/bestellungen?year=2027",
 	]);
 });
+
+it("the undelivered mails have a tab of their own, and lead to their order", async () => {
+	says.orders = [OPEN_ORDER];
+	const router = await visit("/admin/bestellungen");
+	fireEvent.click(
+		await screen.findByRole("link", { name: m.admin_tab_mails() }),
+	);
+	fireEvent.click(
+		await screen.findByRole("link", { name: OPEN_ORDER.reference }),
+	);
+	await waitFor(() =>
+		expect(router.state.location.pathname).toBe(
+			`/admin/bestellungen/${OPEN_ORDER.id}`,
+		),
+	);
+});

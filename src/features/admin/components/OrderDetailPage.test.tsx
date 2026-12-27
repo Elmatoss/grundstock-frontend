@@ -17,6 +17,7 @@ import { editionKeys } from "../api/editions";
 import {
 	ensureOrder,
 	type Order,
+	type OrderMail,
 	type OrderPayment,
 	orderKeys,
 	type PaymentRefund,
@@ -25,6 +26,7 @@ import { userKeys } from "../api/users";
 import {
 	answerGet,
 	button,
+	CONFIRMATION,
 	click,
 	EDITION,
 	field,
@@ -59,6 +61,7 @@ beforeEach(() => {
 	resetSays();
 	goTo({});
 	pathParams.orderId = OPEN_ORDER.id;
+	sessionStorage.clear();
 	GET.mockReset().mockImplementation(answerGet);
 	POST.mockReset();
 });
@@ -758,6 +761,650 @@ describe("recording a payment", () => {
 		forgetAccount(queryClient);
 		answer(ok(PAID_ORDER));
 		await pass();
+		expect(queryClient.getQueryData(orderKeys.detail(OPEN_ORDER.id))).toBe(
+			undefined,
+		);
+		expect(queryClient.getMutationCache().getAll()).toEqual([]);
+	});
+});
+
+describe("the order's mails", () => {
+	const mail = (changes: Partial<OrderMail>): Order => ({
+		...PAID_ORDER,
+		mails: [{ ...CONFIRMATION, ...changes }],
+	});
+
+	it("say what each was, whom it went to, how far it got and why", async () => {
+		await show(PAID_ORDER);
+		expect(rowsOf(m.admin_tab_mails())).toEqual([
+			[
+				"Bestätigung mit allen Ticketsbea@example.com",
+				"zugestellt",
+				"01.02.2027, 13:01",
+			],
+			[
+				"Tickets für eine andere Personhanno@example.com",
+				"nicht angekommen: vom Mailserver abgewiesenMeldung: 550 5.1.1 <hanno@example.com>: user unknown",
+				"01.02.2027, 13:02",
+			],
+		]);
+	});
+
+	it.each([
+		["pending", "wird noch gesendet", "still being sent"],
+		[
+			"sent",
+			"gesendet, Ankunft nicht bestätigt",
+			"sent, arrival not confirmed",
+		],
+		["delivered", "zugestellt", "delivered"],
+		[
+			"failed",
+			"nicht angekommen: ließ sich nicht senden",
+			"didn't arrive: it couldn't be sent",
+		],
+		[
+			"bounced",
+			"nicht angekommen: vom Mailserver abgewiesen",
+			"didn't arrive: refused by the mail server",
+		],
+	] as const)("tell %s apart", async (progress, de, en) => {
+		await show(mail({ progress }));
+		expect(rowsOf("Mails")[0]?.[1]).toBe(de);
+		cleanup();
+		overwriteGetLocale(() => "en");
+		await show(mail({ progress }));
+		expect(rowsOf("Emails")[0]?.[1]).toBe(en);
+	});
+
+	it("say why one that's still being sent hasn't gone out yet", async () => {
+		await show(mail({ progress: "pending", reason: "connect ETIMEDOUT" }));
+		expect(rowsOf("Mails")[0]?.[1]).toBe(
+			"wird noch gesendetMeldung: connect ETIMEDOUT",
+		);
+	});
+
+	it("can be gone, or never have been", async () => {
+		await show({ ...PAID_ORDER, mails: [] });
+		expect(screen.getByText(m.admin_order_mails_empty())).toBeTruthy();
+		expect(button(m.admin_resend())).toBeTruthy();
+	});
+
+	it("can be of a kind this page doesn't know", async () => {
+		await show(mail({ template: "ticket-links" }));
+		expect(rowsOf("Mails")[0]?.[0]).toBe(
+			"Andere Mail (ticket-links)bea@example.com",
+		);
+	});
+});
+
+describe("the history", () => {
+	it("marks a move to another account, which isn't a second payment", async () => {
+		const [ordered, paid] = PAID_ORDER.history;
+		if (!ordered || !paid) throw new Error("no history");
+		await show({
+			...PAID_ORDER,
+			history: [
+				ordered,
+				paid,
+				{
+					...paid,
+					buyerChanged: true,
+					changedAt: "2027-02-02T09:00:00.000Z",
+				},
+			],
+		});
+		expect(rowsOf(m.admin_history()).slice(1)).toEqual([
+			["01.02.2027, 13:00", "bezahlt", "Ada Admin"],
+			[
+				"02.02.2027, 10:00",
+				"An das Konto einer anderen Adresse übertragenStatus weiter: bezahlt",
+				"Ada Admin",
+			],
+		]);
+	});
+});
+
+describe("sending the tickets again", () => {
+	const CORRECTED = "bea@example.org";
+	/** The order with the mails of one more send, to `email`. */
+	const resent = (email = "bea@example.com", order = PAID_ORDER): Order => ({
+		...order,
+		buyer: { ...order.buyer, email },
+		mails: [
+			...order.mails,
+			{
+				...CONFIRMATION,
+				id: `aaaaaaaa-aaaa-4aaa-8aaa-${String(order.mails.length).padStart(12, "0")}`,
+				recipient: email,
+				progress: "pending",
+				progressedAt: "2027-02-01T12:30:00.000Z",
+			},
+		],
+	});
+	/** The API sends them, and says so from now on. */
+	const sends = (saved = resent()) => {
+		says.orders = [saved];
+		return ok(structuredClone(saved));
+	};
+	async function openDialog(order: Order = PAID_ORDER) {
+		const view = await show(order);
+		await click(m.admin_resend());
+		return view;
+	}
+	const dialog = () => screen.getByRole("dialog");
+	const sendButton = () =>
+		within(dialog()).getByRole("button", { name: /senden$/ });
+	const submit = async () => {
+		fireEvent.click(sendButton());
+		await pass();
+	};
+	const reload = (queryClient: QueryClient) =>
+		act(async () => {
+			await queryClient.invalidateQueries({
+				queryKey: orderKeys.detail(OPEN_ORDER.id),
+			});
+		});
+	const alertText = () => screen.getByRole("alert").textContent;
+
+	it("names what stops working before it's sent, less for the same address", async () => {
+		await openDialog();
+		expect(dialog().textContent).toContain(m.admin_resend_intro());
+		expect(m.admin_resend_intro()).toContain(
+			"kein Link aus den bisherigen Mails mehr, auch nicht bei diesen Personen",
+		);
+		// Whoever comes from a holder's bounced mail would look for that
+		expect(m.admin_resend_intro()).toContain(
+			"Deren Adressen lassen sich hier nicht ändern",
+		);
+		expect(dialog().textContent).toContain(
+			"Es geht an bea@example.com. Die bisherigen QR-Codes gelten weiter",
+		);
+		expect(screen.queryByRole("alert")).toBeNull();
+
+		type(m.admin_resend_email(), CORRECTED);
+		expect(alertText()).toBe(m.admin_resend_other());
+		expect(alertText()).toContain(
+			"Alle bisherigen QR-Codes werden ungültig, auch die der anderen Personen",
+		);
+		expect(alertText()).toContain("gehören danach zum Konto dieser Adresse");
+		expect(dialog().textContent).not.toContain("gelten weiter");
+		expect(sendButton().textContent).toBe(m.admin_resend_submit_other());
+		expect(POST).not.toHaveBeenCalled();
+	});
+
+	it("goes to the same address, and shows the new mail as not sent yet", async () => {
+		await openDialog();
+		POST.mockImplementation(async () => sends());
+		await submit();
+		expect(POST.mock.calls).toEqual([
+			[
+				"/order/{id}/confirmation",
+				{
+					params: { path: { id: OPEN_ORDER.id } },
+					body: { email: undefined },
+					signal: expect.any(AbortSignal),
+				},
+			],
+		]);
+		expect(screen.queryByRole("dialog")).toBeNull();
+		expect(screen.getByRole("status").textContent).toBe(m.admin_resend_done());
+		expect(rowsOf("Mails").at(-1)?.slice(0, 2)).toEqual([
+			"Bestätigung mit allen Ticketsbea@example.com",
+			"wird noch gesendet",
+		]);
+	});
+
+	it("goes to a corrected address, whose order it is then", async () => {
+		await openDialog();
+		POST.mockImplementation(async () => sends(resent(CORRECTED)));
+		type(m.admin_resend_email(), ` ${CORRECTED} `);
+		await submit();
+		expect(POST.mock.calls[0]?.[1].body).toEqual({ email: CORRECTED });
+		expect(fact(m.admin_order_buyer())).toBe(`Bea Beispiel${CORRECTED}`);
+	});
+
+	it("takes the buyer's own address for the same one, however it's typed", async () => {
+		await openDialog();
+		POST.mockImplementation(async () => sends());
+		type(m.admin_resend_email(), "Bea@Example.com");
+		expect(dialog().textContent).toContain("gelten weiter");
+		await submit();
+		expect(POST.mock.calls[0]?.[1].body).toEqual({ email: undefined });
+	});
+
+	it("needs an address once the buyer's account is deleted", async () => {
+		await openDialog({
+			...PAID_ORDER,
+			buyer: { ...PAID_ORDER.buyer, email: null },
+		});
+		expect(screen.getByText(m.admin_resend_email_needed())).toBeTruthy();
+		expect(dialog().textContent).not.toContain("gelten weiter");
+		await submit();
+		expect(POST).not.toHaveBeenCalled();
+		POST.mockImplementation(async () => sends(resent(CORRECTED)));
+		type(m.admin_resend_email(), CORRECTED);
+		await submit();
+		expect(POST.mock.calls[0]?.[1].body).toEqual({ email: CORRECTED });
+	});
+
+	it("keeps no corrected address for the next time", async () => {
+		await openDialog();
+		type(m.admin_resend_email(), CORRECTED);
+		await click(m.admin_cancel());
+		await click(m.admin_resend());
+		expect(field(m.admin_resend_email()).value).toBe("");
+		expect(dialog().textContent).toContain("gelten weiter");
+	});
+
+	it("keeps the address out of the page's, and from the browser", async () => {
+		const address = window.location.href;
+		await openDialog();
+		const input = field(m.admin_resend_email());
+		expect(input.autocomplete).toBe("off");
+		// Without a name, not even the browser's own submit could put it there
+		expect(input.name).toBe("");
+		POST.mockImplementation(async () => sends(resent(CORRECTED)));
+		type(m.admin_resend_email(), CORRECTED);
+		await submit();
+		expect(window.location.href).toBe(address);
+	});
+
+	it.each([
+		"reserved",
+		"awaiting_payment",
+		"expired",
+		"cancelled",
+		"refunded",
+	] as const)("isn't offered for an order that is %s", async (status) => {
+		await show({ ...PAID_ORDER, status });
+		expect(screen.queryByRole("button", { name: m.admin_resend() })).toBeNull();
+		expect(rowsOf("Mails")).toHaveLength(2);
+	});
+
+	it("is sent once, however often it's clicked", async () => {
+		await openDialog();
+		POST.mockImplementation(() => new Promise(() => {}));
+		const send = sendButton();
+		act(() => {
+			fireEvent.click(send);
+			fireEvent.click(send);
+		});
+		await pass();
+		await submit();
+		expect(POST).toHaveBeenCalledTimes(1);
+	});
+
+	it("keeps the address as it was sent until there's an answer", async () => {
+		await openDialog();
+		type(m.admin_resend_email(), CORRECTED);
+		let answer: (result: unknown) => void = () => {};
+		POST.mockImplementation(
+			() =>
+				new Promise((resolve) => {
+					answer = resolve;
+				}),
+		);
+		await submit();
+		expect(field(m.admin_resend_email()).disabled).toBe(true);
+		expect(alertText()).toBe(m.admin_resend_other());
+		answer(refused(409, "CONFLICT"));
+		await pass();
+		expect(field(m.admin_resend_email()).disabled).toBe(false);
+	});
+
+	it("can be done again afterwards", async () => {
+		await openDialog();
+		POST.mockImplementation(async () => sends());
+		await submit();
+		await click(m.admin_resend());
+		expect(dialog()).toBeTruthy();
+		POST.mockImplementation(async () =>
+			sends(resent("bea@example.com", resent())),
+		);
+		await submit();
+		expect(POST).toHaveBeenCalledTimes(2);
+		expect(screen.getByRole("status").textContent).toBe(m.admin_resend_done());
+	});
+
+	it("forgets a refusal with its dialog, since nothing was sent", async () => {
+		await openDialog();
+		POST.mockResolvedValue(refused(409, "MAIL_UNDER_WAY"));
+		await submit();
+		await click(m.admin_cancel());
+		expect(screen.queryByRole("alert")).toBeNull();
+		await click(m.admin_resend());
+		expect(within(dialog()).queryByRole("alert")).toBeNull();
+	});
+
+	it("isn't sent to an address the buyer has changed meanwhile", async () => {
+		await openDialog();
+		const moved = {
+			...PAID_ORDER,
+			buyer: { ...PAID_ORDER.buyer, email: "bea@example.net" },
+		};
+		says.orders = [moved];
+		await submit();
+		expect(POST).not.toHaveBeenCalled();
+		expect(alertText()).toBe(m.admin_resend_buyer_changed());
+		expect(dialog().textContent).toContain("Es geht an bea@example.net.");
+		// Now the dialog has said so
+		POST.mockImplementation(async () =>
+			sends(resent("bea@example.net", moved)),
+		);
+		await submit();
+		expect(POST.mock.calls[0]?.[1].body).toEqual({ email: undefined });
+	});
+
+	it("isn't sent later by itself when the browser is offline", async () => {
+		await openDialog();
+		onlineManager.setOnline(false);
+		GET.mockImplementation(lost);
+		await submit();
+		expect(alertText()).toBe(m.admin_resend_order_unknown());
+		GET.mockImplementation(answerGet);
+		await act(async () => onlineManager.setOnline(true));
+		await pass();
+		expect(POST).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		["MAIL_UNDER_WAY", 409, () => m.error_mail_under_way()],
+		["CONFLICT", 409, () => m.admin_resend_conflict()],
+		["NOT_FOUND", 404, () => m.admin_order_missing()],
+		["INTERNAL", 500, () => m.admin_resend_no_answer()],
+	])("says why after %s, and keeps the address", async (code, status, text) => {
+		await openDialog();
+		type(m.admin_resend_email(), CORRECTED);
+		POST.mockResolvedValue(refused(status, code));
+		await submit();
+		expect(
+			within(dialog())
+				.getAllByRole("alert")
+				.map(({ textContent }) => textContent),
+		).toEqual([m.admin_resend_other(), text()]);
+		expect(field(m.admin_resend_email()).value).toBe(CORRECTED);
+		expect(button(m.admin_cancel())).toHaveProperty("disabled", false);
+	});
+
+	it("marks an address the API refuses, until it's changed", async () => {
+		await openDialog();
+		type(m.admin_resend_email(), "bea@example");
+		POST.mockResolvedValue(refused(400, "VALIDATION_FAILED", ["email"]));
+		await submit();
+		expect(marked()).toEqual([m.admin_resend_email()]);
+		type(m.admin_resend_email(), CORRECTED);
+		await pass();
+		expect(marked()).toEqual([]);
+	});
+
+	it("shows that the order isn't paid any more", async () => {
+		await openDialog();
+		POST.mockImplementation(async () => {
+			says.orders = [{ ...PAID_ORDER, status: "refunded" }];
+			return refused(409, "CONFLICT");
+		});
+		await submit();
+		expect(screen.queryByRole("dialog")).toBeNull();
+		expect(alertText()).toBe(
+			m.admin_resend_closed({ status: "Geld zurückgegangen" }),
+		);
+		expect(screen.queryByRole("button", { name: m.admin_resend() })).toBeNull();
+	});
+
+	it("asks for an address when the buyer deleted their account meanwhile", async () => {
+		await openDialog();
+		POST.mockImplementation(async () => {
+			says.orders = [
+				{ ...PAID_ORDER, buyer: { ...PAID_ORDER.buyer, email: null } },
+			];
+			return refused(409, "CONFLICT");
+		});
+		await submit();
+		expect(alertText()).toBe(m.admin_resend_conflict());
+		expect(screen.getByText(m.admin_resend_email_needed())).toBeTruthy();
+	});
+
+	it("shows that it was sent although the answer got lost, and sends nothing more", async () => {
+		await openDialog();
+		POST.mockImplementation(() => {
+			sends();
+			return lost();
+		});
+		await submit();
+		expect(screen.queryByRole("dialog")).toBeNull();
+		expect(alertText()).toBe(m.admin_resend_new_mails());
+		expect(POST).toHaveBeenCalledTimes(1);
+	});
+
+	it("doesn't send again when the lost one turns out to have been sent", async () => {
+		await openDialog();
+		POST.mockImplementationOnce(lost);
+		await submit();
+		expect(alertText()).toBe(m.admin_resend_no_answer());
+		// Only now does it show up
+		sends();
+		await submit();
+		expect(POST).toHaveBeenCalledTimes(1);
+		expect(screen.queryByRole("dialog")).toBeNull();
+		expect(alertText()).toBe(m.admin_resend_new_mails());
+	});
+
+	it("can be sent again when the lost one wasn't", async () => {
+		await openDialog();
+		POST.mockImplementationOnce(lost);
+		await submit();
+		POST.mockImplementation(async () => sends());
+		await submit();
+		expect(POST).toHaveBeenCalledTimes(2);
+		expect(screen.getByRole("status").textContent).toBe(m.admin_resend_done());
+	});
+
+	it("still says that nobody knows once its dialog is closed, and then that it was sent", async () => {
+		const { queryClient } = await openDialog();
+		POST.mockImplementationOnce(lost);
+		await submit();
+		await click(m.admin_cancel());
+		expect(alertText()).toBe(m.admin_resend_no_answer());
+		sends();
+		await reload(queryClient);
+		await pass();
+		expect(alertText()).toBe(m.admin_resend_new_mails());
+	});
+
+	it("still says that nobody knows after another try that wasn't sent", async () => {
+		await openDialog();
+		POST.mockImplementationOnce(lost);
+		await submit();
+		says.orders = null;
+		await submit();
+		expect(alertText()).toBe(m.admin_resend_order_unknown());
+		await click(m.admin_cancel());
+		expect(screen.getByText(m.admin_resend_no_answer())).toBeTruthy();
+		expect(POST).toHaveBeenCalledTimes(1);
+	});
+
+	it("shows the lost one's mails when they're what the next try is refused for", async () => {
+		await openDialog();
+		POST.mockImplementationOnce(lost);
+		await submit();
+		// The API was still at it, and is done by the time it looks at the second one
+		POST.mockImplementationOnce(async () => {
+			sends();
+			return refused(409, "MAIL_UNDER_WAY");
+		});
+		await submit();
+		expect(screen.queryByRole("dialog")).toBeNull();
+		expect(alertText()).toBe(m.admin_resend_new_mails());
+	});
+
+	it.each([
+		["left and opened again", true],
+		["loaded anew", false],
+	])("knows of a lost one when the page is %s", async (_how, keepsClient) => {
+		const { queryClient } = await openDialog();
+		POST.mockImplementationOnce(lost);
+		await submit();
+		const again = async () => {
+			cleanup();
+			// What's loaded counts as new for a second
+			await pass(1000);
+			await open(
+				<OrderDetailPage />,
+				...(keepsClient ? ([queryClient] as const) : []),
+			);
+			await pass();
+		};
+		await again();
+		expect(alertText()).toBe(m.admin_resend_no_answer());
+		sends();
+		await again();
+		expect(alertText()).toBe(m.admin_resend_new_mails());
+
+		// Whoever has read that can send again, and then it's settled
+		POST.mockImplementation(async () =>
+			sends(resent("bea@example.com", resent())),
+		);
+		await click(m.admin_resend());
+		await submit();
+		expect(POST).toHaveBeenCalledTimes(2);
+		await again();
+		expect(screen.queryByRole("alert")).toBeNull();
+	});
+
+	it.each<{
+		how: string;
+		answer: () => unknown;
+		text: () => string | undefined;
+	}>([
+		{
+			how: "sent",
+			answer: () => sends(),
+			text: () => m.admin_resend_new_mails(),
+		},
+		{
+			how: "lost",
+			answer: lost,
+			text: () => m.admin_resend_no_answer(),
+		},
+		{
+			how: "refused",
+			answer: () => refused(409, "MAIL_UNDER_WAY"),
+			text: () => undefined,
+		},
+	])("can't be sent twice by leaving the page, and it says so once it's $how", async ({
+		answer,
+		text,
+	}) => {
+		const { queryClient, unmount } = await openDialog();
+		POST.mockImplementation(async () => {
+			await new Promise((resolve) => setTimeout(resolve, 50));
+			return answer();
+		});
+		await submit();
+		unmount();
+		await open(<OrderDetailPage />, queryClient);
+		expect(button(m.admin_resend())).toHaveProperty("disabled", true);
+		expect(screen.queryByRole("alert")).toBeNull();
+		await pass(100);
+		expect(button(m.admin_resend())).toHaveProperty("disabled", false);
+		expect(screen.queryByRole("alert")?.textContent).toBe(text());
+		expect(POST).toHaveBeenCalledTimes(1);
+	});
+
+	it("says nothing of a lost one any more once the order isn't paid", async () => {
+		await openDialog();
+		POST.mockImplementationOnce(lost);
+		await submit();
+		cleanup();
+		await show({ ...PAID_ORDER, status: "refunded" });
+		expect(screen.queryByRole("alert")).toBeNull();
+	});
+
+	it("keeps no address in the browser", async () => {
+		await openDialog();
+		type(m.admin_resend_email(), CORRECTED);
+		POST.mockImplementationOnce(lost);
+		await submit();
+		expect(sessionStorage).toHaveLength(1);
+		expect(JSON.stringify(sessionStorage)).not.toContain("@");
+	});
+
+	it("isn't sent when another admin was faster, even if the order can't be loaded again", async () => {
+		await openDialog();
+		sends(resent(CORRECTED));
+		GET.mockImplementation((path: string, init) => {
+			const answer = answerGet(path, init);
+			if (path === "/order/{id}") says.orders = null;
+			return answer;
+		});
+		await submit();
+		expect(POST).not.toHaveBeenCalled();
+		expect(fact(m.admin_order_buyer())).toBe(`Bea Beispiel${CORRECTED}`);
+		expect(screen.getByText(m.admin_resend_new_mails())).toBeTruthy();
+	});
+
+	it("isn't sent when another admin was faster", async () => {
+		await openDialog();
+		sends(resent(CORRECTED));
+		await submit();
+		expect(POST).not.toHaveBeenCalled();
+		expect(alertText()).toBe(m.admin_resend_new_mails());
+		expect(fact(m.admin_order_buyer())).toBe(`Bea Beispiel${CORRECTED}`);
+		// Whoever has seen that can still do it
+		POST.mockImplementation(async () =>
+			sends(resent(CORRECTED, resent(CORRECTED))),
+		);
+		await click(m.admin_resend());
+		await submit();
+		expect(POST).toHaveBeenCalledTimes(1);
+	});
+
+	it("isn't sent when nobody knows how the order stands", async () => {
+		await openDialog();
+		says.orders = null;
+		await submit();
+		expect(POST).not.toHaveBeenCalled();
+		expect(within(dialog()).getByRole("alert").textContent).toBe(
+			m.admin_resend_order_unknown(),
+		);
+	});
+
+	it.each([
+		["sent", async () => sends(resent(CORRECTED))],
+		["refused", async () => refused(409, "CONFLICT")],
+		["lost", lost],
+	])("lets the lists of orders and accounts load again once it's %s", async (_how, answer) => {
+		const { queryClient } = await openDialog();
+		const moved = [
+			[...editionKeys.orders(EDITION.id), { search: "", offset: 0 }],
+			[...userKeys.all, "list"],
+		];
+		for (const key of moved) queryClient.setQueryData(key, []);
+		POST.mockImplementation(answer);
+		await submit();
+		expect(
+			moved.map((key) => queryClient.getQueryState(key)?.isInvalidated),
+		).toEqual([true, true]);
+	});
+
+	it("leaves nothing behind when its answers come after signing out", async () => {
+		const { queryClient, unmount } = await openDialog();
+		const answers: ((result: unknown) => void)[] = [];
+		const waits = () =>
+			new Promise((resolve) => {
+				answers.push(resolve);
+			});
+		GET.mockImplementation(waits);
+		POST.mockImplementation(waits);
+		await submit();
+		unmount();
+		forgetAccount(queryClient);
+		for (const answer of [PAID_ORDER, resent()]) {
+			answers.shift()?.(ok(answer));
+			await pass();
+		}
+		expect(POST).toHaveBeenCalledTimes(1);
 		expect(queryClient.getQueryData(orderKeys.detail(OPEN_ORDER.id))).toBe(
 			undefined,
 		);

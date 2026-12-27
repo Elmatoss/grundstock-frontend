@@ -11,6 +11,7 @@ const ANSWERS: Record<string, unknown> = {
 	"/edition": [EDITION],
 	"/edition/{id}/product": { products: [], shiftCoverage: [] },
 	"/order/{id}": OPEN_ORDER,
+	"/mail": { data: [], meta: { offset: 0, limit: 10, totalCount: 0 } },
 };
 
 /** Where an account with this role ends up, and what was asked on the way. */
@@ -50,6 +51,7 @@ describe.each([
 	// Its orders load on the page, which alone knows the search
 	["/admin/bestellungen", ["/edition"]],
 	[`/admin/bestellungen/${OPEN_ORDER.id}`, ["/edition", "/order/{id}"]],
+	["/admin/mails", ["/mail"]],
 ])("%s", (path, lists) => {
 	it("sends an account without the admin role away, asking for nothing", async () => {
 		expect(await visit(path, "shift_lead")).toEqual({
@@ -64,4 +66,17 @@ describe.each([
 			asked: ["/account", ...lists],
 		});
 	});
+});
+
+it.each([
+	["?offset=20", 20],
+	["?offset=-1", 0],
+	["?offset=x", 0],
+	["", 0],
+])("/admin/mails%s loads the page the address names", async (search, offset) => {
+	await visit(`/admin/mails${search}`, "admin");
+	expect(GET).toHaveBeenCalledWith(
+		"/mail",
+		expect.objectContaining({ params: { query: { offset, limit: 10 } } }),
+	);
 });

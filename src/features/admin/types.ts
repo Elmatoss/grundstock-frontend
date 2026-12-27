@@ -35,6 +35,10 @@ export function normalizeUserQuery(address: UserSearch, search: string) {
 
 export type UserQuery = ReturnType<typeof normalizeUserQuery>;
 
+export const zMailSearch = z.object({
+	offset: z.number().int().min(0).optional().catch(undefined),
+});
+
 /** What hangs off an edition names it by its year, the coming one by default. */
 export const zEditionSearch = z.object({
 	year: z.number().int().optional().catch(undefined),

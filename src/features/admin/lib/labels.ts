@@ -1,6 +1,7 @@
 import { m } from "#/paraglide/messages";
 import type {
 	Order,
+	OrderMail,
 	OrderPayment,
 	OrderSummary,
 	PaymentRefund,
@@ -81,3 +82,35 @@ export const TICKET_STATUS_LABELS = {
 	valid: () => m.admin_ticket_valid(),
 	cancelled: () => m.admin_ticket_cancelled(),
 } satisfies Record<Ticket["status"], () => string>;
+
+/** `sent` isn't "arrived": without a report from the recipient's server, nobody knows. */
+export const MAIL_PROGRESS_LABELS = {
+	pending: () => m.admin_mail_pending(),
+	sent: () => m.admin_mail_sent(),
+	delivered: () => m.admin_mail_delivered(),
+	failed: () => m.admin_mail_failed(),
+	bounced: () => m.admin_mail_bounced(),
+} satisfies Record<OrderMail["progress"], () => string>;
+
+const MAIL_LABELS = new Map<string, () => string>([
+	["order-confirmation", m.admin_mail_order_confirmation],
+	["ticket-holder", m.admin_mail_ticket_holder],
+	["payment-refunded", m.admin_mail_payment_refunded],
+	["verify-email", m.admin_mail_verify_email],
+	["account-exists", m.admin_mail_account_exists],
+	["magic-link", m.admin_mail_magic_link],
+	["reset-password", m.admin_mail_reset_password],
+	["email-change", m.admin_mail_email_change],
+	["email-changed", m.admin_mail_email_changed],
+	["password-changed", m.admin_mail_password_changed],
+	["payment-sync-failed", m.admin_mail_payment_sync_failed],
+	["refund-failed", m.admin_mail_refund_failed],
+	["payment-returned", m.admin_mail_payment_returned],
+	["mail-undelivered", m.admin_mail_undelivered],
+	["test", m.admin_mail_test],
+]);
+
+/** What kind of mail it is. The API's name for it can be an old one, or newer than this page. */
+export function mailLabel(template: string) {
+	return MAIL_LABELS.get(template)?.() ?? m.admin_mail_other({ template });
+}

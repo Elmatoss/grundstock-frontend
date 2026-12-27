@@ -19,7 +19,7 @@ export function Pager({
 			<p className="m-0" aria-live="polite">
 				{m.admin_page_range({
 					from: count === 0 ? 0 : offset + 1,
-					to: offset + count,
+					to: count === 0 ? 0 : offset + count,
 					total: totalCount,
 				})}
 			</p>
