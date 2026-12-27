@@ -6,8 +6,10 @@
 export const site = {
 	baseUrl: "https://grundstock-festival.de",
 	// Our own shop at /tickets. Named modes only, so that no other build opens it
-	// by accident; presale adds "production". It only hides the page: what stops
-	// sales is each product's sale window in the API.
+	// by accident; the test purchase and presale add "production", once /datenschutz
+	// has no open point left (its test fails otherwise, but `pnpm deploy` runs none).
+	// It only hides the page: what stops sales is each product's sale window in
+	// the API.
 	hasShop: ["development", "staging"].includes(import.meta.env.MODE),
 	// Where /tickets leads while hasShop is off, e.g. Eventfrog. Null, like the
 	// other two, until 2027's exists: every link to one of these renders "Infos
