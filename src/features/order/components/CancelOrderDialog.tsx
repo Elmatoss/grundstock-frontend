@@ -12,12 +12,15 @@ import {
 import { m } from "#/paraglide/messages";
 
 interface CancelOrderDialogProps {
+	/** The order waits for a transfer, whose money may be on its way. */
+	isTransfer: boolean;
 	isCancelling: boolean;
 	disabled: boolean;
 	onConfirm: () => void;
 }
 
 export function CancelOrderDialog({
+	isTransfer,
 	isCancelling,
 	disabled,
 	onConfirm,
@@ -39,7 +42,9 @@ export function CancelOrderDialog({
 					</DialogDescription>
 				</DialogHeader>
 				{/* Always: a payment started on another device may not show here yet (D56) */}
-				<p className="m-0 text-moon">{m.order_cancel_open()}</p>
+				<p className="m-0 text-moon">
+					{isTransfer ? m.order_cancel_transfer() : m.order_cancel_open()}
+				</p>
 				<DialogFooter>
 					<DialogClose asChild>
 						<Button variant="outline">{m.order_cancel_keep()}</Button>

@@ -43,6 +43,7 @@ import {
 	refused,
 	resetSays,
 	says,
+	TRANSFER_ORDER,
 	type,
 } from "../testing";
 import { OrderDetailPage } from "./OrderDetailPage";
@@ -69,6 +70,11 @@ afterEach(() => {
 	cleanup();
 	vi.useRealTimers();
 });
+
+const LIST_KEY = [
+	...editionKeys.orders(EDITION.id),
+	{ search: "", openTransfer: false, offset: 0 },
+];
 
 async function show(order: Order) {
 	says.orders = [order];
@@ -236,6 +242,7 @@ describe("money that went back", () => {
 		status: "paid",
 		amountCents: 12_500,
 		paidAt: "2027-02-01T12:05:00.000Z",
+		dueDate: null,
 		refunds,
 	});
 	const stateOf = () => rowsOf(m.admin_payments())[0]?.slice(1);
@@ -510,6 +517,7 @@ describe("recording a payment", () => {
 					status: "open",
 					amountCents: 12_500,
 					paidAt: null,
+					dueDate: null,
 					refunds: [],
 				},
 			],
@@ -533,6 +541,7 @@ describe("recording a payment", () => {
 					status: "paid",
 					amountCents: 12_500,
 					paidAt: "2027-02-01T12:05:00.000Z",
+					dueDate: null,
 					refunds: [],
 				},
 			],
@@ -733,7 +742,7 @@ describe("recording a payment", () => {
 	])("lets everything it moves load again once it's %s", async (_how, answer) => {
 		const { queryClient } = await openDialog();
 		const moved = [
-			[...editionKeys.orders(EDITION.id), { search: "", offset: 0 }],
+			LIST_KEY,
 			editionKeys.products(EDITION.id),
 			editionKeys.shifts(EDITION.id),
 			[...userKeys.all, "list"],
@@ -765,6 +774,186 @@ describe("recording a payment", () => {
 			undefined,
 		);
 		expect(queryClient.getMutationCache().getAll()).toEqual([]);
+	});
+});
+
+describe("an order that waits for a transfer", () => {
+	const CANCELLED: Order = {
+		...TRANSFER_ORDER,
+		status: "cancelled",
+		transferDueDate: null,
+		payments: TRANSFER_ORDER.payments.map((payment) => ({
+			...payment,
+			status: "cancelled",
+		})),
+	};
+	const submit = async () => {
+		fireEvent.click(
+			within(screen.getByRole("dialog")).getByRole("button", {
+				name: m.admin_cancel_transfer(),
+			}),
+		);
+		await pass();
+	};
+	async function openDialog(order: Order = TRANSFER_ORDER) {
+		const view = await show(order);
+		await click(m.admin_cancel_transfer());
+		return view;
+	}
+	/** The API cancels it, and says so from now on. */
+	const cancels = (saved: Order = CANCELLED) => {
+		says.orders = [saved];
+		return ok(structuredClone(saved), 201);
+	};
+	const alertText = () => screen.getByRole("alert").textContent;
+	const canCancel = () =>
+		screen.queryByRole("button", { name: m.admin_cancel_transfer() }) !== null;
+
+	it("says until when, also with its payment", async () => {
+		await show(TRANSFER_ORDER);
+		expect(fact(m.admin_col_status())).toBe(
+			"wartet auf ZahlungÜberweisung bis 15. Februar 2027",
+		);
+		expect(rowsOf(m.admin_payments())).toEqual([
+			[
+				"125,00 €Überweisung über Mollie",
+				"noch nicht bezahltÜberweisung bis 15. Februar 2027",
+				"—",
+				"—",
+			],
+		]);
+	});
+
+	it("says what recording a payment by hand means for it", async () => {
+		await show(TRANSFER_ORDER);
+		await click(m.admin_record_payment());
+		expect(screen.getByText(m.admin_record_payment_transfer())).toBeTruthy();
+		expect(screen.queryByText(m.admin_record_payment_open())).toBeNull();
+	});
+
+	it.each([
+		["waits for an online payment", OPEN_ORDER],
+		["is paid", PAID_ORDER],
+		["is cancelled already", CANCELLED],
+		["has expired", { ...CANCELLED, status: "expired" }],
+	] as const)("can't be cancelled when it %s", async (_, order) => {
+		await show(order);
+		expect(canCancel()).toBe(false);
+	});
+
+	it("can be cancelled, after a dialog that names it and who gets a mail", async () => {
+		await openDialog();
+		const dialog = screen.getByRole("dialog").textContent;
+		expect(dialog).toContain("GS27-7KQ4M9");
+		expect(dialog).toContain(
+			m.admin_cancel_transfer_mail({ email: "bea@example.com" }),
+		);
+		expect(POST).not.toHaveBeenCalled();
+
+		POST.mockImplementation(async () => cancels());
+		await submit();
+		expect(POST.mock.calls).toEqual([
+			[
+				"/order/{id}/cancellation",
+				{
+					params: { path: { id: TRANSFER_ORDER.id } },
+					signal: expect.any(AbortSignal),
+				},
+			],
+		]);
+		expect(screen.queryByRole("dialog")).toBeNull();
+		expect(screen.getByRole("status").textContent).toBe(
+			m.admin_cancel_transfer_done(),
+		);
+		expect(fact(m.admin_col_status())).toBe("storniert");
+		expect(canCancel()).toBe(false);
+	});
+
+	it("stays when the dialog is closed", async () => {
+		await openDialog();
+		await click(m.order_cancel_keep());
+		expect(screen.queryByRole("dialog")).toBeNull();
+		expect(canCancel()).toBe(true);
+		expect(POST).not.toHaveBeenCalled();
+	});
+
+	it("says that nobody gets a mail when the buyer's account is deleted", async () => {
+		await openDialog({
+			...TRANSFER_ORDER,
+			buyer: { ...TRANSFER_ORDER.buyer, email: null },
+		});
+		expect(screen.getByText(m.admin_cancel_transfer_no_mail())).toBeTruthy();
+	});
+
+	it("is cancelled once, however often it's clicked", async () => {
+		await openDialog();
+		POST.mockImplementation(() => new Promise(() => {}));
+		const cancel = within(screen.getByRole("dialog")).getByRole("button", {
+			name: m.admin_cancel_transfer(),
+		});
+		act(() => {
+			cancel.click();
+			cancel.click();
+		});
+		await pass();
+		expect(POST).toHaveBeenCalledTimes(1);
+	});
+
+	it.each([
+		["CONFLICT", 409, () => m.admin_cancel_transfer_conflict()],
+		["PAYMENT_UNDER_WAY", 409, () => m.admin_cancel_transfer_under_way()],
+		["BAD_GATEWAY", 502, () => m.admin_cancel_transfer_no_answer()],
+		["NOT_FOUND", 404, () => m.error_not_found()],
+	])("says why after %s, and can be tried again", async (code, status, text) => {
+		await openDialog();
+		POST.mockResolvedValueOnce(refused(status, code));
+		await submit();
+		expect(alertText()).toBe(text());
+
+		POST.mockImplementation(async () => cancels());
+		await submit();
+		expect(fact(m.admin_col_status())).toBe("storniert");
+	});
+
+	it("shows what it has become when the money was faster", async () => {
+		await openDialog();
+		POST.mockImplementation(async () => {
+			says.orders = [PAID_ORDER];
+			return refused(409, "CONFLICT");
+		});
+		await submit();
+		expect(screen.queryByRole("dialog")).toBeNull();
+		expect(alertText()).toBe(
+			m.admin_cancel_transfer_closed({ status: "bezahlt" }),
+		);
+	});
+
+	it("shows that it was cancelled although the answer got lost", async () => {
+		await openDialog();
+		POST.mockImplementation(() => {
+			cancels();
+			return lost();
+		});
+		await submit();
+		expect(alertText()).toBe(
+			m.admin_cancel_transfer_closed({ status: "storniert" }),
+		);
+	});
+
+	it("lets the list, the capacity and the shop load again once it's cancelled", async () => {
+		const { queryClient } = await openDialog();
+		const moved = [
+			LIST_KEY,
+			editionKeys.products(EDITION.id),
+			editionKeys.shifts(EDITION.id),
+			shopKeys.products,
+		];
+		for (const key of moved) queryClient.setQueryData(key, []);
+		POST.mockImplementation(async () => cancels());
+		await submit();
+		expect(
+			moved.map((key) => queryClient.getQueryState(key)?.isInvalidated),
+		).toEqual(moved.map(() => true));
 	});
 });
 
@@ -1376,10 +1565,7 @@ describe("sending the tickets again", () => {
 		["lost", lost],
 	])("lets the lists of orders and accounts load again once it's %s", async (_how, answer) => {
 		const { queryClient } = await openDialog();
-		const moved = [
-			[...editionKeys.orders(EDITION.id), { search: "", offset: 0 }],
-			[...userKeys.all, "list"],
-		];
+		const moved = [LIST_KEY, [...userKeys.all, "list"]];
 		for (const key of moved) queryClient.setQueryData(key, []);
 		POST.mockImplementation(answer);
 		await submit();

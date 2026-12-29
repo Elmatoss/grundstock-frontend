@@ -6,16 +6,22 @@ import type { OrderAnswer } from "../types";
  */
 export type Hold = "running" | "ending" | "over";
 
-/** Milliseconds by the server's clock; null without it, since the device's own may be wrong. */
-export function timeLeft(
-	{ order, serverTime, receivedAt }: OrderAnswer,
+/** The server's clock now; null without it, since the device's own may be wrong. */
+export function serverNow(
+	{ serverTime, receivedAt }: Pick<OrderAnswer, "serverTime" | "receivedAt">,
 	now: number | null,
 ) {
 	if (now === null || serverTime === null) return null;
-	return Date.parse(order.reservedUntil) - (serverTime + now - receivedAt);
+	return serverTime + now - receivedAt;
 }
 
-/** `refusedAfter`: the last answer before a click's CONFLICT, which the end of the hold can be behind. */
+/** Milliseconds by the server's clock. */
+export function timeLeft(answer: OrderAnswer, now: number | null) {
+	const at = serverNow(answer, now);
+	return at === null ? null : Date.parse(answer.order.reservedUntil) - at;
+}
+
+/** `refusedAfter`: the last answer before a click's refusal, which the end of the hold can be behind. */
 export function holdOf(
 	answer: OrderAnswer,
 	now: number | null,

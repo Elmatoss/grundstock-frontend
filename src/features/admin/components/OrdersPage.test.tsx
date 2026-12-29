@@ -20,6 +20,7 @@ import {
 	pass,
 	resetSays,
 	says,
+	TRANSFER_ORDER,
 	type,
 } from "../testing";
 import { OrdersPage } from "./OrdersPage";
@@ -188,6 +189,81 @@ describe("the orders", () => {
 		says.orders = [OPEN_ORDER];
 		await click(m.admin_retry());
 		expect(references()).toEqual(["GS27-7KQ4M9"]);
+	});
+});
+
+describe("the orders that wait for a transfer", () => {
+	const WAITING = order(3, {
+		transferDueDate: "2027-02-15",
+		reservedUntil: TRANSFER_ORDER.reservedUntil,
+	});
+	const filter = async () => {
+		fireEvent.click(
+			screen.getByRole("checkbox", { name: m.admin_orders_open_transfer() }),
+		);
+		await pass();
+	};
+
+	beforeEach(() => {
+		says.orders = [order(1), WAITING];
+	});
+
+	it("say until when the buyer can pay", async () => {
+		await openList();
+		expect(rows().map(([, , status]) => status)).toEqual([
+			"wartet auf Zahlung",
+			"wartet auf ZahlungÜberweisung bis 15. Februar 2027",
+		]);
+	});
+
+	it("can be listed alone", async () => {
+		await openList();
+		await filter();
+		expect(references()).toEqual([WAITING.reference]);
+		expect(asked().at(-1)).toEqual([
+			EDITION.id,
+			{ offset: 0, limit: 10, openTransfer: true },
+		]);
+
+		await filter();
+		expect(references()).toHaveLength(2);
+	});
+
+	it("start at their first page, and stay picked with the search and after an order's page", async () => {
+		says.orders = Array.from({ length: 12 }, (_, index) =>
+			order(index, { transferDueDate: "2027-02-15" }),
+		);
+		await openList();
+		await click(m.admin_page_next());
+		await filter();
+		expect(screen.getByText("1–10 von 12")).toBeTruthy();
+
+		await search("bea@example.com");
+		expect(asked().at(-1)?.[1]).toEqual({
+			offset: 0,
+			limit: 10,
+			search: "bea@example.com",
+			openTransfer: true,
+		});
+		await click("switch");
+		await click("switch");
+		expect(
+			screen.getByRole<HTMLInputElement>("checkbox", {
+				name: m.admin_orders_open_transfer(),
+			}).checked,
+		).toBe(true);
+		expect(field(m.admin_orders_search()).value).toBe("bea@example.com");
+	});
+
+	it("can be none, of all or of those searched for", async () => {
+		says.orders = [order(1)];
+		await openList();
+		await filter();
+		expect(screen.getByText(m.admin_orders_empty_transfer())).toBeTruthy();
+		await search("GS27-000001");
+		expect(
+			screen.getByText(m.admin_orders_none_found_transfer({ year: 2027 })),
+		).toBeTruthy();
 	});
 });
 

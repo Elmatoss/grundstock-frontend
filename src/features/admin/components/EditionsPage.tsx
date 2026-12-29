@@ -35,6 +35,7 @@ export function EditionsPage() {
 					m.admin_year(),
 					m.admin_edition_start(),
 					m.admin_edition_end(),
+					m.admin_edition_transfer(),
 					m.admin_col_status(),
 					m.admin_col_actions(),
 				]}
@@ -48,6 +49,11 @@ export function EditionsPage() {
 							{formatDateTime(edition.startsAt)}
 						</td>
 						<td className="text-moon-dim">{formatDateTime(edition.endsAt)}</td>
+						<td className="text-moon-dim">
+							{edition.transferEndsAt
+								? formatDateTime(edition.transferEndsAt)
+								: "—"}
+						</td>
 						<td className="text-moon-dim">
 							{edition.publishedAt ? m.admin_published() : m.admin_hidden()}
 						</td>

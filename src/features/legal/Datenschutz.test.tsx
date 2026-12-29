@@ -80,6 +80,14 @@ describe.each<PageLocale>(["de", "en"])("DatenschutzPage in %s", (locale) => {
 		]);
 	});
 
+	it("says what a bank transfer tells Mollie, and that we email about it", async () => {
+		const { text } = await open("staging", locale);
+		expect(text).toMatch(/per Überweisung|by bank transfer/);
+		expect(text).toMatch(/IBAN/);
+		expect(text).toMatch(/eine Erinnerung|a reminder/);
+		expect(text).toMatch(/höchstens drei am Tag|at most three bank transfers/);
+	});
+
 	it("says that names outlive a deleted account only where we sell tickets", async () => {
 		const stays = /Namen darauf bleiben|names on them remain/;
 		expect((await open("without-shop", locale)).text).not.toMatch(stays);

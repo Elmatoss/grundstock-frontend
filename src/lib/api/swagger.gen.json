@@ -182,6 +182,12 @@
                 "const": "TOO_MANY_REQUESTS"
               },
               {
+                "const": "TRANSFER_OPEN"
+              },
+              {
+                "const": "TRANSFER_UNAVAILABLE"
+              },
+              {
                 "const": "UNAUTHENTICATED"
               },
               {
@@ -772,6 +778,18 @@
             "type": "string",
             "format": "date-time"
           },
+          "transferEndsAt": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "format": "date-time"
+              }
+            ],
+            "description": "Until when an order can be paid by bank transfer, unless it's an invitation's; null means not at all."
+          },
           "shop": {
             "$ref": "#/components/schemas/ShopDto"
           }
@@ -780,6 +798,7 @@
           "year",
           "startsAt",
           "endsAt",
+          "transferEndsAt",
           "shop"
         ],
         "type": "object"
@@ -846,6 +865,18 @@
             "type": "string",
             "format": "date-time"
           },
+          "transferEndsAt": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "format": "date-time"
+              }
+            ],
+            "description": "Until when its orders can be paid by bank transfer; null means not at all."
+          },
           "publishedAt": {
             "oneOf": [
               {
@@ -868,6 +899,7 @@
           "year",
           "startsAt",
           "endsAt",
+          "transferEndsAt",
           "publishedAt",
           "createdAt"
         ],
@@ -891,12 +923,25 @@
             "description": "The end of Abreise; after `startsAt`.",
             "type": "string",
             "format": "date-time"
+          },
+          "transferEndsAt": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "format": "date-time"
+              }
+            ],
+            "description": "Until when its orders can be paid by bank transfer: 23 days before `startsAt` at the latest, since a\ntransfer can stay open that long. Null turns it off."
           }
         },
         "required": [
           "year",
           "startsAt",
-          "endsAt"
+          "endsAt",
+          "transferEndsAt"
         ],
         "type": "object"
       },
@@ -919,12 +964,25 @@
             "description": "The end of Abreise; after `startsAt`.",
             "type": "string",
             "format": "date-time"
+          },
+          "transferEndsAt": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "format": "date-time"
+              }
+            ],
+            "description": "Until when its orders can be paid by bank transfer: 23 days before `startsAt` at the latest, since a\ntransfer can stay open that long. Null turns it off."
           }
         },
         "required": [
           "year",
           "startsAt",
-          "endsAt"
+          "endsAt",
+          "transferEndsAt"
         ],
         "type": "object"
       },
@@ -2373,7 +2431,19 @@
                 "const": "pending"
               }
             ],
-            "description": "How the newest online payment stands, as far as we've heard from Mollie; null when none was\nstarted. After `cancelled`, `expired` or `failed`, an `awaiting_payment` order can start another\nuntil `reservedUntil`, and after `paid` as well: that money went back before it could pay the order.\nWith any other order that isn't `paid`, `paid` is money that goes back by us, see `refund`, or that\nwent back by a chargeback or by hand."
+            "description": "How the newest online payment stands, as far as we've heard from Mollie; null when none was\nstarted. After `cancelled`, `expired` or `failed`, an `awaiting_payment` order can start another\nuntil `reservedUntil`, and after `paid` as well: that money went back before it could pay the order.\nWith any other order that isn't `paid`, `paid` is money that goes back by us, see `refund`, or that\nwent back by a chargeback or by hand. A bank transfer that ends takes the order with it."
+          },
+          "transferDueDate": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "format": "date"
+              }
+            ],
+            "description": "If that payment is a bank transfer, the day the buyer has to pay it by, in Berlin; null otherwise.\n`POST /order/pay` with `transfer` answers the page with the bank details again while it's `open`."
           },
           "refund": {
             "oneOf": [
@@ -2392,6 +2462,7 @@
           "reservedUntil",
           "totalCents",
           "paymentStatus",
+          "transferDueDate",
           "refund"
         ],
         "type": "object"
@@ -2440,11 +2511,23 @@
             "description": "The order's `accessToken`.",
             "maxLength": 128,
             "type": "string"
+          },
+          "method": {
+            "oneOf": [
+              {
+                "const": "online"
+              },
+              {
+                "const": "transfer"
+              }
+            ],
+            "description": "`transfer` is a bank transfer: the order is held for up to four weeks, and paid once the money arrives.\n`online` is every other way to pay."
           }
         },
         "required": [
           "reference",
-          "token"
+          "token",
+          "method"
         ],
         "type": "object"
       },
@@ -2569,6 +2652,18 @@
             "type": "string",
             "format": "date-time"
           },
+          "transferDueDate": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "format": "date"
+              }
+            ],
+            "description": "The day the buyer has to pay by, in Berlin, while the order waits for a bank transfer; else null."
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -2581,6 +2676,7 @@
           "buyer",
           "totalCents",
           "reservedUntil",
+          "transferDueDate",
           "createdAt"
         ],
         "type": "object"
@@ -2617,6 +2713,10 @@
             "maxLength": 255,
             "pattern": "^[^\\u0000]*$",
             "type": "string"
+          },
+          "openTransfer": {
+            "description": "Only the orders that wait for a bank transfer.",
+            "type": "boolean"
           }
         },
         "required": [],
@@ -2706,6 +2806,18 @@
             "type": "string",
             "format": "date-time"
           },
+          "transferDueDate": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "format": "date"
+              }
+            ],
+            "description": "The day the buyer has to pay by, in Berlin, while the order waits for a bank transfer; else null."
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -2748,6 +2860,7 @@
           "buyer",
           "totalCents",
           "reservedUntil",
+          "transferDueDate",
           "createdAt",
           "editionId",
           "lines",
@@ -3025,6 +3138,18 @@
             ],
             "description": "Null until it's paid."
           },
+          "dueDate": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "format": "date"
+              }
+            ],
+            "description": "The day the buyer has to pay by, in Berlin, if it's a bank transfer through Mollie; else null."
+          },
           "refunds": {
             "description": "What went back of it, or is about to, the first one first.",
             "items": {
@@ -3039,6 +3164,7 @@
           "status",
           "amountCents",
           "paidAt",
+          "dueDate",
           "refunds"
         ],
         "type": "object"
@@ -4760,7 +4886,7 @@
             }
           },
           "400": {
-            "description": "`VALIDATION_FAILED`: the body doesn't match `EditionCreateDto`, it ends before it starts, or it starts in another year (in Berlin).",
+            "description": "`VALIDATION_FAILED`: the body doesn't match `EditionCreateDto`, it ends before it starts, it starts in another year (in Berlin), or `transferEndsAt` is less than 23 days before the start.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4924,7 +5050,7 @@
             }
           },
           "400": {
-            "description": "`VALIDATION_FAILED`: the id isn't a UUID, the body doesn't match `EditionUpdateDto`, it ends before it starts, or it starts in another year (in Berlin).",
+            "description": "`VALIDATION_FAILED`: the id isn't a UUID, the body doesn't match `EditionUpdateDto`, it ends before it starts, it starts in another year (in Berlin), or `transferEndsAt` is less than 23 days before the start.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6627,7 +6753,7 @@
     "/order/pay": {
       "post": {
         "summary": "Pay an order",
-        "description": "Start paying an order online, given its access token: answers Mollie's page for it, the same one\nwhile that's open. The order is `awaiting_payment` from then on, and held until `reservedUntil`\nas before.",
+        "description": "Start paying an order, given its access token: answers Mollie's page for it, the same one while that's\nopen. The order is `awaiting_payment` from then on. With `online` it's held until `reservedUntil` as\nbefore. With `transfer` that moves weeks ahead, until Mollie stops waiting for the money, and the buyer\ngets a mail with the bank details that Mollie's page shows. From a transfer there's no way back to\n`online`, which answers the transfer's page as well: cancel and order again.",
         "tags": [
           "Order"
         ],
@@ -6675,7 +6801,7 @@
             }
           },
           "409": {
-            "description": "`PAYMENT_UNDER_WAY`: the buyer has paid at Mollie, or is about to; `GET /order/status` shows how that went once we know. `CONFLICT`: the order is paid, cancelled or past `reservedUntil`, or it costs nothing; `GET /order/status` says which.",
+            "description": "`PAYMENT_UNDER_WAY`: the buyer has paid at Mollie, or is about to; `GET /order/status` shows how that went once we know. With `transfer` also while an online payment is still open: 15 minutes, up to 6 hours with PayPal. `TRANSFER_UNAVAILABLE`: the order can't be paid by transfer, since the edition doesn't offer it (any more), it's an invitation's, or its buyer started three within a day: pay `online`. `TRANSFER_OPEN`: another order of the buyer's waits for a transfer already. `SOLD_OUT`: with `transfer`, its time ran out meanwhile and someone else has its places; `errors` names the lines and holders. `CONFLICT`: the order is paid, cancelled or past `reservedUntil`, or it costs nothing; `GET /order/status` says which.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6715,7 +6841,7 @@
     "/order/cancel": {
       "post": {
         "summary": "Cancel an order",
-        "description": "Give up an order that isn't paid, given its access token: its tickets, seats and shift places are\nfree at once. Also answers 204 when it's cancelled or expired already. Mollie's page stays open\nuntil its payment expires; whoever still pays there gets the money back.",
+        "description": "Give up an order that isn't paid, given its access token: its tickets, seats and shift places are\nfree at once. Also answers 204 when it's cancelled or expired already. A bank transfer ends at Mollie\ntoo, any other page of theirs stays open until its payment expires. Whoever still pays gets the money\nback.",
         "tags": [
           "Order"
         ],
@@ -6796,7 +6922,7 @@
     "/edition/{id}/order": {
       "get": {
         "summary": "List an edition's orders",
-        "description": "A page of an edition's orders, newest first unless sorted otherwise. `search` finds the orders of\na reference, or of a buyer's or holder's address.",
+        "description": "A page of an edition's orders, newest first unless sorted otherwise. `search` finds the orders of\na reference, or of a buyer's or holder's address, `openTransfer` those that wait for a bank transfer.",
         "tags": [
           "Order"
         ],
@@ -6860,6 +6986,15 @@
             },
             "required": false,
             "description": "An order's whole reference, or the whole address of a buyer or holder, in any case."
+          },
+          {
+            "name": "openTransfer",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            },
+            "required": false,
+            "description": "Only the orders that wait for a bank transfer."
           }
         ],
         "responses": {
@@ -7003,7 +7138,7 @@
     "/order/{id}/payment": {
       "post": {
         "summary": "Record a payment by hand",
-        "description": "Record that an order was paid in full in cash or by a transfer, which issues its tickets. The\norder's history names the admin. One whose reservation is over is paid too if its tickets and\nshift places are still free.",
+        "description": "Record that an order was paid in full in cash or by a transfer, which issues its tickets. The\norder's history names the admin. One whose reservation is over is paid too if its tickets and\nshift places are still free. A bank transfer that's still open at Mollie ends there.",
         "tags": [
           "Order"
         ],
@@ -7105,6 +7240,105 @@
           "order",
           "payment",
           "recordPayment"
+        ],
+        "x-samchon-controller": "OrderController"
+      }
+    },
+    "/order/{id}/cancellation": {
+      "post": {
+        "summary": "Cancel an order that waits for a transfer",
+        "description": "Give up an order that waits for a bank transfer: its tickets, seats and shift places are free at once,\nand the buyer gets a mail. The order's history names the admin. The transfer ends at Mollie; money\nthat still arrives goes back.",
+        "tags": [
+          "Order"
+        ],
+        "operationId": "cancelOrderTransfer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "schema": {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the id isn't a UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such order.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`CONFLICT`: the order waits for no bank transfer (any more). `PAYMENT_UNDER_WAY`: its money has arrived at Mollie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "`BAD_GATEWAY`: Mollie didn't say how the transfer stands. Nothing changed: try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "order",
+          "cancellation",
+          "cancelTransfer"
         ],
         "x-samchon-controller": "OrderController"
       }

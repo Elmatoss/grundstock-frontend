@@ -1,8 +1,12 @@
 import { Button } from "#/components/ui/button";
 import { m } from "#/paraglide/messages";
+import type { OrderView } from "../lib/orderView";
+import type { PayMethod } from "../types";
 
 interface PayButtonProps {
-	kind: "start" | "continue";
+	kind: NonNullable<OrderView["pay"]>;
+	/** What "start" starts. */
+	method: PayMethod;
 	/** Mollie's page, once the API answered it. */
 	checkoutUrl: string | undefined;
 	isPaying: boolean;
@@ -10,8 +14,15 @@ interface PayButtonProps {
 	onPay: () => void;
 }
 
+function label(kind: PayButtonProps["kind"], method: PayMethod) {
+	if (kind === "bank_details") return m.order_pay_bank_details();
+	if (kind === "continue") return m.order_pay_continue();
+	return method === "transfer" ? m.order_pay_transfer() : m.order_pay();
+}
+
 export function PayButton({
 	kind,
+	method,
 	checkoutUrl,
 	isPaying,
 	disabled,
@@ -25,10 +36,9 @@ export function PayButton({
 			</a>
 		);
 	}
-	const label = kind === "start" ? m.order_pay() : m.order_pay_continue();
 	return (
 		<Button size="lg" disabled={disabled} onClick={onPay}>
-			{isPaying ? m.order_pay_starting() : label}
+			{isPaying ? m.order_pay_starting() : label(kind, method)}
 		</Button>
 	);
 }

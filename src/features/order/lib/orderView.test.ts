@@ -25,6 +25,7 @@ const PAYMENT_STATUSES: OrderStatus["paymentStatus"][] = [
 	"failed",
 	"paid",
 ];
+const DUE_DATE = "2026-12-15";
 const REFUND = { reason: "sold_out", amountCents: 4500 } as const;
 
 function order(overrides: Partial<OrderStatus>): OrderStatus {
@@ -33,6 +34,7 @@ function order(overrides: Partial<OrderStatus>): OrderStatus {
 		reservedUntil: "2026-12-01T12:30:00.000Z",
 		totalCents: 4500,
 		paymentStatus: null,
+		transferDueDate: null,
 		refund: null,
 		...overrides,
 	};
@@ -42,12 +44,20 @@ const HELD: OrderContext = {
 	hold: "running",
 	isUnderWay: false,
 	isConfirming: false,
+	isPastDue: false,
+	isSoldOut: false,
 };
 const CONFIRMING: OrderContext = { ...HELD, isConfirming: true };
 const ENDING: OrderContext = { ...HELD, hold: "ending" };
 const OVER: OrderContext = { ...HELD, hold: "over" };
 
-const NOTHING = { pay: null, cancel: false, orderAgain: false, live: false };
+const NOTHING = {
+	pay: null,
+	cancel: false,
+	orderAgain: false,
+	live: false,
+	checkable: false,
+};
 const ACTS = { ...NOTHING, pay: "start", cancel: true };
 const WAITS = { ...NOTHING, live: true };
 const AGAIN = { ...NOTHING, orderAgain: true };
@@ -136,6 +146,99 @@ describe("orderView", () => {
 		).toEqual({ kind, ...rest });
 	});
 
+	describe("with a transfer", () => {
+		const OPEN = { ...NOTHING, checkable: true };
+		const PAST_DUE = { ...HELD, isPastDue: true };
+
+		it.each([
+			[
+				"awaiting_payment",
+				"open",
+				null,
+				HELD,
+				"transfer_waiting",
+				{ ...OPEN, pay: "bank_details", cancel: true },
+			],
+			// Back from Mollie's page: no payment to wait for in the next seconds
+			[
+				"awaiting_payment",
+				"open",
+				null,
+				CONFIRMING,
+				"transfer_waiting",
+				{ ...OPEN, pay: "bank_details", cancel: true },
+			],
+			[
+				"awaiting_payment",
+				"open",
+				null,
+				PAST_DUE,
+				"transfer_overdue",
+				{ ...OPEN, cancel: true },
+			],
+			["awaiting_payment", "open", null, ENDING, "checking", WAITS],
+			["awaiting_payment", "open", null, OVER, "transfer_overdue", OPEN],
+			[
+				"awaiting_payment",
+				"open",
+				null,
+				{ ...HELD, isUnderWay: true },
+				"payment_processing",
+				WAITS,
+			],
+			[
+				"awaiting_payment",
+				"pending",
+				null,
+				PAST_DUE,
+				"payment_processing",
+				WAITS,
+			],
+			// Its end takes the order with it: neither another payment nor a hold of weeks
+			["awaiting_payment", "expired", null, HELD, "checking", WAITS],
+			["awaiting_payment", "cancelled", null, OVER, "checking", WAITS],
+			["awaiting_payment", "paid", null, HELD, "checking", WAITS],
+
+			["paid", "paid", null, HELD, "paid", NOTHING],
+			["paid", "cancelled", null, HELD, "paid", NOTHING],
+
+			["cancelled", "open", null, HELD, "transfer_cancelled", AGAIN],
+			["cancelled", "cancelled", null, HELD, "transfer_cancelled", AGAIN],
+			[
+				"cancelled",
+				"pending",
+				null,
+				HELD,
+				"cancelled_processing",
+				{ ...AGAIN, live: true },
+			],
+			["cancelled", "paid", REFUND, HELD, "cancelled_refund", AGAIN],
+
+			["expired", "expired", null, HELD, "transfer_expired", AGAIN],
+			["expired", "paid", null, OVER, "expired_returned", AGAIN],
+			["expired", "paid", REFUND, OVER, "expired_refund", AGAIN],
+		] as Row[])("%s, payment %s, refund %o, %o: %s", (status, paymentStatus, refund, context, kind, rest) => {
+			const transfer = { status, paymentStatus, refund };
+
+			expect(
+				orderView(order({ ...transfer, transferDueDate: DUE_DATE }), context),
+			).toEqual({ kind, ...rest });
+		});
+	});
+
+	it("says that the places are gone once a transfer was refused for it", () => {
+		const soldOut = { ...OVER, isSoldOut: true };
+		const lost = { kind: "expired_sold_out", ...AGAIN };
+
+		expect(orderView(order({ status: "expired" }), soldOut)).toEqual(lost);
+		expect(
+			orderView(
+				order({ status: "awaiting_payment", paymentStatus: "failed" }),
+				soldOut,
+			),
+		).toEqual(lost);
+	});
+
 	it("says paid for the order's status alone, whatever the payment or the clock says", () => {
 		for (const status of STATUSES) {
 			for (const paymentStatus of PAYMENT_STATUSES) {
@@ -144,7 +247,7 @@ describe("orderView", () => {
 						for (const isUnderWay of [true, false]) {
 							const { kind } = orderView(
 								order({ status, paymentStatus, refund }),
-								{ hold, isUnderWay, isConfirming: isUnderWay },
+								{ ...HELD, hold, isUnderWay, isConfirming: isUnderWay },
 							);
 							expect(kind.startsWith("paid")).toBe(status === "paid");
 						}

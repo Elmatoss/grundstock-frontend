@@ -5,14 +5,22 @@ export type ShopPrice = Schemas["ShopPriceDto"];
 export type TeamShifts = Schemas["TeamShiftsDto"];
 export type OrderBody = Schemas["OrderCreateDto"];
 export type CreatedOrder = Schemas["CreatedOrderDto"];
+export type CurrentEdition = Schemas["CurrentEditionDto"];
 export type ShiftRequirement = Exclude<ShopProduct["shiftRequirement"], "none">;
 
-export interface ProductsAnswer {
-	products: ShopProduct[];
+export interface AnswerTime {
 	/** The server's clock when it answered; this device's when the answer didn't say. */
 	serverTime: number;
 	/** This device's clock when the answer came. */
 	receivedAt: number;
+}
+
+export interface EditionAnswer extends AnswerTime {
+	edition: CurrentEdition;
+}
+
+export interface ProductsAnswer extends AnswerTime {
+	products: ShopProduct[];
 	/** 0 to 1: spreads out the pages that wait for the same sale to start. */
 	spread: number;
 }

@@ -75,7 +75,9 @@ export function RecordPaymentDialog({
 			</p>
 			{order.payments.some(({ status }) => status === "open") && (
 				<p className="m-0 text-sm text-moon-dim">
-					{m.admin_record_payment_open()}
+					{order.transferDueDate
+						? m.admin_record_payment_transfer()
+						: m.admin_record_payment_open()}
 				</p>
 			)}
 			{stray > 0 && (

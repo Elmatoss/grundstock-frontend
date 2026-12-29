@@ -21,6 +21,7 @@ export const EDITION: Edition = {
 	year: 2027,
 	startsAt: "2027-08-12T14:00:00.000Z",
 	endsAt: "2027-08-15T16:00:00.000Z",
+	transferEndsAt: null,
 	publishedAt: CREATED_AT,
 	createdAt: CREATED_AT,
 };
@@ -154,6 +155,7 @@ export const OPEN_ORDER: Order = {
 	},
 	totalCents: 12_500,
 	reservedUntil: "2027-02-01T12:20:00.000Z",
+	transferDueDate: null,
 	createdAt: "2027-02-01T11:50:30.000Z",
 	lines: [
 		{
@@ -202,6 +204,24 @@ export const OPEN_ORDER: Order = {
 		},
 	],
 	mails: [],
+};
+
+/** `OPEN_ORDER` while the money for it is awaited by bank transfer. */
+export const TRANSFER_ORDER: Order = {
+	...OPEN_ORDER,
+	reservedUntil: "2027-02-24T11:51:00.000Z",
+	transferDueDate: "2027-02-15",
+	payments: [
+		{
+			id: "99999999-9999-4999-8999-555555555555",
+			method: "mollie",
+			status: "open",
+			amountCents: 12_500,
+			paidAt: null,
+			dueDate: "2027-02-15",
+			refunds: [],
+		},
+	],
 };
 
 /** What the buyer and the holder got when the order was paid; the holder's came back. */
@@ -256,6 +276,7 @@ export const PAID_ORDER: Order = {
 			status: "paid",
 			amountCents: 12_500,
 			paidAt: "2027-02-01T12:00:00.000Z",
+			dueDate: null,
 			refunds: [],
 		},
 	],
@@ -337,19 +358,30 @@ export const lost = () => Promise.reject(new TypeError("Failed to fetch"));
 interface GetInit {
 	params?: {
 		path?: { id?: string };
-		query?: { offset?: number; limit?: number; search?: string };
+		query?: {
+			offset?: number;
+			limit?: number;
+			search?: string;
+			openTransfer?: boolean;
+		};
 	};
 }
 
-/** The page asked for, of the orders with this reference or address. */
+/** The page asked for, of the orders with this reference or address, or that wait for a transfer. */
 function orderPage(orders: Order[], { params }: GetInit = {}) {
-	const { offset = 0, limit = 10, search: wanted } = params?.query ?? {};
+	const {
+		offset = 0,
+		limit = 10,
+		search: wanted,
+		openTransfer,
+	} = params?.query ?? {};
 	const found = orders.filter(
-		({ reference, buyer, lines }) =>
-			!wanted ||
-			reference === wanted.toUpperCase() ||
-			buyer.email === wanted ||
-			lines.some(({ holders }) => holders.some((h) => h.email === wanted)),
+		({ reference, buyer, lines, transferDueDate }) =>
+			(!openTransfer || transferDueDate !== null) &&
+			(!wanted ||
+				reference === wanted.toUpperCase() ||
+				buyer.email === wanted ||
+				lines.some(({ holders }) => holders.some((h) => h.email === wanted))),
 	);
 	return {
 		data: found.slice(offset, offset + limit).map(summaryOf),

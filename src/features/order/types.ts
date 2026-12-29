@@ -5,6 +5,9 @@ export type OrderStatus = Schemas["OrderStatusDto"];
 /** What the order's link carries: who has both may see, pay and cancel it. */
 export type OrderAccess = Schemas["OrderStatusQueryDto"];
 
+/** `transfer`: a bank transfer, for which the order waits. `online`: every other way to pay. */
+export type PayMethod = Schemas["OrderPayDto"]["method"];
+
 export interface OrderAnswer {
 	order: OrderStatus;
 	/** The server's clock when it answered, to the second; null when the answer didn't say. */
@@ -27,4 +30,6 @@ export interface ClickOutcome {
 	error: unknown;
 	/** Mollie's page, once a payment has started. */
 	checkoutUrl?: string;
+	/** How the buyer chose to pay with it; none for cancelling, or going back to an open payment. */
+	chosen?: PayMethod;
 }

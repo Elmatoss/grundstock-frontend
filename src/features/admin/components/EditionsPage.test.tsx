@@ -83,6 +83,7 @@ describe("EditionsPage", () => {
 					year: 2029,
 					startsAt: "2029-08-09T14:00:00.000Z",
 					endsAt: "2029-08-12T16:00:00.000Z",
+					transferEndsAt: null,
 				},
 			}),
 		);
@@ -153,6 +154,7 @@ describe("EditionsPage", () => {
 			year: 2027,
 			startsAt: EDITION.startsAt,
 			endsAt: "2027-08-15T18:00:00.000Z",
+			transferEndsAt: null,
 		});
 		// Loaded again, not only the one that was answered
 		expect(
@@ -172,6 +174,7 @@ describe("EditionsPage", () => {
 			year: 2027,
 			startsAt: "2027-08-11T14:00:00.000Z",
 			endsAt: "2027-08-15T18:00:00.000Z",
+			transferEndsAt: null,
 		});
 	});
 
@@ -226,6 +229,100 @@ describe("EditionsPage", () => {
 			year: 2027,
 			startsAt: "2027-08-11T14:00:00.000Z",
 			endsAt,
+			transferEndsAt: null,
+		});
+	});
+
+	describe("until when transfers are possible", () => {
+		// 23 days before the start: 20 July, 16:00 in Berlin
+		const LATEST = "2027-07-20T14:00:00.000Z";
+
+		async function openEdit(transferEndsAt: string | null = null) {
+			says.editions = [{ ...EDITION, transferEndsAt }];
+			PUT.mockResolvedValue(ok(EDITION));
+			await open(<EditionsPage />);
+			await click(m.admin_edit_item({ name: 2027 }));
+		}
+		const sent = () => PUT.mock.calls[0]?.[1].body.transferEndsAt;
+
+		it("is shown in the list", async () => {
+			says.editions = [EDITION, { ...HIDDEN_EDITION, transferEndsAt: LATEST }];
+			await open(<EditionsPage />);
+			const [, without, withDate] = within(
+				screen.getByRole("table"),
+			).getAllByRole("row");
+			expect(without?.textContent).not.toContain("20. Juli");
+			expect(withDate?.textContent).toContain("20. Juli 2027 um 16:00");
+		});
+
+		it("can be set up to 23 days before the start", async () => {
+			await openEdit();
+			type(m.admin_edition_transfer(), "2027-07-20T16:00");
+			await click(m.admin_save());
+			expect(sent()).toBe(LATEST);
+		});
+
+		it("can be taken back", async () => {
+			await openEdit(LATEST);
+			expect(field(m.admin_edition_transfer()).value).toBe("2027-07-20T16:00");
+			type(m.admin_edition_transfer(), "");
+			await click(m.admin_save());
+			expect(sent()).toBeNull();
+		});
+
+		it("goes back as it came when only something else is changed", async () => {
+			const exact = "2027-07-01T21:59:59.000Z";
+			await openEdit(exact);
+			type(m.admin_edition_end(), "2027-08-15T20:00");
+			await click(m.admin_save());
+			expect(sent()).toBe(exact);
+		});
+
+		it("stays when the edition is published or hidden", async () => {
+			says.editions = [{ ...EDITION, transferEndsAt: LATEST }];
+			PUT.mockResolvedValue(ok(EDITION));
+			await open(<EditionsPage />);
+			await click(m.admin_hide_item({ name: 2027 }));
+			await click(m.admin_hide());
+			expect(PUT.mock.calls[0]?.[1].body).toEqual({ published: false });
+		});
+
+		it.each([
+			[
+				"too late",
+				"2027-07-20T16:01",
+				"Spätestens Dienstag, 20. Juli 2027 um 16:00",
+			],
+			[
+				"skipped by the clock change",
+				"2027-03-28T02:30",
+				m.admin_time_skipped(),
+			],
+		])("isn't sent when it's %s", async (_, typed, text) => {
+			await openEdit();
+			type(m.admin_edition_transfer(), typed);
+			await click(m.admin_save());
+			expect(marked()).toEqual([m.admin_edition_transfer()]);
+			expect(screen.getByRole("dialog").textContent).toContain(text);
+			expect(PUT).not.toHaveBeenCalled();
+		});
+
+		it("is marked when a start that moves forward makes it too late", async () => {
+			await openEdit(LATEST);
+			type(m.admin_edition_start(), "2027-08-11T16:00");
+			await click(m.admin_save());
+			expect(marked()).toEqual([m.admin_edition_transfer()]);
+			expect(PUT).not.toHaveBeenCalled();
+		});
+
+		it("is marked when the API refuses it", async () => {
+			await openEdit();
+			PUT.mockResolvedValue(
+				refused(400, "VALIDATION_FAILED", ["transferEndsAt"]),
+			);
+			type(m.admin_edition_transfer(), "2027-07-01T12:00");
+			await click(m.admin_save());
+			expect(marked()).toEqual([m.admin_edition_transfer()]);
 		});
 	});
 

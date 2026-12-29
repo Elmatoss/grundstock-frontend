@@ -63,6 +63,14 @@ export function ShopPrivacyDe() {
 				lit. b DSGVO).
 			</p>
 			<p>
+				Bezahlst du per Überweisung, überweist du auf ein Konto von Mollie. Mit
+				dem Geld bekommt Mollie von deiner Bank den Namen der Kontoinhaber:in,
+				die IBAN, den Betrag und den Verwendungszweck. Wohin du überweist,
+				schicken wir dir per E-Mail, dazu eine Woche vor Ablauf der Frist eine
+				Erinnerung, falls noch kein Geld da ist. Dafür speichern wir auch, bis
+				wann du überweisen sollst (Art. 6 Abs. 1 lit. b DSGVO).
+			</p>
+			<p>
 				Deine Bestellung sehen die Admins unseres Vereins: Namen,
 				E-Mail-Adressen, Tickets, Schichten, Zahlungen und ob unsere E-Mails
 				angekommen sind. Stimmt deine E-Mail-Adresse nicht, können sie die
@@ -75,9 +83,10 @@ export function ShopPrivacyDe() {
 				Wie bei der Anmeldung (Abschnitt 7) begrenzen wir zum Schutz vor
 				Missbrauch auch, wie oft man bestellen, eine Zahlung beginnen und
 				Bestellungen oder Tickets abrufen kann. Dafür zählen wir Anfragen
-				höchstens eine Stunde lang je IP-Adresse, Konto und Bestellung. Auch
-				beim Bestellen löst dein Browser die Rechenaufgabe von ALTCHA (Art. 6
-				Abs. 1 lit. f DSGVO).
+				höchstens eine Stunde lang je IP-Adresse, Konto und Bestellung.
+				Überweisungen kann man je Konto höchstens drei am Tag beginnen; das
+				sehen wir an den gespeicherten Zahlungen. Auch beim Bestellen löst dein
+				Browser die Rechenaufgabe von ALTCHA (Art. 6 Abs. 1 lit. f DSGVO).
 			</p>
 			<p>
 				Bezahlte Bestellungen und ihre Zahlungen bewahren wir so lange auf, wie
@@ -186,6 +195,14 @@ export function ShopPrivacyEn() {
 				(Art. 6(1)(b) GDPR).
 			</p>
 			<p>
+				If you pay by bank transfer, you transfer the money to an account of
+				Mollie's. With it, Mollie receives the account holder's name, the IBAN,
+				the amount and the payment reference from your bank. We email you where
+				to transfer it, and a reminder a week before the deadline if no money
+				has arrived yet. For this we also store the day you have to pay by (Art.
+				6(1)(b) GDPR).
+			</p>
+			<p>
 				Our association's admins see your order: names, email addresses,
 				tickets, shifts, payments and whether our emails arrived. If your email
 				address is wrong, they can assign the order and your tickets to another
@@ -196,8 +213,9 @@ export function ShopPrivacyEn() {
 				As with signing in (section 7), we also limit how often someone can
 				order, start a payment and look up orders or tickets, to prevent abuse.
 				For this we count requests per IP address, account and order, for at
-				most one hour. Your browser solves the ALTCHA computing task when you
-				order, too (Art. 6(1)(f) GDPR).
+				most one hour. An account can start at most three bank transfers a day,
+				which we see from the payments we store. Your browser solves the ALTCHA
+				computing task when you order, too (Art. 6(1)(f) GDPR).
 			</p>
 			<p>
 				We keep paid orders and their payments for as long as the law requires

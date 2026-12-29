@@ -26,7 +26,10 @@ export function Shop() {
 	return (
 		<div className="flex flex-col gap-10">
 			<EarlierOrders orders={shop.orders} onOpen={shop.goToOrder} />
-			<PaymentInfo isSignedOut={shop.account === null} />
+			<PaymentInfo
+				isSignedOut={shop.account === null}
+				hasTransfer={shop.hasTransfer}
+			/>
 			{shop.answer === undefined ? (
 				shop.productsFailed ? (
 					<Notice className="flex flex-wrap items-center justify-between gap-3">

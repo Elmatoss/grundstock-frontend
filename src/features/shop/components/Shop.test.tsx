@@ -81,7 +81,8 @@ const says: {
 	products: ShopProduct[] | null;
 	shifts: TeamShifts[] | null;
 	account: typeof ACCOUNT | null;
-} = { products: [], shifts: [], account: null };
+	transferEndsAt: string | null;
+} = { products: [], shifts: [], account: null, transferEndsAt: null };
 
 function ok(data: unknown, status = 200) {
 	const headers = { Date: new Date(SERVER_TIME).toUTCString() };
@@ -200,9 +201,18 @@ describe("Shop", () => {
 		says.products = [TICKET, SHUTTLE];
 		says.shifts = shiftsWith(3);
 		says.account = null;
+		says.transferEndsAt = null;
 		GET.mockImplementation(async (path: string) => {
 			if (path === "/account") {
 				return says.account ? ok(says.account) : failed(401, "UNAUTHENTICATED");
+			}
+			if (path === "/edition/current") {
+				if (!says.products) return failed(404, "NOT_FOUND");
+				const headers = { Date: new Date().toUTCString() };
+				return {
+					data: { transferEndsAt: says.transferEndsAt },
+					response: new Response(null, { headers }),
+				};
 			}
 			const data = path === "/product" ? says.products : says.shifts;
 			return data ? ok(data) : failed(404, "NOT_FOUND");
@@ -231,8 +241,19 @@ describe("Shop", () => {
 
 	it("names the payment methods before anything is in the cart", async () => {
 		await open();
-		expect(screen.getByText(m.shop_payment_methods())).toBeDefined();
+		expect(screen.getByText(m.shop_payment_methods_online())).toBeDefined();
 		expect(screen.queryByText(m.shop_summary_title())).toBeNull();
+	});
+
+	it("names bank transfers only while the edition takes them", async () => {
+		says.transferEndsAt = new Date(SERVER_TIME + 60_000).toISOString();
+		await open();
+		expect(m.shop_payment_methods()).toContain("Überweisung");
+		expect(screen.getByText(m.shop_payment_methods())).toBeDefined();
+
+		await pass(60_000);
+		expect(screen.queryByText(m.shop_payment_methods())).toBeNull();
+		expect(screen.getByText(m.shop_payment_methods_online())).toBeDefined();
 	});
 
 	describe("without anything to buy", () => {
@@ -497,8 +518,13 @@ describe("Shop", () => {
 		});
 
 		it("offers another try when the account doesn't load", async () => {
-			GET.mockImplementationOnce(GET.getMockImplementation() as () => unknown);
-			GET.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+			const answer = GET.getMockImplementation() as (path: string) => unknown;
+			let hasFailed = false;
+			GET.mockImplementation(async (path: string) => {
+				if (path !== "/account" || hasFailed) return answer(path);
+				hasFailed = true;
+				throw new TypeError("Failed to fetch");
+			});
 			await open();
 			await add(SHUTTLE);
 			await click(m.shop_retry());

@@ -1,4 +1,4 @@
-import { formatCents } from "#/features/order/lib/format";
+import { formatCents, formatDay } from "#/features/order/lib/format";
 import { m } from "#/paraglide/messages";
 import type { Order } from "../api/orders";
 import { PAYMENT_METHOD_LABELS, PAYMENT_STATE_LABELS } from "../lib/labels";
@@ -25,17 +25,24 @@ export function OrderPayments({ order }: { order: Order }) {
 				isEmpty={payments.length === 0}
 			>
 				{payments.map((payment) => {
-					const { id, method, amountCents, paidAt, refunds } = payment;
+					const { id, method, amountCents, paidAt, dueDate, refunds } = payment;
 					return (
 						<tr key={id} className="align-top">
 							<td className="whitespace-nowrap">
 								<div className="text-moon">{formatCents(amountCents)}</div>
 								<div className="text-moon-dim">
-									{PAYMENT_METHOD_LABELS[method]()}
+									{dueDate
+										? m.admin_payment_method_transfer()
+										: PAYMENT_METHOD_LABELS[method]()}
 								</div>
 							</td>
 							<td className="text-moon">
 								{PAYMENT_STATE_LABELS[paymentState(payment)]()}
+								{dueDate && (
+									<div className="text-moon-dim">
+										{m.admin_order_transfer_by({ date: formatDay(dueDate) })}
+									</div>
+								)}
 								{paidNothing(payment, order) && (
 									<div className="text-moon-dim">
 										{m.admin_payment_paid_nothing()}

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Field } from "#/features/account/components/Field";
+import { formatDateTime } from "#/features/shop/lib/format";
 import { errorMessage } from "#/lib/api/error-message";
 import { isApiError } from "#/lib/api/errors";
 import { m } from "#/paraglide/messages";
@@ -19,7 +20,12 @@ interface EditionDialogProps {
 	onClose: () => void;
 }
 
-type FieldErrors = Partial<Record<"year" | "startsAt" | "endsAt", string>>;
+type FieldErrors = Partial<
+	Record<"year" | "startsAt" | "endsAt" | "transferEndsAt", string>
+>;
+
+// The API's rule (D57): the last transfer still has to arrive before the festival
+const TRANSFER_LEAD_MS = 23 * 24 * 60 * 60_000;
 
 export function EditionDialog({ edition, onClose }: EditionDialogProps) {
 	const save = useSendOnce(saveEditionMutationOptions);
@@ -30,11 +36,17 @@ export function EditionDialog({ edition, onClose }: EditionDialogProps) {
 	const [end, setEnd] = useState(
 		edition ? toDateTimeField(edition.endsAt) : "",
 	);
+	const [transferEnd, setTransferEnd] = useState(
+		edition?.transferEndsAt ? toDateTimeField(edition.transferEndsAt) : "",
+	);
 	const [errors, setErrors] = useState<FieldErrors>({});
 
 	const onSubmit = () => {
 		const startsAt = readDateTimeField(start, edition?.startsAt);
 		const endsAt = readDateTimeField(end, edition?.endsAt);
+		const transferEndsAt = transferEnd
+			? readDateTimeField(transferEnd, edition?.transferEndsAt ?? undefined)
+			: null;
 		// The API refuses these too, but doesn't say which field it was
 		const found: FieldErrors = {};
 		if (!startsAt) found.startsAt = m.admin_time_skipped();
@@ -45,13 +57,23 @@ export function EditionDialog({ edition, onClose }: EditionDialogProps) {
 		else if (startsAt && Date.parse(endsAt) <= Date.parse(startsAt)) {
 			found.endsAt = m.admin_end_before_start();
 		}
+		if (transferEnd && !transferEndsAt) {
+			found.transferEndsAt = m.admin_time_skipped();
+		} else if (startsAt && transferEndsAt) {
+			const latest = Date.parse(startsAt) - TRANSFER_LEAD_MS;
+			if (Date.parse(transferEndsAt) > latest) {
+				found.transferEndsAt = m.admin_edition_transfer_too_late({
+					date: formatDateTime(new Date(latest).toISOString()),
+				});
+			}
+		}
 		setErrors(found);
 		save.reset();
 		if (!startsAt || !endsAt || Object.keys(found).length > 0) return;
 		save.send(
 			{
 				edition,
-				body: { year: Number(year), startsAt, endsAt },
+				body: { year: Number(year), startsAt, endsAt, transferEndsAt },
 			},
 			{ onSuccess: onClose },
 		);
@@ -101,6 +123,17 @@ export function EditionDialog({ edition, onClose }: EditionDialogProps) {
 				value={end}
 				error={errors.endsAt ?? refusedField(save.error, "endsAt")}
 				onChange={({ target }) => setEnd(target.value)}
+			/>
+			<Field
+				label={m.admin_edition_transfer()}
+				hint={m.admin_edition_transfer_hint()}
+				type="datetime-local"
+				{...DATE_TIME_RANGE}
+				value={transferEnd}
+				error={
+					errors.transferEndsAt ?? refusedField(save.error, "transferEndsAt")
+				}
+				onChange={({ target }) => setTransferEnd(target.value)}
 			/>
 		</FormDialog>
 	);

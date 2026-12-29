@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "#/lib/api/errors";
+import { m } from "#/paraglide/messages";
 import type { OrderAnswer, OrderStatus } from "../types";
-import { isOutdated } from "./clickOutcome";
+import { clickErrorText, isOutdated, isUnderWay } from "./clickOutcome";
 
 const AT = Date.parse("2026-12-01T12:00:00Z");
 const UNDER_WAY = new ApiError(409, "PAYMENT_UNDER_WAY");
@@ -12,6 +13,7 @@ const CLICKED = { at: AT, count: 3 };
 function answer(
 	count: number,
 	paymentStatus: OrderStatus["paymentStatus"] = null,
+	transferDueDate: string | null = null,
 ): OrderAnswer {
 	return {
 		order: {
@@ -19,6 +21,7 @@ function answer(
 			reservedUntil: "2026-12-01T12:30:00.000Z",
 			totalCents: 4500,
 			paymentStatus,
+			transferDueDate,
 			refund: null,
 		},
 		// Earlier than the click by the device's clock, which can be set back
@@ -58,5 +61,77 @@ describe("isOutdated", () => {
 		const lost = { ...CLICKED, error: new TypeError("Failed to fetch") };
 
 		expect(isOutdated(lost, answer(4), AT + 3_600_000)).toBe(false);
+	});
+
+	it.each([
+		["whose answer got lost", new TypeError("Failed to fetch")],
+		["that another device was faster with", UNDER_WAY],
+	])("drops a transfer's start %s, once the transfer is there", (_, error) => {
+		const lost = { ...CLICKED, error, chosen: "transfer" } as const;
+
+		expect(isOutdated(lost, answer(3, "open", "2026-12-15"), AT)).toBe(false);
+		expect(isOutdated(lost, answer(4, "open"), AT)).toBe(false);
+		expect(isOutdated(lost, answer(4, "open", "2026-12-15"), AT)).toBe(true);
+	});
+
+	it("keeps why a transfer's bank details couldn't be opened", () => {
+		const lost = { ...CLICKED, error: new TypeError("Failed to fetch") };
+
+		expect(isOutdated(lost, answer(4, "open", "2026-12-15"), AT)).toBe(false);
+	});
+});
+
+describe("isUnderWay", () => {
+	const online = answer(4, "open").order;
+	const transfer = answer(4, "open", "2026-12-15").order;
+
+	it("believes the API that a payment is under way", () => {
+		expect(isUnderWay(null, online)).toBe(false);
+		expect(isUnderWay({ ...CLICKED, error: LIMITED }, online)).toBe(false);
+		const refused = { ...CLICKED, error: UNDER_WAY };
+		expect(isUnderWay(refused, online)).toBe(true);
+		expect(isUnderWay(refused, transfer)).toBe(true);
+		expect(isUnderWay({ ...refused, chosen: "online" }, online)).toBe(true);
+	});
+
+	it("doesn't take an open online payment that keeps a transfer from starting for one", () => {
+		const refused = {
+			...CLICKED,
+			error: UNDER_WAY,
+			chosen: "transfer",
+		} as const;
+
+		expect(isUnderWay(refused, online)).toBe(false);
+	});
+});
+
+describe("clickErrorText", () => {
+	const view = {
+		kind: "payment_open",
+		pay: "continue",
+		cancel: true,
+		orderAgain: false,
+		live: true,
+		checkable: false,
+	} as const;
+	const refused = { ...CLICKED, error: UNDER_WAY, chosen: "transfer" } as const;
+
+	it("says what keeps a transfer from starting while an online payment is open", () => {
+		expect(clickErrorText(refused, view)).toBe(m.order_error_online_open());
+	});
+
+	it("says that a payment is under way once it is, or when no transfer was asked for", () => {
+		const processing = {
+			...view,
+			kind: "payment_processing",
+			pay: null,
+		} as const;
+
+		expect(clickErrorText(refused, processing)).toBe(
+			m.error_payment_under_way(),
+		);
+		expect(clickErrorText({ ...refused, chosen: undefined }, view)).toBe(
+			m.error_payment_under_way(),
+		);
 	});
 });

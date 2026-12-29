@@ -34,19 +34,35 @@ export const orderKeys = {
 // Longer than other changes: the API may ask Mollie three times, for 10 s each
 const PAYMENT_TIMEOUT_MS = 45_000;
 
-/** A page of an edition's orders, the newest first. `search` is a whole reference or address, or "". */
+interface OrderFilter {
+	/** A whole reference or address, or "". */
+	search: string;
+	/** Only the orders that wait for a bank transfer. */
+	openTransfer: boolean;
+	offset: number;
+}
+
+/** A page of an edition's orders, the newest first. */
 export const orderListQueryOptions = (
 	editionId: string,
-	{ search, offset }: { search: string; offset: number },
+	{ search, openTransfer, offset }: OrderFilter,
 ) =>
 	queryOptions({
-		queryKey: [...editionKeys.orders(editionId), { search, offset }],
+		queryKey: [
+			...editionKeys.orders(editionId),
+			{ search, openTransfer, offset },
+		],
 		queryFn: async () =>
 			unwrap(
 				await api.GET("/edition/{id}/order", {
 					params: {
 						path: { id: editionId },
-						query: { offset, limit: PAGE_SIZE, search: search || undefined },
+						query: {
+							offset,
+							limit: PAGE_SIZE,
+							search: search || undefined,
+							openTransfer: openTransfer || undefined,
+						},
 					},
 					signal: readTimeout(),
 				}),
@@ -121,6 +137,43 @@ export const recordPaymentMutationOptions = ({
 				editionKeys.products(editionId),
 				editionKeys.shifts(editionId),
 				userKeys.all,
+				shopKeys.all,
+			]) {
+				void client.invalidateQueries({ queryKey });
+			}
+		},
+	});
+
+/** Cancels `order` while it waits for a bank transfer, which the API then ends at Mollie (D82). */
+export const cancelTransferMutationOptions = ({
+	id,
+	editionId,
+}: Pick<Order, "id" | "editionId">) =>
+	mutationOptions({
+		...SENT_ONCE,
+		mutationKey: [...orderKeys.detail(id), "cancel-transfer"],
+		// See above
+		gcTime: 0,
+		mutationFn: async () =>
+			unwrap(
+				await api.POST("/order/{id}/cancellation", {
+					params: { path: { id } },
+					signal: AbortSignal.timeout(PAYMENT_TIMEOUT_MS),
+				}),
+			),
+		onSuccess: (saved, _variables, _result, { client }) => {
+			client.setQueryData<Order>(
+				orderKeys.detail(id),
+				(shown) => shown && saved,
+			);
+		},
+		// After a failure as well: its places are free again, or it no longer waits
+		onSettled: (_data, _error, _variables, _result, { client }) => {
+			for (const queryKey of [
+				orderKeys.detail(id),
+				editionKeys.orders(editionId),
+				editionKeys.products(editionId),
+				editionKeys.shifts(editionId),
 				shopKeys.all,
 			]) {
 				void client.invalidateQueries({ queryKey });

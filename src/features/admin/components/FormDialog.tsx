@@ -15,6 +15,8 @@ interface FormDialogProps {
 	title: string;
 	intro?: string;
 	submitLabel: string;
+	/** For a dialog about cancelling something, where "Cancel" says too little. */
+	closeLabel?: string;
 	/** Something can't be taken back: the button says so. */
 	danger?: boolean;
 	isPending: boolean;
@@ -32,6 +34,7 @@ export function FormDialog({
 	title,
 	intro,
 	submitLabel,
+	closeLabel,
 	danger,
 	isPending,
 	error,
@@ -83,7 +86,7 @@ export function FormDialog({
 							disabled={isPending}
 							onClick={onClose}
 						>
-							{m.admin_cancel()}
+							{closeLabel ?? m.admin_cancel()}
 						</Button>
 					</div>
 				</form>

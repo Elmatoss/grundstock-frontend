@@ -1,5 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import {
+	currentEditionQueryOptions,
+	isOutcomeUnknown,
+} from "#/features/shop/api/shop";
+import { isTransferOffered } from "#/features/shop/lib/transferOffer";
 import { useNow } from "#/features/timetable/hooks/useNow";
 import { isApiError } from "#/lib/api/errors";
 import {
@@ -8,12 +13,18 @@ import {
 	orderStatusQueryOptions,
 	payOrderMutationOptions,
 } from "../api/order";
-import { isOutdated } from "../lib/clickOutcome";
+import { clickErrorText, isOutdated, isUnderWay } from "../lib/clickOutcome";
 import { holdOf, timeLeft } from "../lib/hold";
 import { leaveFor } from "../lib/leaveFor";
 import { orderView } from "../lib/orderView";
 import { isUnknownOrder, pollDelay } from "../lib/polling";
-import type { ClickOutcome, OrderAccess, OrderAnswer } from "../types";
+import { isPastDue } from "../lib/transfer";
+import type {
+	ClickOutcome,
+	OrderAccess,
+	OrderAnswer,
+	PayMethod,
+} from "../types";
 
 // About 15 s for Mollie's webhook. Then the buttons come: a buyer who gave up there looks the same
 const CONFIRMING_ANSWERS = 5;
@@ -33,6 +44,8 @@ export function useOrder(access: OrderAccess) {
 	const pay = useMutation(payOrderMutationOptions);
 	const cancel = useMutation(cancelOrderMutationOptions);
 	const [outcome, setOutcome] = useState<ClickOutcome | null>(null);
+	const [picked, setPicked] = useState<PayMethod>("online");
+	const [isTransferRefused, setIsTransferRefused] = useState(false);
 	// The answer the polling counts from; null starts it over with the next render
 	const [polling, setPolling] = useState<{
 		phase: string;
@@ -42,19 +55,28 @@ export function useOrder(access: OrderAccess) {
 	const describe = (state: AskedState) => {
 		const answer = state.data;
 		if (!answer) return null;
-		const refusedAfter =
-			outcome && isApiError(outcome.error, "CONFLICT") ? outcome.count : null;
+		const isSoldOut = isApiError(outcome?.error, "SOLD_OUT");
+		const isRefused = isSoldOut || isApiError(outcome?.error, "CONFLICT");
+		const refusedAfter = outcome && isRefused ? outcome.count : null;
 		return orderView(answer.order, {
 			hold: holdOf(answer, now, refusedAfter),
-			isUnderWay: isApiError(outcome?.error, "PAYMENT_UNDER_WAY"),
+			isUnderWay: isUnderWay(outcome, answer.order),
 			isConfirming:
 				answer.isOpenSinceFirst && countAnswers(state) <= CONFIRMING_ANSWERS,
+			isPastDue: isPastDue(answer, now),
+			isSoldOut,
 		});
 	};
 	// Off to Mollie, unless the buyer stops that: then the status says what's possible again
 	const isLeaving = outcome?.checkoutUrl !== undefined;
-	const isLive = (state: AskedState) =>
-		state.data !== undefined && (isLeaving || describe(state)?.live === true);
+	// Its answer got lost: a transfer that was started may only show after the next answers
+	const mayHaveStarted =
+		outcome?.chosen === "transfer" && isOutcomeUnknown(outcome.error);
+	const isLive = (state: AskedState) => {
+		const shown = describe(state);
+		if (!shown) return false;
+		return isLeaving || shown.live || (mayHaveStarted && shown.pay === "start");
+	};
 	const delayAfter = (state: AskedState & { error: unknown }) =>
 		pollDelay({
 			live: isLive(state),
@@ -70,13 +92,31 @@ export function useOrder(access: OrderAccess) {
 	const view = describe(query);
 	const live = isLive(query);
 	// Quick again whenever there's something new to wait for
-	const phase = isLeaving ? "leaving" : view?.live ? view.kind : "still";
+	const phase = isLeaving
+		? "leaving"
+		: view?.live
+			? view.kind
+			: live
+				? "lost"
+				: "still";
 	if (polling?.phase !== phase) {
 		setPolling({ phase, since: countAnswers(query) });
 	}
 	if (outcome && query.data && isOutdated(outcome, query.data, now)) {
 		setOutcome(null);
 	}
+
+	const edition = useQuery({
+		...currentEditionQueryOptions,
+		enabled: view?.pay === "start",
+	});
+	const canTransfer =
+		view?.pay === "start" &&
+		!isTransferRefused &&
+		isTransferOffered(edition.data, now);
+	const method = canTransfer ? picked : "online";
+	// Not longer than the first try: a click before it would pay online without having been asked
+	const isChoiceLoading = edition.isLoading && edition.failureCount === 0;
 
 	const checkAgain = () => {
 		setPolling(null);
@@ -87,7 +127,7 @@ export function useOrder(access: OrderAccess) {
 	const isActing = () =>
 		queryClient.isMutating({ mutationKey: orderKeys.all }) > 0;
 
-	const settle = (result: Pick<ClickOutcome, "error" | "checkoutUrl">) => {
+	const settle = (result: Omit<ClickOutcome, "at" | "count">) => {
 		const answer = queryClient.getQueryData(
 			orderStatusQueryOptions(access).queryKey,
 		);
@@ -95,21 +135,33 @@ export function useOrder(access: OrderAccess) {
 	};
 
 	// Asks for the status too: without an answer, the click may have gone through all the same
-	const onError = (error: unknown) => {
-		settle({ error });
+	const onError = (error: unknown, chosen?: PayMethod) => {
+		settle({ error, chosen });
 		checkAgain();
 	};
 
 	const startPayment = () => {
 		if (isActing()) return;
 		setOutcome(null);
-		pay.mutate(access, {
-			onSuccess: ({ checkoutUrl }) => {
-				settle({ error: null, checkoutUrl });
-				leaveFor(checkoutUrl);
+		const chosen = view?.pay === "start" ? method : undefined;
+		const goingBackTo = view?.pay === "bank_details" ? "transfer" : "online";
+		pay.mutate(
+			{ ...access, method: chosen ?? goingBackTo },
+			{
+				onSuccess: ({ checkoutUrl }) => {
+					settle({ error: null, checkoutUrl });
+					leaveFor(checkoutUrl);
+				},
+				onError: (error) => {
+					if (isApiError(error, "TRANSFER_UNAVAILABLE")) {
+						setIsTransferRefused(true);
+					}
+					// Its other order still waits: the next click pays this one online
+					if (isApiError(error, "TRANSFER_OPEN")) setPicked("online");
+					onError(error, chosen);
+				},
 			},
-			onError,
-		});
+		);
 	};
 
 	const cancelOrder = () => {
@@ -120,7 +172,7 @@ export function useOrder(access: OrderAccess) {
 				settle({ error: null });
 				checkAgain();
 			},
-			onError,
+			onError: (error) => onError(error),
 		});
 	};
 
@@ -140,8 +192,13 @@ export function useOrder(access: OrderAccess) {
 		msLeft: query.data ? timeLeft(query.data, now) : null,
 		isUnknown: isUnknownOrder(query.error) || isUnknownOrder(outcome?.error),
 		statusError: query.error,
-		clickError: outcome?.error ?? null,
+		clickError:
+			view && outcome?.error ? clickErrorText(outcome, view) : undefined,
 		checkoutUrl: outcome?.checkoutUrl,
+		canTransfer,
+		isChoiceLoading,
+		method,
+		pickMethod: setPicked,
 		isPaying: pay.isPending,
 		isCancelling: cancel.isPending,
 		isBusy: pay.isPending || cancel.isPending || outcome?.error === null,

@@ -1,5 +1,11 @@
 import { m } from "#/paraglide/messages";
-import { formatCents, formatTime, formatTimeLeft } from "../lib/format";
+import {
+	formatCents,
+	formatDay,
+	formatTime,
+	formatTimeLeft,
+} from "../lib/format";
+import { isTransferOpen } from "../lib/transfer";
 import type { OrderStatus } from "../types";
 
 interface OrderFactsProps {
@@ -23,7 +29,14 @@ export function OrderFacts({
 			<dd className="m-0 text-moon">{reference}</dd>
 			<dt className="text-moon-dim">{m.order_total()}</dt>
 			<dd className="m-0 text-moon">{formatCents(order.totalCents)}</dd>
-			{isHeld && (
+			{isTransferOpen(order) && order.transferDueDate && (
+				<>
+					<dt className="text-moon-dim">{m.order_transfer_by()}</dt>
+					<dd className="m-0 text-moon">{formatDay(order.transferDueDate)}</dd>
+				</>
+			)}
+			{/* A transfer's places are held for weeks: nothing to count down */}
+			{isHeld && order.transferDueDate === null && (
 				<>
 					<dt className="text-moon-dim">{m.order_reserved_until()}</dt>
 					<dd className="m-0 text-moon">

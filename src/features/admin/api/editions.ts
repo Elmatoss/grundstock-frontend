@@ -31,8 +31,9 @@ export const editionListQueryOptions = queryOptions({
 	queryFn: listEditions,
 });
 
-function bodyOf({ year, startsAt, endsAt }: Edition): EditionBody {
-	return { year, startsAt, endsAt };
+function bodyOf(edition: Edition): EditionBody {
+	const { year, startsAt, endsAt, transferEndsAt } = edition;
+	return { year, startsAt, endsAt, transferEndsAt };
 }
 
 // After a failure as well: the change may have been made, or the list was out of date. Not awaited, so

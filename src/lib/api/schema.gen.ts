@@ -759,9 +759,11 @@ export interface paths {
         put?: never;
         /**
          * Pay an order
-         * @description Start paying an order online, given its access token: answers Mollie's page for it, the same one
-         *     while that's open. The order is `awaiting_payment` from then on, and held until `reservedUntil`
-         *     as before.
+         * @description Start paying an order, given its access token: answers Mollie's page for it, the same one while that's
+         *     open. The order is `awaiting_payment` from then on. With `online` it's held until `reservedUntil` as
+         *     before. With `transfer` that moves weeks ahead, until Mollie stops waiting for the money, and the buyer
+         *     gets a mail with the bank details that Mollie's page shows. From a transfer there's no way back to
+         *     `online`, which answers the transfer's page as well: cancel and order again.
          */
         post: operations["payOrder"];
         delete?: never;
@@ -782,8 +784,9 @@ export interface paths {
         /**
          * Cancel an order
          * @description Give up an order that isn't paid, given its access token: its tickets, seats and shift places are
-         *     free at once. Also answers 204 when it's cancelled or expired already. Mollie's page stays open
-         *     until its payment expires; whoever still pays there gets the money back.
+         *     free at once. Also answers 204 when it's cancelled or expired already. A bank transfer ends at Mollie
+         *     too, any other page of theirs stays open until its payment expires. Whoever still pays gets the money
+         *     back.
          */
         post: operations["cancelOrder"];
         delete?: never;
@@ -802,7 +805,7 @@ export interface paths {
         /**
          * List an edition's orders
          * @description A page of an edition's orders, newest first unless sorted otherwise. `search` finds the orders of
-         *     a reference, or of a buyer's or holder's address.
+         *     a reference, or of a buyer's or holder's address, `openTransfer` those that wait for a bank transfer.
          */
         get: operations["listOrders"];
         put?: never;
@@ -847,9 +850,31 @@ export interface paths {
          * Record a payment by hand
          * @description Record that an order was paid in full in cash or by a transfer, which issues its tickets. The
          *     order's history names the admin. One whose reservation is over is paid too if its tickets and
-         *     shift places are still free.
+         *     shift places are still free. A bank transfer that's still open at Mollie ends there.
          */
         post: operations["recordOrderPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/order/{id}/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel an order that waits for a transfer
+         * @description Give up an order that waits for a bank transfer: its tickets, seats and shift places are free at once,
+         *     and the buyer gets a mail. The order's history names the admin. The transfer ends at Mollie; money
+         *     that still arrives goes back.
+         */
+        post: operations["cancelOrderTransfer"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1039,7 +1064,7 @@ export interface components {
         ErrorDto: {
             /** @description The HTTP status, repeated for clients that only keep the body. */
             statusCode: number;
-            errorCode: "ALTCHA_FAILED" | "BAD_GATEWAY" | "BAD_REQUEST" | "CAPACITY_TOO_LOW" | "CONFLICT" | "EDITION_YEAR_TAKEN" | "EMAIL_TAKEN" | "FORBIDDEN" | "INTERNAL" | "INVALID_CREDENTIALS" | "INVALID_TOKEN" | "INVITATION_TAKEN" | "LAST_ADMIN" | "MAIL_UNDER_WAY" | "NOT_FOUND" | "PAYMENT_UNDER_WAY" | "PRICE_CHANGED" | "PRODUCT_IN_USE" | "SALE_CLOSED" | "SHIFT_IN_USE" | "SHIFT_TYPE_IN_USE" | "SOLD_OUT" | "TEAM_SLUG_TAKEN" | "TOO_MANY_REQUESTS" | "UNAUTHENTICATED" | "UNAVAILABLE" | "UNPROCESSABLE" | "VALIDATION_FAILED" | "WRONG_PASSWORD";
+            errorCode: "ALTCHA_FAILED" | "BAD_GATEWAY" | "BAD_REQUEST" | "CAPACITY_TOO_LOW" | "CONFLICT" | "EDITION_YEAR_TAKEN" | "EMAIL_TAKEN" | "FORBIDDEN" | "INTERNAL" | "INVALID_CREDENTIALS" | "INVALID_TOKEN" | "INVITATION_TAKEN" | "LAST_ADMIN" | "MAIL_UNDER_WAY" | "NOT_FOUND" | "PAYMENT_UNDER_WAY" | "PRICE_CHANGED" | "PRODUCT_IN_USE" | "SALE_CLOSED" | "SHIFT_IN_USE" | "SHIFT_TYPE_IN_USE" | "SOLD_OUT" | "TEAM_SLUG_TAKEN" | "TOO_MANY_REQUESTS" | "TRANSFER_OPEN" | "TRANSFER_UNAVAILABLE" | "UNAUTHENTICATED" | "UNAVAILABLE" | "UNPROCESSABLE" | "VALIDATION_FAILED" | "WRONG_PASSWORD";
             /** @description For developers and logs; the frontend shows its own text per `errorCode`. */
             message: string;
             /**
@@ -1210,6 +1235,8 @@ export interface components {
              * @description The end of Abreise.
              */
             endsAt: string;
+            /** @description Until when an order can be paid by bank transfer, unless it's an invitation's; null means not at all. */
+            transferEndsAt: null | string;
             shop: components["schemas"]["ShopDto"];
         };
         /** @description Whether anything can be bought now, from the sale windows and stock of the listed products. */
@@ -1239,6 +1266,8 @@ export interface components {
              * @description The end of Abreise.
              */
             endsAt: string;
+            /** @description Until when its orders can be paid by bank transfer; null means not at all. */
+            transferEndsAt: null | string;
             /** @description When it was first published; null while it's hidden, and nothing of it is shown or sold. */
             publishedAt: null | string;
             /** Format: date-time */
@@ -1257,6 +1286,11 @@ export interface components {
              * @description The end of Abreise; after `startsAt`.
              */
             endsAt: string;
+            /**
+             * @description Until when its orders can be paid by bank transfer: 23 days before `startsAt` at the latest, since a
+             *     transfer can stay open that long. Null turns it off.
+             */
+            transferEndsAt: null | string;
         };
         /** @description All of an edition's fields but whether it's published, which `setEditionPublished` changes. */
         EditionUpdateDto: {
@@ -1272,6 +1306,11 @@ export interface components {
              * @description The end of Abreise; after `startsAt`.
              */
             endsAt: string;
+            /**
+             * @description Until when its orders can be paid by bank transfer: 23 days before `startsAt` at the latest, since a
+             *     transfer can stay open that long. Null turns it off.
+             */
+            transferEndsAt: null | string;
         };
         EditionPublicationUpdateDto: {
             /** @description True publishes the edition, false hides it again. */
@@ -1676,9 +1715,14 @@ export interface components {
              *     started. After `cancelled`, `expired` or `failed`, an `awaiting_payment` order can start another
              *     until `reservedUntil`, and after `paid` as well: that money went back before it could pay the order.
              *     With any other order that isn't `paid`, `paid` is money that goes back by us, see `refund`, or that
-             *     went back by a chargeback or by hand.
+             *     went back by a chargeback or by hand. A bank transfer that ends takes the order with it.
              */
             paymentStatus: null | "authorized" | "cancelled" | "expired" | "failed" | "open" | "paid" | "pending";
+            /**
+             * @description If that payment is a bank transfer, the day the buyer has to pay it by, in Berlin; null otherwise.
+             *     `POST /order/pay` with `transfer` answers the page with the bank details again while it's `open`.
+             */
+            transferDueDate: null | string;
             /**
              * @description The newest payment we give back, by hand if our refund failed; null when there's none, as nearly
              *     always, and for money that went back without us.
@@ -1701,6 +1745,11 @@ export interface components {
             reference: string;
             /** @description The order's `accessToken`. */
             token: string;
+            /**
+             * @description `transfer` is a bank transfer: the order is held for up to four weeks, and paid once the money arrives.
+             *     `online` is every other way to pay.
+             */
+            method: "online" | "transfer";
         };
         OrderCancelDto: {
             reference: string;
@@ -1737,6 +1786,8 @@ export interface components {
              * @description Until then an unpaid order holds its tickets, seats and shift places.
              */
             reservedUntil: string;
+            /** @description The day the buyer has to pay by, in Berlin, while the order waits for a bank transfer; else null. */
+            transferDueDate: null | string;
             /** Format: date-time */
             createdAt: string;
         };
@@ -1755,6 +1806,8 @@ export interface components {
             sortDir?: "asc" | "desc";
             /** @description An order's whole reference, or the whole address of a buyer or holder, in any case. */
             search?: string;
+            /** @description Only the orders that wait for a bank transfer. */
+            openTransfer?: boolean;
         };
         OrderAdminDto: {
             /** Format: uuid */
@@ -1779,6 +1832,8 @@ export interface components {
              * @description Until then an unpaid order holds its tickets, seats and shift places.
              */
             reservedUntil: string;
+            /** @description The day the buyer has to pay by, in Berlin, while the order waits for a bank transfer; else null. */
+            transferDueDate: null | string;
             /** Format: date-time */
             createdAt: string;
             /** Format: uuid */
@@ -1854,6 +1909,8 @@ export interface components {
             amountCents: number;
             /** @description Null until it's paid. */
             paidAt: null | string;
+            /** @description The day the buyer has to pay by, in Berlin, if it's a bank transfer through Mollie; else null. */
+            dueDate: null | string;
             /** @description What went back of it, or is about to, the first one first. */
             refunds: components["schemas"]["PaymentRefundDto"][];
         };
@@ -2827,7 +2884,7 @@ export interface operations {
                     "application/json": components["schemas"]["EditionDto"];
                 };
             };
-            /** @description `VALIDATION_FAILED`: the body doesn't match `EditionCreateDto`, it ends before it starts, or it starts in another year (in Berlin). */
+            /** @description `VALIDATION_FAILED`: the body doesn't match `EditionCreateDto`, it ends before it starts, it starts in another year (in Berlin), or `transferEndsAt` is less than 23 days before the start. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2945,7 +3002,7 @@ export interface operations {
                     "application/json": components["schemas"]["EditionDto"];
                 };
             };
-            /** @description `VALIDATION_FAILED`: the id isn't a UUID, the body doesn't match `EditionUpdateDto`, it ends before it starts, or it starts in another year (in Berlin). */
+            /** @description `VALIDATION_FAILED`: the id isn't a UUID, the body doesn't match `EditionUpdateDto`, it ends before it starts, it starts in another year (in Berlin), or `transferEndsAt` is less than 23 days before the start. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -4224,7 +4281,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorDto"];
                 };
             };
-            /** @description `PAYMENT_UNDER_WAY`: the buyer has paid at Mollie, or is about to; `GET /order/status` shows how that went once we know. `CONFLICT`: the order is paid, cancelled or past `reservedUntil`, or it costs nothing; `GET /order/status` says which. */
+            /** @description `PAYMENT_UNDER_WAY`: the buyer has paid at Mollie, or is about to; `GET /order/status` shows how that went once we know. With `transfer` also while an online payment is still open: 15 minutes, up to 6 hours with PayPal. `TRANSFER_UNAVAILABLE`: the order can't be paid by transfer, since the edition doesn't offer it (any more), it's an invitation's, or its buyer started three within a day: pay `online`. `TRANSFER_OPEN`: another order of the buyer's waits for a transfer already. `SOLD_OUT`: with `transfer`, its time ran out meanwhile and someone else has its places; `errors` names the lines and holders. `CONFLICT`: the order is paid, cancelled or past `reservedUntil`, or it costs nothing; `GET /order/status` says which. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4330,6 +4387,8 @@ export interface operations {
                 sortDir?: "asc" | "desc";
                 /** @description An order's whole reference, or the whole address of a buyer or holder, in any case. */
                 search?: string;
+                /** @description Only the orders that wait for a bank transfer. */
+                openTransfer?: boolean;
             };
             header?: never;
             path: {
@@ -4511,6 +4570,81 @@ export interface operations {
                 };
             };
             /** @description `BAD_GATEWAY`: Mollie didn't say how the order's online payment stands. Nothing changed: try again. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    cancelOrderTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDto"];
+                };
+            };
+            /** @description `VALIDATION_FAILED`: the id isn't a UUID. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `UNAUTHENTICATED`: not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `FORBIDDEN`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such order. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `CONFLICT`: the order waits for no bank transfer (any more). `PAYMENT_UNDER_WAY`: its money has arrived at Mollie. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `BAD_GATEWAY`: Mollie didn't say how the transfer stands. Nothing changed: try again. */
             502: {
                 headers: {
                     [name: string]: unknown;

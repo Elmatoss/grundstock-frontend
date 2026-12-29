@@ -13,6 +13,17 @@ import { EditionSelect } from "./EditionSelect";
 import { OrderTable } from "./OrderTable";
 import { Pager } from "./Pager";
 
+function emptyText(isSearch: boolean, openTransfer: boolean, year: number) {
+	if (openTransfer) {
+		return isSearch
+			? m.admin_orders_none_found_transfer({ year })
+			: m.admin_orders_empty_transfer();
+	}
+	return isSearch
+		? m.admin_orders_none_found({ year })
+		: m.admin_orders_empty();
+}
+
 interface EditionOrdersProps {
 	edition: Edition;
 	editions: readonly Edition[];
@@ -25,10 +36,12 @@ export function EditionOrders({
 	editions,
 	onPickYear,
 }: EditionOrdersProps) {
-	const { search, offset, find, turnTo } = useOrderSearch(edition.id);
+	const { search, openTransfer, offset, find, filter, turnTo } = useOrderSearch(
+		edition.id,
+	);
 	const [typed, setTyped] = useState(search);
 	const orders = useQuery(
-		orderListQueryOptions(edition.id, { search, offset }),
+		orderListQueryOptions(edition.id, { search, openTransfer, offset }),
 	);
 
 	return (
@@ -68,6 +81,15 @@ export function EditionOrders({
 					{m.admin_search_submit()}
 				</Button>
 			</form>
+			<label className="flex items-start gap-3 text-sm text-moon">
+				<input
+					type="checkbox"
+					className="mt-0.5 size-4 accent-glow"
+					checked={openTransfer}
+					onChange={({ target }) => filter(target.checked)}
+				/>
+				{m.admin_orders_open_transfer()}
+			</label>
 
 			{orders.data ? (
 				<>
@@ -76,11 +98,7 @@ export function EditionOrders({
 						orders.isPaused) && <Notice>{m.admin_stale()}</Notice>}
 					<OrderTable
 						orders={orders.data.data}
-						empty={
-							search
-								? m.admin_orders_none_found({ year: edition.year })
-								: m.admin_orders_empty()
-						}
+						empty={emptyText(search !== "", openTransfer, edition.year)}
 					/>
 					<Pager
 						meta={orders.data.meta}

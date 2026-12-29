@@ -1,4 +1,4 @@
-import type { ProductsAnswer, ShopProduct } from "../types";
+import type { AnswerTime, ProductsAnswer, ShopProduct } from "../types";
 
 export type SaleStatus = "upcoming" | "on_sale" | "sold_out" | "over";
 
@@ -35,18 +35,28 @@ export function shopState({
 }
 
 /** Milliseconds until a sale starts or ends and the list has to be asked for again; false: never. */
-export function nextCheckMs(
-	{ products, serverTime, receivedAt, spread }: ProductsAnswer,
+export function nextCheckMs(answer: ProductsAnswer, now: number) {
+	const times = answer.products.flatMap(({ saleStartsAt, saleEndsAt }) => [
+		saleStartsAt,
+		saleEndsAt,
+	]);
+	return msUntilNext(times, answer, now, answer.spread * SPREAD_MS);
+}
+
+/** Milliseconds until the first of the times that were ahead when the API answered; false: none was. */
+export function msUntilNext(
+	times: readonly string[],
+	{ serverTime, receivedAt }: AnswerTime,
 	now: number,
+	delay = 0,
 ) {
-	const next = products
-		.flatMap(({ saleStartsAt, saleEndsAt }) => [saleStartsAt, saleEndsAt])
+	const next = times
 		.map((at) => Date.parse(at))
 		.filter((at) => at > serverTime)
 		.sort((a, b) => a - b)[0];
 	if (next === undefined) return false;
 	const serverNow = serverTime + now - receivedAt;
-	const wait = next - serverNow + spread * SPREAD_MS;
+	const wait = next - serverNow + delay;
 	// Over already: the last try to ask failed
 	if (wait <= 0) return MIN_CHECK_MS;
 	return Math.min(wait, MAX_CHECK_MS);

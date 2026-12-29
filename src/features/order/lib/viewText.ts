@@ -3,8 +3,8 @@ import type { OrderViewKind } from "./orderView";
 
 interface ViewText {
 	title: () => string;
-	/** `amount`: what we give back of a payment that couldn't pay the order. */
-	text: (params: { amount: string }) => string;
+	/** `amount`: what we give back of a payment that couldn't pay the order. `date`: a transfer's last day. */
+	text: (params: { amount: string; date: string }) => string;
 }
 
 export const VIEW_TEXT: Record<OrderViewKind, ViewText> = {
@@ -44,6 +44,22 @@ export const VIEW_TEXT: Record<OrderViewKind, ViewText> = {
 		title: () => m.order_payment_returned_title(),
 		text: () => m.order_payment_returned_text(),
 	},
+	transfer_waiting: {
+		title: () => m.order_transfer_waiting_title(),
+		text: (params) => m.order_transfer_waiting_text(params),
+	},
+	transfer_overdue: {
+		title: () => m.order_transfer_overdue_title(),
+		text: () => m.order_transfer_overdue_text(),
+	},
+	transfer_expired: {
+		title: () => m.order_expired_title(),
+		text: () => m.order_transfer_expired_text(),
+	},
+	transfer_cancelled: {
+		title: () => m.order_cancelled_title(),
+		text: () => m.order_transfer_cancelled_text(),
+	},
 	late: {
 		title: () => m.order_late_title(),
 		text: () => m.order_late_text(),
@@ -51,6 +67,10 @@ export const VIEW_TEXT: Record<OrderViewKind, ViewText> = {
 	expired: {
 		title: () => m.order_expired_title(),
 		text: () => m.order_expired_text(),
+	},
+	expired_sold_out: {
+		title: () => m.order_expired_title(),
+		text: () => m.order_expired_sold_out_text(),
 	},
 	expired_returned: {
 		title: () => m.order_expired_title(),

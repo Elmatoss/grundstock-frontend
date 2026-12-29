@@ -1,4 +1,4 @@
-import { FESTIVAL_TIME_ZONE, intlLocale } from "#/lib/intl";
+import { FESTIVAL_TIME_ZONE, intlLocale, middayOn } from "#/lib/intl";
 
 export function formatCents(cents: number) {
 	return new Intl.NumberFormat(intlLocale(), {
@@ -13,6 +13,14 @@ export function formatTime(dateTime: string) {
 		minute: "2-digit",
 		timeZone: FESTIVAL_TIME_ZONE,
 	}).format(new Date(dateTime));
+}
+
+/** A calendar date in full, as our mails write it. */
+export function formatDay(date: string) {
+	return new Intl.DateTimeFormat(intlLocale(), {
+		dateStyle: "long",
+		timeZone: FESTIVAL_TIME_ZONE,
+	}).format(middayOn(date));
 }
 
 /** Minutes and seconds, e.g. 29:05. */

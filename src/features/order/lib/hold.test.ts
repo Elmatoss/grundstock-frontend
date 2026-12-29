@@ -15,6 +15,7 @@ function answered(before: number, serverTime: number | null = END - before) {
 			reservedUntil: new Date(END).toISOString(),
 			totalCents: 4500,
 			paymentStatus: null,
+			transferDueDate: null,
 			refund: null,
 		},
 		serverTime,

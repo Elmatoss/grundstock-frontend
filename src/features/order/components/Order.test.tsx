@@ -54,18 +54,28 @@ function failed(status: number, errorCode: string, headers?: HeadersInit) {
 	};
 }
 
+/** Until when the festival's orders can be paid by transfer. */
+let transferEndsAt: string | null = null;
+
 /** What the API says from now on. */
 function apiSays(order: Partial<OrderStatus>) {
-	GET.mockImplementation(async () =>
-		ok({
-			status: "reserved",
-			reservedUntil: new Date(NOW + 30 * MINUTE).toISOString(),
-			totalCents: 4500,
-			paymentStatus: null,
-			refund: null,
-			...order,
-		}),
+	GET.mockImplementation(async (path: string) =>
+		path === "/edition/current"
+			? ok({ year: 2027, transferEndsAt })
+			: ok({
+					status: "reserved",
+					reservedUntil: new Date(NOW + 30 * MINUTE).toISOString(),
+					totalCents: 4500,
+					paymentStatus: null,
+					transferDueDate: null,
+					refund: null,
+					...order,
+				}),
 	);
+}
+
+function statusReads() {
+	return GET.mock.calls.filter(([path]) => path === "/order/status").length;
 }
 
 const AWAITING = { status: "awaiting_payment" } as const;
@@ -117,8 +127,11 @@ async function showAgain(persisted: boolean) {
 	await pass();
 }
 
-function posted(path: string) {
-	return [path, expect.objectContaining({ body: access })] as const;
+function posted(path: string, more = {}) {
+	return [
+		path,
+		expect.objectContaining({ body: { ...access, ...more } }),
+	] as const;
 }
 
 const title = () => screen.getByRole("heading", { level: 1 }).textContent;
@@ -130,6 +143,7 @@ describe("Order", () => {
 		GET.mockReset();
 		POST.mockReset();
 		serverAhead = 0;
+		transferEndsAt = null;
 	});
 	afterEach(() => {
 		cleanup();
@@ -156,7 +170,7 @@ describe("Order", () => {
 		expect(screen.getByRole("timer").textContent).toContain("30:00");
 		await pass(10 * MINUTE);
 		expect(screen.getByRole("timer").textContent).toContain("20:00");
-		expect(GET).toHaveBeenCalledTimes(1);
+		expect(statusReads()).toBe(1);
 	});
 
 	describe("time left", () => {
@@ -194,7 +208,7 @@ describe("Order", () => {
 			apiSays({ status: "expired" });
 			await pass(3_000);
 			expect(title()).toBe(m.order_expired_title());
-			expect(GET).toHaveBeenCalledTimes(2);
+			expect(statusReads()).toBe(2);
 			expect(screen.getByRole("link", { name: m.order_again() })).toBeDefined();
 		});
 
@@ -214,14 +228,14 @@ describe("Order", () => {
 			apiSays({ ...AWAITING, paymentStatus: "open" });
 			await open();
 			await pass(25 * MINUTE);
-			const asked = GET.mock.calls.length;
+			const asked = statusReads();
 			await pass(4 * MINUTE);
-			expect(GET).toHaveBeenCalledTimes(asked);
+			expect(statusReads()).toBe(asked);
 
 			await pass(MINUTE);
 			expect(title()).toBe(m.order_checking_title());
 			await pass(3_000);
-			expect(GET).toHaveBeenCalledTimes(asked + 1);
+			expect(statusReads()).toBe(asked + 1);
 			expect(title()).toBe(m.order_late_title());
 		});
 
@@ -232,9 +246,9 @@ describe("Order", () => {
 			await pass(3_000);
 
 			expect(title()).toBe(m.order_expired_title());
-			const asked = GET.mock.calls.length;
+			const asked = statusReads();
 			await pass(30 * MINUTE);
-			expect(GET).toHaveBeenCalledTimes(asked);
+			expect(statusReads()).toBe(asked);
 		});
 	});
 
@@ -278,9 +292,9 @@ describe("Order", () => {
 			await pass(3_000);
 			expect(title()).toBe(m.order_paid_title());
 
-			const asked = GET.mock.calls.length;
+			const asked = statusReads();
 			await pass(30 * MINUTE);
-			expect(GET).toHaveBeenCalledTimes(asked);
+			expect(statusReads()).toBe(asked);
 		});
 
 		it("says what happens to the money when the order was cancelled meanwhile", async () => {
@@ -314,20 +328,20 @@ describe("Order", () => {
 			// Past the end of its hold, which is nothing new to a cancelled order
 			await pass(20 * MINUTE);
 			await pass(40 * MINUTE);
-			const asked = GET.mock.calls.length;
+			const asked = statusReads();
 			expect(asked).toBeLessThan(40);
 			expect(screen.getByText(m.order_checking_stopped())).toBeDefined();
 
 			await pass(60 * MINUTE);
-			expect(GET).toHaveBeenCalledTimes(asked);
+			expect(statusReads()).toBe(asked);
 
 			await click(m.order_check_again());
-			expect(GET).toHaveBeenCalledTimes(asked + 1);
+			expect(statusReads()).toBe(asked + 1);
 			expect(
 				screen.queryByRole("button", { name: m.order_check_again() }),
 			).toBeNull();
 			await pass(3_000);
-			expect(GET).toHaveBeenCalledTimes(asked + 2);
+			expect(statusReads()).toBe(asked + 2);
 		});
 
 		it("pauses in a hidden tab, and asks at once when it's back", async () => {
@@ -335,11 +349,11 @@ describe("Order", () => {
 			await open();
 			focusManager.setFocused(false);
 			await pass(5 * MINUTE);
-			expect(GET).toHaveBeenCalledTimes(1);
+			expect(statusReads()).toBe(1);
 
 			focusManager.setFocused(true);
 			await pass();
-			expect(GET).toHaveBeenCalledTimes(2);
+			expect(statusReads()).toBe(2);
 		});
 
 		it("keeps what it knows through a 429, and waits as long as that says", async () => {
@@ -349,7 +363,7 @@ describe("Order", () => {
 				failed(429, "TOO_MANY_REQUESTS", { "Retry-After": "120" }),
 			);
 			await pass(3_000);
-			expect(GET).toHaveBeenCalledTimes(2);
+			expect(statusReads()).toBe(2);
 			expect(title()).toBe(m.order_payment_confirming_title());
 			expect(screen.getByRole("alert").textContent).toContain(
 				m.order_error_stale(),
@@ -360,7 +374,7 @@ describe("Order", () => {
 			onlineManager.setOnline(false);
 			onlineManager.setOnline(true);
 			await pass(119_000);
-			expect(GET).toHaveBeenCalledTimes(2);
+			expect(statusReads()).toBe(2);
 			apiSays({ status: "paid", paymentStatus: "paid" });
 			await pass(2_000);
 			expect(title()).toBe(m.order_paid_title());
@@ -384,6 +398,7 @@ describe("Order", () => {
 									reservedUntil: new Date(NOW + 30 * MINUTE).toISOString(),
 									totalCents: 4500,
 									paymentStatus: "cancelled",
+									transferDueDate: null,
 									refund: null,
 								}),
 							);
@@ -406,7 +421,7 @@ describe("Order", () => {
 			await open();
 			await showAgain(false);
 
-			expect(GET).toHaveBeenCalledTimes(1);
+			expect(statusReads()).toBe(1);
 		});
 	});
 
@@ -422,7 +437,9 @@ describe("Order", () => {
 			});
 			await pass();
 
-			expect(POST).toHaveBeenCalledExactlyOnceWith(...posted("/order/pay"));
+			expect(POST).toHaveBeenCalledExactlyOnceWith(
+				...posted("/order/pay", { method: "online" }),
+			);
 			expect(leaveFor).toHaveBeenCalledExactlyOnceWith(CHECKOUT.checkoutUrl);
 			expect(
 				screen
@@ -585,6 +602,413 @@ describe("Order", () => {
 		});
 	});
 
+	describe("the choice of a transfer", () => {
+		const DAY = 24 * 60 * MINUTE;
+		const radio = (name: string) =>
+			screen.getByRole<HTMLInputElement>("radio", { name });
+		const hasChoice = () => screen.queryAllByRole("radio").length > 0;
+
+		async function pickTransfer() {
+			fireEvent.click(radio(m.order_method_transfer()));
+			await pass();
+		}
+
+		beforeEach(() => {
+			transferEndsAt = new Date(NOW + DAY).toISOString();
+		});
+
+		it("is offered next to paying online, which is picked at first", async () => {
+			apiSays({});
+			POST.mockResolvedValue(ok(CHECKOUT));
+			await open();
+			expect(radio(m.order_method_online()).checked).toBe(true);
+			expect(radio(m.order_method_transfer()).checked).toBe(false);
+
+			await pickTransfer();
+			expect(screen.queryByRole("button", { name: m.order_pay() })).toBeNull();
+			await click(m.order_pay_transfer());
+
+			expect(POST).toHaveBeenCalledExactlyOnceWith(
+				...posted("/order/pay", { method: "transfer" }),
+			);
+			expect(leaveFor).toHaveBeenCalledExactlyOnceWith(CHECKOUT.checkoutUrl);
+			expect(radio(m.order_method_online()).matches(":disabled")).toBe(true);
+		});
+
+		it("starts one transfer, however often it's clicked", async () => {
+			apiSays({});
+			POST.mockImplementation(async () => ok(CHECKOUT));
+			await open();
+			await pickTransfer();
+			const pay = button(m.order_pay_transfer());
+			act(() => {
+				pay.click();
+				pay.click();
+			});
+			await pass();
+
+			expect(POST).toHaveBeenCalledTimes(1);
+		});
+
+		it("comes again after a failed payment", async () => {
+			apiSays({ ...AWAITING, paymentStatus: "failed" });
+			await open();
+
+			expect(hasChoice()).toBe(true);
+		});
+
+		it.each([
+			["the edition has no transfers", null],
+			["their time is over", new Date(NOW).toISOString()],
+		])("isn't offered when %s", async (_, endsAt) => {
+			transferEndsAt = endsAt;
+			apiSays({});
+			await open();
+
+			expect(hasChoice()).toBe(false);
+			expect(isDisabled(m.order_pay())).toBe(false);
+		});
+
+		it("goes when their time runs out meanwhile, and leaves paying online", async () => {
+			// By the server's clock, which is an hour ahead
+			serverAhead = 60 * MINUTE;
+			transferEndsAt = new Date(NOW + 70 * MINUTE).toISOString();
+			apiSays({ reservedUntil: new Date(NOW + 90 * MINUTE).toISOString() });
+			POST.mockResolvedValue(ok(CHECKOUT));
+			await open();
+			await pickTransfer();
+			await pass(9 * MINUTE);
+			expect(hasChoice()).toBe(true);
+
+			await pass(MINUTE);
+			expect(hasChoice()).toBe(false);
+			await click(m.order_pay());
+			expect(POST).toHaveBeenCalledExactlyOnceWith(
+				...posted("/order/pay", { method: "online" }),
+			);
+		});
+
+		it.each([
+			["fails", failed(500, "INTERNAL")],
+			["finds no edition", failed(404, "NOT_FOUND")],
+		])("isn't offered when asking for the edition %s", async (_, answer) => {
+			apiSays({});
+			const says = GET.getMockImplementation();
+			GET.mockImplementation(async (path: string) =>
+				path === "/edition/current" ? answer : says?.(path),
+			);
+			await open();
+
+			expect(hasChoice()).toBe(false);
+			expect(screen.queryByRole("alert")).toBeNull();
+			expect(isDisabled(m.order_pay())).toBe(false);
+		});
+
+		it.each([
+			["is open", { ...AWAITING, paymentStatus: "open" }],
+			["costs nothing", { totalCents: 0 }],
+			["is paid", { status: "paid", paymentStatus: "paid" }],
+			["has expired", { status: "expired" }],
+		] as const)("isn't offered for an order that %s, nor asked for", async (_, order) => {
+			apiSays(order);
+			await open();
+
+			expect(hasChoice()).toBe(false);
+			expect(GET).not.toHaveBeenCalledWith(
+				"/edition/current",
+				expect.anything(),
+			);
+		});
+
+		it("leaves paying online once this order can't be paid by transfer", async () => {
+			apiSays({});
+			POST.mockResolvedValueOnce(failed(409, "TRANSFER_UNAVAILABLE"));
+			await open();
+			await pickTransfer();
+			await click(m.order_pay_transfer());
+
+			expect(screen.getByRole("alert").textContent).toBe(
+				m.error_transfer_unavailable(),
+			);
+			expect(hasChoice()).toBe(false);
+
+			POST.mockResolvedValueOnce(failed(502, "BAD_GATEWAY"));
+			await click(m.order_pay());
+			expect(POST).toHaveBeenLastCalledWith(
+				...posted("/order/pay", { method: "online" }),
+			);
+			expect(hasChoice()).toBe(false);
+		});
+
+		it("goes back to paying online while another order waits for a transfer", async () => {
+			apiSays({});
+			POST.mockResolvedValue(failed(409, "TRANSFER_OPEN"));
+			await open();
+			await pickTransfer();
+			await click(m.order_pay_transfer());
+
+			expect(screen.getByRole("alert").textContent).toBe(
+				m.error_transfer_open(),
+			);
+			expect(radio(m.order_method_online()).checked).toBe(true);
+			expect(isDisabled(m.order_pay())).toBe(false);
+			expect(isDisabled(m.order_cancel())).toBe(false);
+		});
+
+		it("says that the places are gone when the time ran out meanwhile", async () => {
+			apiSays({});
+			await open();
+			await pickTransfer();
+			apiSays({ status: "expired" });
+			POST.mockResolvedValue(failed(409, "SOLD_OUT"));
+			await click(m.order_pay_transfer());
+
+			expect(title()).toBe(m.order_expired_title());
+			expect(screen.getByRole("status").textContent).toBe(
+				m.order_expired_sold_out_text(),
+			);
+			expect(screen.getByRole("link", { name: m.order_again() })).toBeDefined();
+			expect(screen.queryByRole("alert")).toBeNull();
+		});
+
+		it("lets the buyer go on with the online payment that keeps it from starting", async () => {
+			apiSays({});
+			await open();
+			await pickTransfer();
+			// Started on another device
+			apiSays({ ...AWAITING, paymentStatus: "open" });
+			POST.mockResolvedValue(failed(409, "PAYMENT_UNDER_WAY"));
+			await click(m.order_pay_transfer());
+
+			expect(title()).toBe(m.order_payment_open_title());
+			expect(screen.getByRole("alert").textContent).toBe(
+				m.order_error_online_open(),
+			);
+			expect(isDisabled(m.order_pay_continue())).toBe(false);
+			expect(isDisabled(m.order_cancel())).toBe(false);
+
+			// Once it has run out, a transfer can start
+			apiSays({ ...AWAITING, paymentStatus: "expired" });
+			await pass(3_000);
+			expect(screen.queryByRole("alert")).toBeNull();
+			expect(button(m.order_pay_transfer())).toBeDefined();
+		});
+
+		it("shows the transfer when only its answer got lost", async () => {
+			apiSays({});
+			await open();
+			await pickTransfer();
+			apiSays({
+				...AWAITING,
+				paymentStatus: "open",
+				transferDueDate: "2026-12-15",
+				reservedUntil: new Date(NOW + 21 * DAY).toISOString(),
+			});
+			POST.mockRejectedValue(new TypeError("Failed to fetch"));
+			await click(m.order_pay_transfer());
+
+			expect(title()).toBe(m.order_transfer_waiting_title());
+			expect(screen.queryByRole("alert")).toBeNull();
+		});
+	});
+
+	it("shows a transfer that only comes to light after its answer got lost", async () => {
+		transferEndsAt = new Date(NOW + 60 * MINUTE).toISOString();
+		apiSays({});
+		POST.mockRejectedValue(new TypeError("Failed to fetch"));
+		await open();
+		fireEvent.click(
+			screen.getByRole("radio", { name: m.order_method_transfer() }),
+		);
+		await click(m.order_pay_transfer());
+		expect(screen.getByRole("alert").textContent).toBe(m.error_network());
+
+		// The API was still asking Mollie when it was first read
+		apiSays({
+			...AWAITING,
+			paymentStatus: "open",
+			transferDueDate: "2026-12-15",
+		});
+		await pass(3_000);
+		expect(title()).toBe(m.order_transfer_waiting_title());
+		expect(screen.queryByRole("alert")).toBeNull();
+	});
+
+	it("stops looking for it once the order has expired", async () => {
+		transferEndsAt = new Date(NOW + 60 * MINUTE).toISOString();
+		apiSays({});
+		POST.mockRejectedValue(new TypeError("Failed to fetch"));
+		await open();
+		fireEvent.click(
+			screen.getByRole("radio", { name: m.order_method_transfer() }),
+		);
+		await click(m.order_pay_transfer());
+		apiSays({ status: "expired" });
+		await pass(3_000);
+		expect(title()).toBe(m.order_expired_title());
+
+		const reads = statusReads();
+		await pass(60 * MINUTE);
+		expect(statusReads()).toBe(reads);
+	});
+
+	it("doesn't let the buyer pay before the choice is there", async () => {
+		transferEndsAt = new Date(NOW + 60 * MINUTE).toISOString();
+		apiSays({});
+		const says = GET.getMockImplementation();
+		let answer = () => {};
+		GET.mockImplementation((path: string) =>
+			path === "/edition/current"
+				? new Promise((resolve) => {
+						answer = () => resolve(says?.(path));
+					})
+				: says?.(path),
+		);
+		await open();
+		expect(isDisabled(m.order_pay())).toBe(true);
+		expect(isDisabled(m.order_cancel())).toBe(false);
+
+		answer();
+		await pass();
+		expect(isDisabled(m.order_pay())).toBe(false);
+		expect(screen.getAllByRole("radio")).toHaveLength(2);
+	});
+
+	describe("waiting for a transfer", () => {
+		const DAY = 24 * 60 * MINUTE;
+		const WAITING = {
+			...AWAITING,
+			paymentStatus: "open",
+			transferDueDate: "2026-12-15",
+			reservedUntil: new Date(NOW + 21 * DAY).toISOString(),
+		} as const;
+		const date = "15. Dezember 2026";
+
+		it("names the day to pay by, with no time to count down, and doesn't poll", async () => {
+			apiSays(WAITING);
+			await open();
+
+			expect(title()).toBe(m.order_transfer_waiting_title());
+			expect(screen.getByRole("status").textContent).toBe(
+				m.order_transfer_waiting_text({ date }),
+			);
+			expect(screen.getByText(date)).toBeDefined();
+			expect(screen.queryByRole("timer")).toBeNull();
+			expect(screen.queryByText(m.order_reserved_until())).toBeNull();
+			expect(screen.queryAllByRole("radio")).toEqual([]);
+
+			await pass(120 * MINUTE);
+			expect(statusReads()).toBe(1);
+		});
+
+		it("says that it accepts nothing yet", () => {
+			expect(m.order_transfer_waiting_text({ date })).toContain(
+				"noch keine Annahme",
+			);
+		});
+
+		it("asks when the buyer does", async () => {
+			apiSays(WAITING);
+			await open();
+			apiSays({ status: "paid", paymentStatus: "paid" });
+			await click(m.order_check_again());
+
+			expect(statusReads()).toBe(2);
+			expect(title()).toBe(m.order_paid_title());
+		});
+
+		it("stops polling once the transfer that was started is there", async () => {
+			apiSays({});
+			POST.mockResolvedValue(ok(CHECKOUT));
+			transferEndsAt = new Date(NOW + DAY).toISOString();
+			await open();
+			fireEvent.click(
+				screen.getByRole("radio", { name: m.order_method_transfer() }),
+			);
+			await click(m.order_pay_transfer());
+			apiSays(WAITING);
+			await pass(3_000);
+			expect(title()).toBe(m.order_transfer_waiting_title());
+
+			const reads = statusReads();
+			await pass(120 * MINUTE);
+			expect(statusReads()).toBe(reads);
+		});
+
+		it("opens the bank details again", async () => {
+			apiSays(WAITING);
+			POST.mockResolvedValue(ok(CHECKOUT));
+			await open();
+			await click(m.order_pay_bank_details());
+
+			expect(POST).toHaveBeenCalledExactlyOnceWith(
+				...posted("/order/pay", { method: "transfer" }),
+			);
+			expect(leaveFor).toHaveBeenCalledExactlyOnceWith(CHECKOUT.checkoutUrl);
+		});
+
+		it("polls again once the money has arrived at Mollie", async () => {
+			apiSays(WAITING);
+			POST.mockResolvedValue(failed(409, "PAYMENT_UNDER_WAY"));
+			await open();
+			await click(m.order_pay_bank_details());
+			expect(title()).toBe(m.order_payment_processing_title());
+
+			apiSays({ status: "paid", paymentStatus: "paid" });
+			await pass(3_000);
+			expect(title()).toBe(m.order_paid_title());
+		});
+
+		it("warns whoever cancels that the money may be on its way", async () => {
+			apiSays(WAITING);
+			POST.mockResolvedValue({ response: new Response(null, { status: 204 }) });
+			await open();
+			await click(m.order_cancel());
+			expect(screen.getByText(m.order_cancel_transfer())).toBeDefined();
+			expect(screen.queryByText(m.order_cancel_open())).toBeNull();
+
+			// Mollie hasn't heard of it yet
+			apiSays({ ...WAITING, status: "cancelled" });
+			await click(m.order_cancel_submit());
+			expect(title()).toBe(m.order_cancelled_title());
+			expect(screen.getByRole("status").textContent).toBe(
+				m.order_transfer_cancelled_text(),
+			);
+			const reads = statusReads();
+			await pass(60 * MINUTE);
+			expect(statusReads()).toBe(reads);
+		});
+
+		it("asks for no more money once the day is over", async () => {
+			vi.setSystemTime("2026-12-15T22:59:00Z");
+			apiSays(WAITING);
+			await open();
+			expect(button(m.order_pay_bank_details())).toBeDefined();
+
+			await pass(MINUTE);
+			expect(title()).toBe(m.order_transfer_overdue_title());
+			expect(
+				screen.queryByRole("button", { name: m.order_pay_bank_details() }),
+			).toBeNull();
+			expect(button(m.order_cancel())).toBeDefined();
+			expect(button(m.order_check_again())).toBeDefined();
+			expect(statusReads()).toBe(1);
+		});
+
+		it("doesn't promise the money back once it has expired, since it can still pay the order", async () => {
+			apiSays({ ...WAITING, status: "expired", paymentStatus: "expired" });
+			await open();
+
+			expect(title()).toBe(m.order_expired_title());
+			expect(screen.getByRole("status").textContent).toBe(
+				m.order_transfer_expired_text(),
+			);
+			expect(m.order_transfer_expired_text()).toContain(
+				"bestell nicht gleich neu",
+			);
+		});
+	});
+
 	describe("cancelling", () => {
 		it("asks first, and warns about Mollie's open page", async () => {
 			POST.mockResolvedValue({ response: new Response(null, { status: 204 }) });
@@ -660,7 +1084,7 @@ describe("Order", () => {
 
 		expect(title()).toBe(m.invalid_link_title());
 		await pass(5 * MINUTE);
-		expect(GET).toHaveBeenCalledTimes(1);
+		expect(statusReads()).toBe(1);
 	});
 
 	it("says that the link is wrong when a click finds no order", async () => {

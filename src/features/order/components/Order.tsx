@@ -4,10 +4,10 @@ import { Button } from "#/components/ui/button";
 import { AuthCard } from "#/features/account/components/AuthCard";
 import { Notice } from "#/features/account/components/Notice";
 import { errorMessage } from "#/lib/api/error-message";
-import { isApiError } from "#/lib/api/errors";
 import { m } from "#/paraglide/messages";
 import { useOrder } from "../hooks/useOrder";
-import { formatCents } from "../lib/format";
+import { formatCents, formatDay } from "../lib/format";
+import { isTransferOpen } from "../lib/transfer";
 import { VIEW_TEXT } from "../lib/viewText";
 import type { OrderAccess } from "../types";
 import { CancelOrderDialog } from "./CancelOrderDialog";
@@ -15,6 +15,7 @@ import { OrderContact } from "./OrderContact";
 import { OrderFacts } from "./OrderFacts";
 import { OrderNotFound } from "./OrderNotFound";
 import { PayButton } from "./PayButton";
+import { PaymentChoice } from "./PaymentChoice";
 
 interface OrderProps {
 	access: OrderAccess;
@@ -29,6 +30,10 @@ export function Order({ access }: OrderProps) {
 		statusError,
 		clickError,
 		checkoutUrl,
+		canTransfer,
+		isChoiceLoading,
+		method,
+		pickMethod,
 		isPaying,
 		isCancelling,
 		isBusy,
@@ -41,7 +46,7 @@ export function Order({ access }: OrderProps) {
 
 	if (isUnknown) return <OrderNotFound />;
 
-	const checkAgainButton = hasStopped && (
+	const checkAgainButton = (
 		<Button variant="outline" disabled={isChecking} onClick={checkAgain}>
 			{m.order_check_again()}
 		</Button>
@@ -56,7 +61,7 @@ export function Order({ access }: OrderProps) {
 					) : (
 						<p className="m-0 text-moon-dim">{m.state_loading()}</p>
 					)}
-					{checkAgainButton}
+					{hasStopped && checkAgainButton}
 				</div>
 			</AuthCard>
 		);
@@ -64,15 +69,15 @@ export function Order({ access }: OrderProps) {
 
 	const { title, text } = VIEW_TEXT[view.kind];
 	const amount = formatCents(order.refund?.amountCents ?? 0);
+	const date = order.transferDueDate ? formatDay(order.transferDueDate) : "";
 	const showsClickError =
-		clickError !== null && (view.cancel || view.kind === "payment_processing");
-
+		clickError && (view.cancel || view.kind === "payment_processing");
 	const canOnlyWait = view.live && !view.pay && !view.orderAgain && !hasStopped;
 
 	return (
 		<AuthCard
 			title={title()}
-			intro={<output>{text({ amount })}</output>}
+			intro={<output>{text({ amount, date })}</output>}
 			footer={<OrderContact />}
 		>
 			<div className="flex flex-col gap-5">
@@ -85,13 +90,7 @@ export function Order({ access }: OrderProps) {
 					isHeld={view.cancel}
 					msLeft={msLeft}
 				/>
-				{showsClickError && (
-					<Notice>
-						{isApiError(clickError, "BAD_GATEWAY")
-							? m.order_error_payment_service()
-							: errorMessage(clickError)}
-					</Notice>
-				)}
+				{showsClickError && <Notice>{clickError}</Notice>}
 				{statusError && (
 					<Notice>
 						{m.order_error_stale()} {errorMessage(statusError)}
@@ -102,18 +101,33 @@ export function Order({ access }: OrderProps) {
 						{m.order_checking_stopped()}
 					</p>
 				)}
-				{checkAgainButton}
+				{hasStopped && checkAgainButton}
+				{canTransfer && (
+					<PaymentChoice
+						method={method}
+						disabled={isBusy}
+						onPick={pickMethod}
+					/>
+				)}
 				{view.pay && (
 					<PayButton
 						kind={view.pay}
+						method={method}
 						checkoutUrl={checkoutUrl}
 						isPaying={isPaying}
-						disabled={isBusy}
+						disabled={isBusy || isChoiceLoading}
 						onPay={startPayment}
 					/>
 				)}
+				{view.checkable && !hasStopped && checkAgainButton}
+				{view.kind === "transfer_waiting" && (
+					<p className="m-0 text-sm text-moon-dim">
+						{m.order_transfer_switch()}
+					</p>
+				)}
 				{view.cancel && (
 					<CancelOrderDialog
+						isTransfer={isTransferOpen(order)}
 						isCancelling={isCancelling}
 						disabled={isBusy}
 						onConfirm={cancelOrder}

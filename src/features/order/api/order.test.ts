@@ -19,6 +19,7 @@ function answer(
 			reservedUntil: "2026-12-01T12:30:00.000Z",
 			totalCents: 4500,
 			paymentStatus: null,
+			transferDueDate: null,
 			refund: null,
 			...order,
 		},

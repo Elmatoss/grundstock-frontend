@@ -7,6 +7,7 @@ import { editionListQueryOptions } from "../api/editions";
 import { orderQueryOptions } from "../api/orders";
 import { formatMoment } from "../lib/moment";
 import { BackToOrders } from "./BackToOrders";
+import { CancelTransfer } from "./CancelTransfer";
 import { OrderBuyer } from "./OrderBuyer";
 import { OrderHistory } from "./OrderHistory";
 import { OrderLines } from "./OrderLines";
@@ -54,6 +55,7 @@ export function OrderDetailPage() {
 					<Notice>{m.admin_stale()}</Notice>
 				)}
 				<RecordPayment key={order.id} order={order} />
+				<CancelTransfer key={`cancel-${order.id}`} order={order} />
 			</div>
 
 			<OrderLines lines={order.lines} />

@@ -44,9 +44,9 @@ function TermsDe() {
 				beiden Fällen schuldest du uns nichts.
 			</p>
 			<p>
-				Kommt dein Geld erst nach Ablauf der Frist an, bekommst du deine Tickets
-				trotzdem, solange noch alles frei ist. Sonst erstatten wir dir den
-				vollen Betrag.
+				Kommt dein Geld erst nach Ablauf der Frist an, können wir deine
+				Bestellung noch annehmen, solange alles frei ist. Tun wir das nicht,
+				bekommst du den vollen Betrag zurück.
 			</p>
 			<p>
 				Alle Preise enthalten die gesetzliche Mehrwertsteuer. Versandkosten gibt
@@ -141,9 +141,9 @@ function TermsEn() {
 				nothing.
 			</p>
 			<p>
-				If your money only arrives after the time has run out, you still get
-				your tickets as long as everything is still available. Otherwise we
-				refund the full amount.
+				If your money only arrives after the time has run out, we can still
+				accept your order as long as everything is available. If we don't, you
+				get the full amount back.
 			</p>
 			<p>All prices include VAT. There are no shipping costs.</p>
 

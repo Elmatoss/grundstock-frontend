@@ -2,11 +2,18 @@ import { mutationOptions, queryOptions } from "@tanstack/react-query";
 import type { Account } from "#/features/account/api/account";
 import { api } from "#/lib/api/client";
 import { isApiError, unwrap } from "#/lib/api/errors";
-import { nextCheckMs } from "../lib/sale";
-import type { OrderBody, ProductsAnswer, ShiftRequirement } from "../types";
+import { msUntilNext, nextCheckMs } from "../lib/sale";
+import type {
+	AnswerTime,
+	EditionAnswer,
+	OrderBody,
+	ProductsAnswer,
+	ShiftRequirement,
+} from "../types";
 
 export const shopKeys = {
 	all: ["shop"] as const,
+	edition: ["shop", "edition"] as const,
 	products: ["shop", "products"] as const,
 	shifts: (requirement: ShiftRequirement) =>
 		["shop", "shifts", requirement] as const,
@@ -33,6 +40,32 @@ interface OrderRequest {
 	accountId: string | null;
 }
 
+function answerTime(response: Response): AnswerTime {
+	const receivedAt = Date.now();
+	const serverTime = Date.parse(response.headers.get("Date") ?? "");
+	return {
+		serverTime: Number.isNaN(serverTime) ? receivedAt : serverTime,
+		receivedAt,
+	};
+}
+
+/** The edition the shop sells for, or null while none is published. Browser only, like the products. */
+export const currentEditionQueryOptions = queryOptions({
+	queryKey: shopKeys.edition,
+	queryFn: async (): Promise<EditionAnswer | null> => {
+		const result = await api.GET("/edition/current", {
+			signal: AbortSignal.timeout(LIST_TIMEOUT_MS),
+		});
+		if (result.response.status === 404) return null;
+		return { edition: unwrap(result), ...answerTime(result.response) };
+	},
+	// Again once transfers end
+	refetchInterval: ({ state: { data } }) =>
+		data?.edition.transferEndsAt
+			? msUntilNext([data.edition.transferEndsAt], data, Date.now())
+			: false,
+});
+
 /**
  * What the shop lists, or null while no edition is published. Browser only, like the shifts: what's
  * left has to be fresh, and a limit by IP would count every visitor as the Worker's.
@@ -44,13 +77,9 @@ export const shopProductsQueryOptions = queryOptions({
 			signal: AbortSignal.timeout(LIST_TIMEOUT_MS),
 		});
 		if (result.response.status === 404) return null;
-		const products = unwrap(result);
-		const receivedAt = Date.now();
-		const serverTime = Date.parse(result.response.headers.get("Date") ?? "");
 		return {
-			products,
-			serverTime: Number.isNaN(serverTime) ? receivedAt : serverTime,
-			receivedAt,
+			products: unwrap(result),
+			...answerTime(result.response),
 			spread: Math.random(),
 		};
 	},

@@ -34,6 +34,7 @@ const payment = (
 	status,
 	amountCents: 4500,
 	paidAt: status === "paid" ? MOVED : null,
+	dueDate: null,
 	refunds,
 });
 

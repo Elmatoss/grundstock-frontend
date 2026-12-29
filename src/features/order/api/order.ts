@@ -1,5 +1,5 @@
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
-import { api } from "#/lib/api/client";
+import { api, type Schemas } from "#/lib/api/client";
 import { unwrap } from "#/lib/api/errors";
 import { mayAsk } from "../lib/polling";
 import type { OrderAccess, OrderAnswer, OrderStatus } from "../types";
@@ -71,11 +71,11 @@ export function orderStatusQueryOptions(access: OrderAccess) {
 // networkMode "always": offline, a click fails right away instead of being sent whenever the
 // connection is back
 
-/** Answers Mollie's page to pay on, the same one while it's open (D55). */
+/** Answers Mollie's page to pay on, the same one while it's open (D55), a transfer's for either method. */
 export const payOrderMutationOptions = mutationOptions({
 	mutationKey: [...orderKeys.all, "pay"],
 	networkMode: "always",
-	mutationFn: async (body: OrderAccess) =>
+	mutationFn: async (body: Schemas["OrderPayDto"]) =>
 		unwrap(
 			await api.POST("/order/pay", {
 				body,
