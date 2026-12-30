@@ -3,7 +3,9 @@ import {
 	type QueryClient,
 	queryOptions,
 } from "@tanstack/react-query";
-import { adminKeys } from "#/features/admin/api/keys";
+import { adminKeys, readTimeout } from "#/features/admin/api/keys";
+import { orderKeys } from "#/features/order/api/order";
+import { ticketKeys } from "#/features/ticket/api/ticket";
 import { api, type Schemas } from "#/lib/api/client";
 import { unwrap } from "#/lib/api/errors";
 
@@ -33,10 +35,49 @@ export function refreshAccount(client: QueryClient) {
 	return client.fetchQuery({ ...accountQueryOptions, staleTime: 0 });
 }
 
+const ONLY_SIGNED_IN = [
+	adminKeys.all,
+	ticketKeys.ofAccounts,
+	orderKeys.ofAccounts,
+];
+
+function forgetWhatItSaw(client: QueryClient) {
+	for (const queryKey of ONLY_SIGNED_IN) client.removeQueries({ queryKey });
+}
+
 /** After the session ended: nobody is signed in, and what only it could see is gone. */
 export function forgetAccount(client: QueryClient) {
 	client.setQueryData(accountKeys.session, null);
-	client.removeQueries({ queryKey: adminKeys.all });
+	forgetWhatItSaw(client);
+}
+
+/**
+ * What the API answers for the account the page shows. Another tab may have signed in as somebody else
+ * since, and the answer doesn't say whose it is. Sent together, both requests carry the same session.
+ */
+export async function askFor<Result extends { response: Response }>(
+	client: QueryClient,
+	accountId: string,
+	ask: (signal: AbortSignal) => Promise<Result>,
+): Promise<Result> {
+	const signal = readTimeout();
+	const answer = ask(signal);
+	// Whose session it is counts even if this hangs or fails
+	answer.catch(() => {});
+	const current = unwrap(await api.GET("/account", { signal }));
+	if (current.id !== accountId) {
+		const shown = client.getQueryData<Account | null>(accountKeys.session);
+		if (shown?.id === accountId) {
+			forgetWhatItSaw(client);
+			client.setQueryData(accountKeys.session, current);
+		} else {
+			// This tab has signed out meanwhile, or knows already and shows the other account's
+			client.removeQueries({ queryKey: ticketKeys.ofAccount(accountId) });
+			client.removeQueries({ queryKey: orderKeys.ofAccount(accountId) });
+		}
+		throw new Error("Signed in as somebody else");
+	}
+	return answer;
 }
 
 // Ends the account's other sessions; this browser stays signed in

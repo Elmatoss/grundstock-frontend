@@ -88,6 +88,32 @@ describe.each<PageLocale>(["de", "en"])("DatenschutzPage in %s", (locale) => {
 		expect(text).toMatch(/höchstens drei am Tag|at most three bank transfers/);
 	});
 
+	it("says that the buyer sees a holder's address, also a new holder's", async () => {
+		const buyerSees =
+			/In ihrem Konto sieht sie außerdem deine E-Mail-Adresse|In their account they also see your email address/;
+		const alsoLater =
+			/auch, wenn das Ticket erst später an dich weitergegeben wurde|also applies if the ticket was only passed on to you later/;
+		// Section 7 says who sees an account's data
+		const exception =
+			/Deine E-Mail-Adresse sieht außerdem, wer ein Ticket bestellt hat|Whoever ordered a ticket that is now yours also sees your email address/;
+		const { text } = await open("staging", locale);
+		expect(text).toMatch(buyerSees);
+		expect(text).toMatch(alsoLater);
+		expect(text).toMatch(exception);
+		cleanup();
+		expect((await open("without-shop", locale)).text).not.toMatch(exception);
+	});
+
+	it("says who entered a holder's details, and that addresses are counted", async () => {
+		const { text } = await open("staging", locale);
+		expect(text).toMatch(
+			/das Ticket bestellt oder an dich weitergegeben hat|who ordered the ticket or passed it on to you/,
+		);
+		expect(text).toMatch(
+			/auch je E-Mail-Adresse, die du dabei angibst|also count per email address you enter/,
+		);
+	});
+
 	it("says that names outlive a deleted account only where we sell tickets", async () => {
 		const stays = /Namen darauf bleiben|names on them remain/;
 		expect((await open("without-shop", locale)).text).not.toMatch(stays);

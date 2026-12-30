@@ -2,6 +2,9 @@ import type { Schemas } from "#/lib/api/client";
 
 export type OrderStatus = Schemas["OrderStatusDto"];
 
+/** An order as the account that placed it sees it. */
+export type AccountOrder = Schemas["AccountOrderDto"];
+
 /** What the order's link carries: who has both may see, pay and cancel it. */
 export type OrderAccess = Schemas["OrderStatusQueryDto"];
 

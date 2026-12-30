@@ -1,4 +1,5 @@
 import { Link, Outlet } from "@tanstack/react-router";
+import { TabLink } from "#/components/TabLink";
 import { m } from "#/paraglide/messages";
 
 const API_URL = import.meta.env.VITE_API_URL;
@@ -21,18 +22,9 @@ export function AdminLayout() {
 			<div className="flex flex-wrap items-center justify-between gap-4 border-b border-border">
 				<nav aria-label={m.admin_title()} className="flex flex-wrap gap-6">
 					{TABS.map(({ to, label, ...tab }) => (
-						<Link
-							key={to}
-							to={to}
-							activeOptions={{ exact: "exact" in tab, includeSearch: false }}
-							className="border-b-2 py-3 text-sm font-semibold no-underline"
-							activeProps={{ className: "border-glow text-moon" }}
-							inactiveProps={{
-								className: "border-transparent text-moon-dim hover:text-moon",
-							}}
-						>
+						<TabLink key={to} to={to} exact={"exact" in tab}>
 							{label()}
-						</Link>
+						</TabLink>
 					))}
 				</nav>
 				<nav aria-label={m.admin_tools()} className="flex flex-wrap gap-3 pb-2">

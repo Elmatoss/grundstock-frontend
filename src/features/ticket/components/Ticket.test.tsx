@@ -18,17 +18,34 @@ import {
 	render,
 	screen,
 } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+	button,
+	click,
+	field,
+	lost,
+	ok,
+	refused,
+	type,
+} from "#/features/admin/testing";
 import { getContext } from "#/integrations/tanstack-query/root-provider";
 import { m } from "#/paraglide/messages";
 import { Route as TicketRoute } from "#/routes/ticket";
+import { ticketKeys } from "../api/ticket";
 import type { ManagedTicket } from "../types";
 import { QrCode } from "./QrCode";
 import { Ticket } from "./Ticket";
 
-const { GET } = vi.hoisted(() => ({ GET: vi.fn() }));
-vi.mock("#/lib/api/client", () => ({ api: { GET } }));
+const { GET, PUT } = vi.hoisted(() => ({ GET: vi.fn(), PUT: vi.fn() }));
+vi.mock("#/lib/api/client", () => ({ api: { GET, PUT } }));
+vi.mock("@tanstack/react-router", async (original) => ({
+	...(await original<typeof import("@tanstack/react-router")>()),
+	Link: ({ to, children }: { to: string; children: ReactNode }) => (
+		<a href={to}>{children}</a>
+	),
+}));
 
 const TOKEN = "secret-token";
 const MINUTE = 60_000;
@@ -324,6 +341,21 @@ describe("Ticket", () => {
 		expect(qrCode()).not.toBeNull();
 	});
 
+	it("doesn't bring a dead link's QR code back when it's opened again without a connection", async () => {
+		const client = newClient();
+		apiSays();
+		const { unmount } = await open(client);
+		apiFails(400, "INVALID_TOKEN");
+		await comeBack();
+		unmount();
+		await pass(10 * MINUTE);
+		apiIsGone();
+		await open(client);
+
+		expect(title()).toBe(m.invalid_link_title());
+		expect(qrCode()).toBeNull();
+	});
+
 	it("keeps the QR code when asking again fails", async () => {
 		apiSays();
 		await open();
@@ -390,6 +422,333 @@ describe("Ticket", () => {
 		await reconnect();
 		expect(GET).toHaveBeenCalledTimes(2);
 		expect(qrCode()).not.toBeNull();
+	});
+});
+
+describe("changing who the ticket is for, by its link", () => {
+	const NEW_EMAIL = "nora@example.com";
+	const isDead = () => apiFails(400, "INVALID_TOKEN");
+
+	beforeEach(() => {
+		vi.useFakeTimers();
+		GET.mockReset();
+		PUT.mockReset().mockResolvedValue(ok(undefined, 204));
+		apiSays();
+	});
+	afterEach(() => {
+		cleanup();
+		focusManager.setFocused(undefined);
+		onlineManager.setOnline(true);
+		vi.useRealTimers();
+	});
+
+	function rename() {
+		type(m.field_first_name(), " Nora ");
+		type(m.field_last_name(), "Neu");
+	}
+
+	/** Sends another address, and the link does `next` from then on. */
+	async function passOn(
+		next: () => void,
+		answer: () => unknown = () => ok(undefined, 204),
+	) {
+		await click(m.ticket_change());
+		rename();
+		type(m.field_email(), NEW_EMAIL);
+		PUT.mockImplementation(async () => {
+			next();
+			return answer();
+		});
+		await click(m.ticket_change_submit_email());
+	}
+
+	it("changes the name, without an address, and keeps the QR code", async () => {
+		await open();
+		await click(m.ticket_change());
+		expect(field(m.field_first_name()).value).toBe("Vera");
+		expect(field(m.field_email()).value).toBe("");
+		rename();
+		apiSays({ holder: { firstName: "Nora", lastName: "Neu" } });
+		await click(m.ticket_change_submit());
+
+		expect(PUT).toHaveBeenCalledExactlyOnceWith("/ticket/manage/holder", {
+			body: { firstName: "Nora", lastName: "Neu", token: TOKEN },
+			signal: expect.any(AbortSignal),
+		});
+		expect(screen.queryByRole("dialog")).toBeNull();
+		expect(text()).toContain("Nora Neu");
+		expect(text()).toContain(m.ticket_change_done_name());
+		expect(qrCode()).not.toBeNull();
+		expect(GET).toHaveBeenCalledTimes(2);
+	});
+
+	it("says what stops working before it sends an address", async () => {
+		await open();
+		await click(m.ticket_change());
+		expect(text()).not.toContain(m.ticket_change_warning());
+		type(m.field_email(), NEW_EMAIL);
+
+		expect(text()).toContain(m.ticket_change_warning());
+		expect(button(m.ticket_change_submit_email())).toBeDefined();
+		expect(PUT).not.toHaveBeenCalled();
+	});
+
+	it("takes the ticket away once it went to another address", async () => {
+		const client = newClient();
+		const others = { ...TICKET, code: "OTHER0000001" };
+		client.setQueryData(ticketKeys.managed("another-ticket"), others);
+		client.setQueryData(ticketKeys.managed("the-buyers-link"), TICKET);
+		client.setQueryData(ticketKeys.ofAccount("a"), [TICKET]);
+		await open(client);
+		await passOn(isDead);
+
+		expect(PUT).toHaveBeenCalledExactlyOnceWith("/ticket/manage/holder", {
+			body: {
+				firstName: "Nora",
+				lastName: "Neu",
+				email: NEW_EMAIL,
+				token: TOKEN,
+			},
+			signal: expect.any(AbortSignal),
+		});
+		expect(title()).toBe(m.ticket_passed_on_title());
+		expect(text()).toContain(m.ticket_passed_on_text({ email: NEW_EMAIL }));
+		expect(
+			screen.getByRole("link", { name: m.ticket_to_account() }),
+		).toHaveProperty("pathname", "/konto/tickets");
+		expect(qrCode()).toBeNull();
+		// Nothing shows the old code any more, and other tickets stay
+		expect(JSON.stringify(client.getQueriesData({}))).not.toContain(
+			TICKET.code,
+		);
+		expect(client.getQueryData(ticketKeys.managed("another-ticket"))).toBe(
+			others,
+		);
+	});
+
+	it("says the ordinary thing about the dead link once the page is opened anew", async () => {
+		const { unmount } = await open();
+		await passOn(isDead);
+		unmount();
+		await open();
+
+		expect(title()).toBe(m.invalid_link_title());
+		expect(text()).toContain(m.ticket_not_found_text());
+		expect(
+			screen.getAllByRole("link").map((link) => link.getAttribute("href")),
+		).toEqual(expect.arrayContaining(["/konto/tickets", "/ticket/code"]));
+	});
+
+	it("keeps the QR code if the ticket went to that address before", async () => {
+		await open();
+		await passOn(() =>
+			apiSays({ holder: { firstName: "Nora", lastName: "Neu" } }),
+		);
+
+		expect(qrCode()).not.toBeNull();
+		expect(text()).toContain(m.ticket_change_done_same({ email: NEW_EMAIL }));
+	});
+
+	it("doesn't take a link that's dead for another reason for passed on", async () => {
+		await open();
+		await passOn(() =>
+			apiSays({ holder: { firstName: "Nora", lastName: "Neu" } }),
+		);
+		await passOn(isDead, () => refused(400, "INVALID_TOKEN"));
+		await click(m.admin_cancel());
+
+		expect(title()).toBe(m.invalid_link_title());
+		expect(text()).not.toContain(NEW_EMAIL);
+	});
+
+	it("says nothing about a change any more once the ticket is cancelled", async () => {
+		await open();
+		await passOn(() => apiSays({ status: "cancelled", shift: null }));
+
+		expect(title()).toBe(m.ticket_cancelled_title());
+		expect(text()).not.toContain(NEW_EMAIL);
+	});
+
+	it("doesn't show the old QR code while it can't ask, and goes on once it can", async () => {
+		await open();
+		await passOn(apiIsGone);
+		expect(qrCode()).toBeNull();
+		expect(text()).toContain(m.ticket_change_checking({ email: NEW_EMAIL }));
+
+		isDead();
+		await retry();
+		expect(title()).toBe(m.ticket_passed_on_title());
+	});
+
+	it("doesn't show the old QR code offline", async () => {
+		await open();
+		await passOn(() => onlineManager.setOnline(false));
+
+		expect(qrCode()).toBeNull();
+		expect(text()).toContain(m.ticket_change_checking({ email: NEW_EMAIL }));
+	});
+
+	describe("when no answer comes", () => {
+		it("takes a dead link as a sign that it was changed", async () => {
+			await open();
+			await passOn(isDead, lost);
+
+			expect(title()).toBe(m.ticket_passed_on_likely_title());
+			expect(text()).toContain(
+				m.ticket_passed_on_likely_text({ email: NEW_EMAIL }),
+			);
+			expect(PUT).toHaveBeenCalledOnce();
+		});
+
+		it("says that it wasn't changed so far if the ticket is as before", async () => {
+			await open();
+			await passOn(
+				() => apiSays(),
+				() => refused(500, "INTERNAL"),
+			);
+
+			expect(text()).toContain(m.ticket_change_not_made());
+			expect(qrCode()).not.toBeNull();
+			expect(PUT).toHaveBeenCalledOnce();
+
+			// It got through after all
+			isDead();
+			await comeBack();
+			expect(qrCode()).toBeNull();
+			expect(title()).toBe(m.invalid_link_title());
+		});
+
+		it("still takes it for changed if only the next try finds the link dead", async () => {
+			await open();
+			await passOn(() => apiSays(), lost);
+			expect(text()).toContain(m.ticket_change_not_made());
+			await passOn(isDead, () => refused(400, "INVALID_TOKEN"));
+			await click(m.admin_cancel());
+
+			expect(title()).toBe(m.ticket_passed_on_likely_title());
+		});
+
+		it("goes by the name if the link still works", async () => {
+			await open();
+			await passOn(
+				() => apiSays({ holder: { firstName: "Nora", lastName: "Neu" } }),
+				lost,
+			);
+
+			expect(text()).toContain(m.ticket_change_done_same({ email: NEW_EMAIL }));
+		});
+
+		it("shows no QR code as long as nobody knows whether it's valid", async () => {
+			await open();
+			await passOn(apiIsGone, lost);
+
+			expect(qrCode()).toBeNull();
+			expect(text()).toContain(m.ticket_change_no_answer());
+			expect(PUT).toHaveBeenCalledOnce();
+		});
+
+		it("keeps the dialog open after a name, which can be sent again", async () => {
+			await open();
+			await click(m.ticket_change());
+			rename();
+			PUT.mockImplementationOnce(lost);
+			await click(m.ticket_change_submit());
+			expect(screen.getByRole("dialog").textContent).toContain(
+				m.ticket_change_unknown(),
+			);
+
+			await click(m.ticket_change_submit());
+			expect(PUT).toHaveBeenCalledTimes(2);
+			expect(text()).toContain(m.ticket_change_done_name());
+		});
+	});
+
+	it.each([
+		["the link", 400, "INVALID_TOKEN", m.ticket_change_refused_link],
+		["a cancelled ticket", 409, "CONFLICT", m.ticket_change_refused_cancelled],
+		["a mail", 409, "MAIL_UNDER_WAY", m.ticket_change_refused_mail],
+		["the limit", 429, "TOO_MANY_REQUESTS", m.ticket_change_refused_limit],
+	])("says why nothing was changed, and sends nothing again: %s", async (_, status, code, message) => {
+		await open();
+		await passOn(
+			() => {},
+			() => refused(status, code),
+		);
+
+		expect(screen.getByRole("dialog").textContent).toContain(message());
+		expect(field(m.field_email()).value).toBe(NEW_EMAIL);
+		expect(PUT).toHaveBeenCalledOnce();
+	});
+
+	it("says how long the limit lasts", async () => {
+		await open();
+		await passOn(
+			() => {},
+			() => ({
+				error: { errorCode: "TOO_MANY_REQUESTS" },
+				response: new Response(null, {
+					status: 429,
+					headers: { "Retry-After": "1200" },
+				}),
+			}),
+		);
+
+		expect(text()).toContain(
+			m.ticket_change_refused_limit_wait({ minutes: 20 }),
+		);
+	});
+
+	it("shows the ticket as it is now, behind a refusal that says it's another", async () => {
+		await open();
+		await passOn(
+			() => apiSays({ status: "cancelled", shift: null }),
+			() => refused(409, "CONFLICT"),
+		);
+		await click(m.admin_cancel());
+
+		expect(title()).toBe(m.ticket_cancelled_title());
+		expect(qrCode()).toBeNull();
+		expect(
+			screen.queryByRole("button", { name: m.ticket_change() }),
+		).toBeNull();
+	});
+
+	it("marks the field the API refused", async () => {
+		await open();
+		await passOn(
+			() => {},
+			() => refused(400, "VALIDATION_FAILED", ["email"]),
+		);
+
+		expect(field(m.field_email()).getAttribute("aria-invalid")).toBe("true");
+		type(m.field_email(), "nora@example.org");
+		await pass();
+		expect(field(m.field_email()).getAttribute("aria-invalid")).toBeNull();
+	});
+
+	it("sends a second click's change only once", async () => {
+		await open();
+		await click(m.ticket_change());
+		type(m.field_email(), NEW_EMAIL);
+		PUT.mockReturnValue(new Promise(() => {}));
+		const submit = button(m.ticket_change_submit_email());
+		act(() => {
+			submit.click();
+			submit.click();
+		});
+		await pass();
+
+		expect(PUT).toHaveBeenCalledOnce();
+		expect(field(m.field_email()).disabled).toBe(true);
+	});
+
+	it("offers no change of a cancelled ticket", async () => {
+		apiSays({ status: "cancelled" });
+		await open();
+
+		expect(
+			screen.queryByRole("button", { name: m.ticket_change() }),
+		).toBeNull();
 	});
 });
 

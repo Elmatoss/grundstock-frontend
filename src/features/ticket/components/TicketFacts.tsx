@@ -5,9 +5,11 @@ import type { ManagedTicket } from "../types";
 
 interface TicketFactsProps {
 	ticket: ManagedTicket;
+	/** More about the holder, as `dt` and `dd`. */
+	children?: React.ReactNode;
 }
 
-export function TicketFacts({ ticket }: TicketFactsProps) {
+export function TicketFacts({ ticket, children }: TicketFactsProps) {
 	const { status, code, holder, product, shift, edition } = ticket;
 	const isValid = status === "valid";
 
@@ -17,6 +19,7 @@ export function TicketFacts({ ticket }: TicketFactsProps) {
 			<dd className="m-0 text-moon">
 				{holder.firstName} {holder.lastName}
 			</dd>
+			{children}
 			{!isValid && (
 				<>
 					<dt className="text-moon-dim">{m.ticket_product()}</dt>

@@ -8,6 +8,9 @@ export const orderKeys = {
 	all: ["order"] as const,
 	status: ({ reference, token }: OrderAccess) =>
 		["order", "status", reference, token] as const,
+	/** What only an account may see. It goes when the session does (`forgetAccount`). */
+	ofAccounts: ["order", "account"] as const,
+	ofAccount: (accountId: string) => ["order", "account", accountId] as const,
 };
 
 // A phone back from the banking app can hold a dead connection, which the browser gives up only

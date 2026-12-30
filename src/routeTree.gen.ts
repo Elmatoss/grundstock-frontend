@@ -29,10 +29,14 @@ import { Route as AuthRouteRouteImport } from './routes/_auth/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ArchivIndexRouteImport } from './routes/archiv.index'
 import { Route as TicketsEinladungRouteImport } from './routes/tickets_.einladung'
+import { Route as TicketCodeRouteImport } from './routes/ticket_.code'
 import { Route as ArtistsSlugRouteImport } from './routes/artists.$slug'
-import { Route as ProtectedKontoRouteImport } from './routes/_protected/konto'
+import { Route as ProtectedKontoRouteRouteImport } from './routes/_protected/konto/route'
 import { Route as ProtectedAdminRouteRouteImport } from './routes/_protected/_admin/route'
 import { Route as ArchivYearIndexRouteImport } from './routes/archiv.$year.index'
+import { Route as ProtectedKontoIndexRouteImport } from './routes/_protected/konto/index'
+import { Route as ProtectedKontoTicketsRouteImport } from './routes/_protected/konto/tickets'
+import { Route as ProtectedKontoBestellungenRouteImport } from './routes/_protected/konto/bestellungen'
 import { Route as AuthKontoRegistrierungBestaetigenRouteImport } from './routes/_auth/konto/registrierung-bestaetigen'
 import { Route as AuthKontoRegistrierenRouteImport } from './routes/_auth/konto/registrieren'
 import { Route as AuthKontoPasswortZuruecksetzenRouteImport } from './routes/_auth/konto/passwort-zuruecksetzen'
@@ -152,12 +156,17 @@ const TicketsEinladungRoute = TicketsEinladungRouteImport.update({
   path: '/tickets/einladung',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TicketCodeRoute = TicketCodeRouteImport.update({
+  id: '/ticket_/code',
+  path: '/ticket/code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ArtistsSlugRoute = ArtistsSlugRouteImport.update({
   id: '/artists/$slug',
   path: '/artists/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ProtectedKontoRoute = ProtectedKontoRouteImport.update({
+const ProtectedKontoRouteRoute = ProtectedKontoRouteRouteImport.update({
   id: '/konto',
   path: '/konto',
   getParentRoute: () => ProtectedRouteRoute,
@@ -171,6 +180,22 @@ const ArchivYearIndexRoute = ArchivYearIndexRouteImport.update({
   path: '/archiv/$year/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProtectedKontoIndexRoute = ProtectedKontoIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ProtectedKontoRouteRoute,
+} as any)
+const ProtectedKontoTicketsRoute = ProtectedKontoTicketsRouteImport.update({
+  id: '/tickets',
+  path: '/tickets',
+  getParentRoute: () => ProtectedKontoRouteRoute,
+} as any)
+const ProtectedKontoBestellungenRoute =
+  ProtectedKontoBestellungenRouteImport.update({
+    id: '/bestellungen',
+    path: '/bestellungen',
+    getParentRoute: () => ProtectedKontoRouteRoute,
+  } as any)
 const AuthKontoRegistrierungBestaetigenRoute =
   AuthKontoRegistrierungBestaetigenRouteImport.update({
     id: '/konto/registrierung-bestaetigen',
@@ -305,8 +330,9 @@ export interface FileRoutesByFullPath {
   '/timetable': typeof TimetableRoute
   '/verein': typeof VereinRoute
   '/workshops': typeof WorkshopsRoute
-  '/konto': typeof ProtectedKontoRoute
+  '/konto': typeof ProtectedKontoRouteRouteWithChildren
   '/artists/$slug': typeof ArtistsSlugRoute
+  '/ticket/code': typeof TicketCodeRoute
   '/tickets/einladung': typeof TicketsEinladungRoute
   '/archiv/': typeof ArchivIndexRoute
   '/admin': typeof ProtectedAdminAdminRouteRouteWithChildren
@@ -317,6 +343,9 @@ export interface FileRoutesByFullPath {
   '/konto/passwort-zuruecksetzen': typeof AuthKontoPasswortZuruecksetzenRoute
   '/konto/registrieren': typeof AuthKontoRegistrierenRoute
   '/konto/registrierung-bestaetigen': typeof AuthKontoRegistrierungBestaetigenRoute
+  '/konto/bestellungen': typeof ProtectedKontoBestellungenRoute
+  '/konto/tickets': typeof ProtectedKontoTicketsRoute
+  '/konto/': typeof ProtectedKontoIndexRoute
   '/archiv/$year/': typeof ArchivYearIndexRoute
   '/admin/bestellungen': typeof ProtectedAdminAdminBestellungenRouteRouteWithChildren
   '/admin/einladungen': typeof ProtectedAdminAdminEinladungenRoute
@@ -348,8 +377,8 @@ export interface FileRoutesByTo {
   '/timetable': typeof TimetableRoute
   '/verein': typeof VereinRoute
   '/workshops': typeof WorkshopsRoute
-  '/konto': typeof ProtectedKontoRoute
   '/artists/$slug': typeof ArtistsSlugRoute
+  '/ticket/code': typeof TicketCodeRoute
   '/tickets/einladung': typeof TicketsEinladungRoute
   '/archiv': typeof ArchivIndexRoute
   '/konto/anmeldelink': typeof AuthKontoAnmeldelinkRoute
@@ -359,6 +388,9 @@ export interface FileRoutesByTo {
   '/konto/passwort-zuruecksetzen': typeof AuthKontoPasswortZuruecksetzenRoute
   '/konto/registrieren': typeof AuthKontoRegistrierenRoute
   '/konto/registrierung-bestaetigen': typeof AuthKontoRegistrierungBestaetigenRoute
+  '/konto/bestellungen': typeof ProtectedKontoBestellungenRoute
+  '/konto/tickets': typeof ProtectedKontoTicketsRoute
+  '/konto': typeof ProtectedKontoIndexRoute
   '/archiv/$year': typeof ArchivYearIndexRoute
   '/admin/einladungen': typeof ProtectedAdminAdminEinladungenRoute
   '/admin/festivals': typeof ProtectedAdminAdminFestivalsRoute
@@ -393,8 +425,9 @@ export interface FileRoutesById {
   '/verein': typeof VereinRoute
   '/workshops': typeof WorkshopsRoute
   '/_protected/_admin': typeof ProtectedAdminRouteRouteWithChildren
-  '/_protected/konto': typeof ProtectedKontoRoute
+  '/_protected/konto': typeof ProtectedKontoRouteRouteWithChildren
   '/artists/$slug': typeof ArtistsSlugRoute
+  '/ticket_/code': typeof TicketCodeRoute
   '/tickets_/einladung': typeof TicketsEinladungRoute
   '/archiv/': typeof ArchivIndexRoute
   '/_protected/_admin/admin': typeof ProtectedAdminAdminRouteRouteWithChildren
@@ -405,6 +438,9 @@ export interface FileRoutesById {
   '/_auth/konto/passwort-zuruecksetzen': typeof AuthKontoPasswortZuruecksetzenRoute
   '/_auth/konto/registrieren': typeof AuthKontoRegistrierenRoute
   '/_auth/konto/registrierung-bestaetigen': typeof AuthKontoRegistrierungBestaetigenRoute
+  '/_protected/konto/bestellungen': typeof ProtectedKontoBestellungenRoute
+  '/_protected/konto/tickets': typeof ProtectedKontoTicketsRoute
+  '/_protected/konto/': typeof ProtectedKontoIndexRoute
   '/archiv/$year/': typeof ArchivYearIndexRoute
   '/_protected/_admin/admin/bestellungen': typeof ProtectedAdminAdminBestellungenRouteRouteWithChildren
   '/_protected/_admin/admin/einladungen': typeof ProtectedAdminAdminEinladungenRoute
@@ -440,6 +476,7 @@ export interface FileRouteTypes {
     | '/workshops'
     | '/konto'
     | '/artists/$slug'
+    | '/ticket/code'
     | '/tickets/einladung'
     | '/archiv/'
     | '/admin'
@@ -450,6 +487,9 @@ export interface FileRouteTypes {
     | '/konto/passwort-zuruecksetzen'
     | '/konto/registrieren'
     | '/konto/registrierung-bestaetigen'
+    | '/konto/bestellungen'
+    | '/konto/tickets'
+    | '/konto/'
     | '/archiv/$year/'
     | '/admin/bestellungen'
     | '/admin/einladungen'
@@ -481,8 +521,8 @@ export interface FileRouteTypes {
     | '/timetable'
     | '/verein'
     | '/workshops'
-    | '/konto'
     | '/artists/$slug'
+    | '/ticket/code'
     | '/tickets/einladung'
     | '/archiv'
     | '/konto/anmeldelink'
@@ -492,6 +532,9 @@ export interface FileRouteTypes {
     | '/konto/passwort-zuruecksetzen'
     | '/konto/registrieren'
     | '/konto/registrierung-bestaetigen'
+    | '/konto/bestellungen'
+    | '/konto/tickets'
+    | '/konto'
     | '/archiv/$year'
     | '/admin/einladungen'
     | '/admin/festivals'
@@ -527,6 +570,7 @@ export interface FileRouteTypes {
     | '/_protected/_admin'
     | '/_protected/konto'
     | '/artists/$slug'
+    | '/ticket_/code'
     | '/tickets_/einladung'
     | '/archiv/'
     | '/_protected/_admin/admin'
@@ -537,6 +581,9 @@ export interface FileRouteTypes {
     | '/_auth/konto/passwort-zuruecksetzen'
     | '/_auth/konto/registrieren'
     | '/_auth/konto/registrierung-bestaetigen'
+    | '/_protected/konto/bestellungen'
+    | '/_protected/konto/tickets'
+    | '/_protected/konto/'
     | '/archiv/$year/'
     | '/_protected/_admin/admin/bestellungen'
     | '/_protected/_admin/admin/einladungen'
@@ -572,6 +619,7 @@ export interface RootRouteChildren {
   VereinRoute: typeof VereinRoute
   WorkshopsRoute: typeof WorkshopsRoute
   ArtistsSlugRoute: typeof ArtistsSlugRoute
+  TicketCodeRoute: typeof TicketCodeRoute
   TicketsEinladungRoute: typeof TicketsEinladungRoute
   ArchivIndexRoute: typeof ArchivIndexRoute
   ArchivYearIndexRoute: typeof ArchivYearIndexRoute
@@ -720,6 +768,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TicketsEinladungRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ticket_/code': {
+      id: '/ticket_/code'
+      path: '/ticket/code'
+      fullPath: '/ticket/code'
+      preLoaderRoute: typeof TicketCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/artists/$slug': {
       id: '/artists/$slug'
       path: '/artists/$slug'
@@ -731,7 +786,7 @@ declare module '@tanstack/react-router' {
       id: '/_protected/konto'
       path: '/konto'
       fullPath: '/konto'
-      preLoaderRoute: typeof ProtectedKontoRouteImport
+      preLoaderRoute: typeof ProtectedKontoRouteRouteImport
       parentRoute: typeof ProtectedRouteRoute
     }
     '/_protected/_admin': {
@@ -747,6 +802,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/archiv/$year/'
       preLoaderRoute: typeof ArchivYearIndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_protected/konto/': {
+      id: '/_protected/konto/'
+      path: '/'
+      fullPath: '/konto/'
+      preLoaderRoute: typeof ProtectedKontoIndexRouteImport
+      parentRoute: typeof ProtectedKontoRouteRoute
+    }
+    '/_protected/konto/tickets': {
+      id: '/_protected/konto/tickets'
+      path: '/tickets'
+      fullPath: '/konto/tickets'
+      preLoaderRoute: typeof ProtectedKontoTicketsRouteImport
+      parentRoute: typeof ProtectedKontoRouteRoute
+    }
+    '/_protected/konto/bestellungen': {
+      id: '/_protected/konto/bestellungen'
+      path: '/bestellungen'
+      fullPath: '/konto/bestellungen'
+      preLoaderRoute: typeof ProtectedKontoBestellungenRouteImport
+      parentRoute: typeof ProtectedKontoRouteRoute
     }
     '/_auth/konto/registrierung-bestaetigen': {
       id: '/_auth/konto/registrierung-bestaetigen'
@@ -977,14 +1053,29 @@ const ProtectedAdminRouteRouteChildren: ProtectedAdminRouteRouteChildren = {
 const ProtectedAdminRouteRouteWithChildren =
   ProtectedAdminRouteRoute._addFileChildren(ProtectedAdminRouteRouteChildren)
 
+interface ProtectedKontoRouteRouteChildren {
+  ProtectedKontoBestellungenRoute: typeof ProtectedKontoBestellungenRoute
+  ProtectedKontoTicketsRoute: typeof ProtectedKontoTicketsRoute
+  ProtectedKontoIndexRoute: typeof ProtectedKontoIndexRoute
+}
+
+const ProtectedKontoRouteRouteChildren: ProtectedKontoRouteRouteChildren = {
+  ProtectedKontoBestellungenRoute: ProtectedKontoBestellungenRoute,
+  ProtectedKontoTicketsRoute: ProtectedKontoTicketsRoute,
+  ProtectedKontoIndexRoute: ProtectedKontoIndexRoute,
+}
+
+const ProtectedKontoRouteRouteWithChildren =
+  ProtectedKontoRouteRoute._addFileChildren(ProtectedKontoRouteRouteChildren)
+
 interface ProtectedRouteRouteChildren {
   ProtectedAdminRouteRoute: typeof ProtectedAdminRouteRouteWithChildren
-  ProtectedKontoRoute: typeof ProtectedKontoRoute
+  ProtectedKontoRouteRoute: typeof ProtectedKontoRouteRouteWithChildren
 }
 
 const ProtectedRouteRouteChildren: ProtectedRouteRouteChildren = {
   ProtectedAdminRouteRoute: ProtectedAdminRouteRouteWithChildren,
-  ProtectedKontoRoute: ProtectedKontoRoute,
+  ProtectedKontoRouteRoute: ProtectedKontoRouteRouteWithChildren,
 }
 
 const ProtectedRouteRouteWithChildren = ProtectedRouteRoute._addFileChildren(
@@ -1011,6 +1102,7 @@ const rootRouteChildren: RootRouteChildren = {
   VereinRoute: VereinRoute,
   WorkshopsRoute: WorkshopsRoute,
   ArtistsSlugRoute: ArtistsSlugRoute,
+  TicketCodeRoute: TicketCodeRoute,
   TicketsEinladungRoute: TicketsEinladungRoute,
   ArchivIndexRoute: ArchivIndexRoute,
   ArchivYearIndexRoute: ArchivYearIndexRoute,

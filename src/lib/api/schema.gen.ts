@@ -819,6 +819,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/account/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List my orders
+         * @description The orders the signed-in account placed, paid or not, the latest first, with their holders and tickets.
+         *     Paying or cancelling one takes its access token, which only the browser it was placed in has.
+         */
+        get: operations["listAccountOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/edition/{id}/order": {
         parameters: {
             query?: never;
@@ -1094,6 +1115,113 @@ export interface paths {
          * @description The ticket of a manage link, signed in or not, until its edition is over.
          */
         get: operations["getManagedTicket"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ticket/manage/holder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a ticket's holder by its manage link
+         * @description Change the holder of a manage link's ticket, signed in or not, until its edition is over. A new name
+         *     changes nothing else. Another address gives the ticket to that address's account, which is created if
+         *     there is none: it gets a mail with a new link and a new code, and this link and the old code stop
+         *     working. The answer doesn't show the new ones.
+         */
+        put: operations["changeManagedTicketHolder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ticket/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Look up a ticket by its code and email
+         * @description The ticket with this code, for whoever knows its holder's address too, until its edition is over. What
+         *     its manage link shows, for someone who has lost that.
+         */
+        post: operations["lookUpTicket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ticket/lookup/holder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a ticket holder's name by the ticket's code and email
+         * @description Change the name on the ticket with this code, for whoever knows its holder's address too, until its
+         *     edition is over. The address can't be changed this way: that takes the ticket's link or an account.
+         */
+        put: operations["renameTicketHolder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ticket/{id}/holder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a ticket's holder
+         * @description Change the holder of a ticket that the signed-in account holds or ordered, until its edition is over.
+         *     What a new name or address does: `changeManagedTicketHolder`. Without a manage link, the buyer sees the
+         *     new code in `listAccountTickets`.
+         */
+        put: operations["changeTicketHolder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/ticket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List my tickets
+         * @description The tickets the signed-in account holds, and those it ordered for others, until their edition is over.
+         */
+        get: operations["listAccountTickets"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1893,6 +2021,66 @@ export interface components {
             /** @description The order's `accessToken`. */
             token: string;
         };
+        /** @description An order the signed-in account placed. */
+        AccountOrderDto: {
+            /** @description E.g. `GS27-7KQ4M9`. */
+            reference: string;
+            editionYear: number;
+            /** @description `expired` as soon as a `reserved` order's time is up. */
+            status: "awaiting_payment" | "cancelled" | "expired" | "paid" | "refunded" | "reserved";
+            /** @description Gross, the sum of the lines. */
+            totalCents: number;
+            /**
+             * Format: date-time
+             * @description Until then an unpaid order holds its tickets, seats and shift places.
+             */
+            reservedUntil: string;
+            /** @description The day to pay by, in Berlin, while the order waits for a bank transfer; else null. */
+            transferDueDate: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description Who each ticket is for now, also after its holder passed it on. */
+            lines: components["schemas"]["OrderLineDto"][];
+        };
+        OrderHolderDto: {
+            firstName: string;
+            lastName: string;
+            /** @description Null when the ticket goes to the buyer, or once its holder's account is deleted. */
+            email: null | string;
+            shift: null | components["schemas"]["OrderShiftDto"];
+            /** @description Null until the order is paid. */
+            ticket: null | components["schemas"]["OrderTicketDto"];
+        };
+        /** @description One product at one price: a product whose tickets cross a price tier has two lines. */
+        OrderLineDto: {
+            /** Format: uuid */
+            productId: string;
+            /** @description Its name when it was ordered. */
+            productName: components["schemas"]["LocalizedTextDto"];
+            /** @description Gross. */
+            unitPriceCents: number;
+            /** @description In basis points: 700 is 7 %. */
+            vatRateBp: number;
+            /** @description One per ticket or seat. */
+            holders: components["schemas"]["OrderHolderDto"][];
+        };
+        OrderShiftDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description The shift type's. */
+            name: components["schemas"]["LocalizedTextDto"];
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+        };
+        OrderTicketDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description What its QR code holds. */
+            code: string;
+            status: "cancelled" | "valid";
+        };
         OrderBuyerDto: {
             /** Format: uuid */
             userId: string;
@@ -1999,28 +2187,6 @@ export interface components {
             /** @description The admin who did it; null for the buyer, a payment through Mollie, or the reservation's end. */
             changedBy: null | components["schemas"]["OrderAdminDto"];
         };
-        OrderHolderDto: {
-            firstName: string;
-            lastName: string;
-            /** @description Null when the ticket goes to the buyer, or once its holder's account is deleted. */
-            email: null | string;
-            shift: null | components["schemas"]["OrderShiftDto"];
-            /** @description Null until the order is paid. */
-            ticket: null | components["schemas"]["OrderTicketDto"];
-        };
-        /** @description One product at one price: a product whose tickets cross a price tier has two lines. */
-        OrderLineDto: {
-            /** Format: uuid */
-            productId: string;
-            /** @description Its name when it was ordered. */
-            productName: components["schemas"]["LocalizedTextDto"];
-            /** @description Gross. */
-            unitPriceCents: number;
-            /** @description In basis points: 700 is 7 %. */
-            vatRateBp: number;
-            /** @description One per ticket or seat. */
-            holders: components["schemas"]["OrderHolderDto"][];
-        };
         /** @description A mail about the order. What it said isn't in here: it holds the tickets' manage links. */
         OrderMailDto: {
             /** Format: uuid */
@@ -2055,23 +2221,6 @@ export interface components {
             dueDate: null | string;
             /** @description What went back of it, or is about to, the first one first. */
             refunds: components["schemas"]["PaymentRefundDto"][];
-        };
-        OrderShiftDto: {
-            /** Format: uuid */
-            id: string;
-            /** @description The shift type's. */
-            name: components["schemas"]["LocalizedTextDto"];
-            /** Format: date-time */
-            startsAt: string;
-            /** Format: date-time */
-            endsAt: string;
-        };
-        OrderTicketDto: {
-            /** Format: uuid */
-            id: string;
-            /** @description What its QR code holds. */
-            code: string;
-            status: "cancelled" | "valid";
         };
         PaymentRefundDto: {
             /** @description `automatic` is one we made, `manual` one made in Mollie's dashboard. */
@@ -2296,6 +2445,71 @@ export interface components {
         TicketManageQueryDto: {
             /** @description The token of the ticket's manage link. */
             token: string;
+        };
+        ManagedTicketHolderUpdateDto: {
+            firstName: string;
+            lastName: string;
+            /**
+             * Format: email
+             * @description Where the ticket goes. Leave it out unless it changes: every request with one counts towards its limit.
+             */
+            email?: string;
+            /** @description The token of the ticket's manage link. */
+            token: string;
+        };
+        /** @description What opens a ticket without its link. */
+        TicketLookupDto: {
+            /** @description The ticket's code, in any case, with or without spaces and dashes. */
+            code: string;
+            /**
+             * Format: email
+             * @description Its holder's address: the buyer's if the order gave none for them.
+             */
+            email: string;
+        };
+        /** @description Another name for the holder. Another address takes the ticket's link or an account. */
+        TicketHolderRenameDto: {
+            /** @description The ticket's code, in any case, with or without spaces and dashes. */
+            code: string;
+            /**
+             * Format: email
+             * @description Its holder's address: the buyer's if the order gave none for them.
+             */
+            email: string;
+            firstName: string;
+            lastName: string;
+        };
+        /** @description Who a ticket is for from now on. */
+        TicketHolderUpdateDto: {
+            firstName: string;
+            lastName: string;
+            /**
+             * Format: email
+             * @description Where the ticket goes. Leave it out unless it changes: every request with one counts towards its limit.
+             */
+            email?: string;
+        };
+        /** @description A ticket that the signed-in account holds or ordered. */
+        AccountTicketDto: {
+            /** @description What the QR code holds: 12 characters, upper case. */
+            code: string;
+            /** @description A `cancelled` one doesn't get anyone in. */
+            status: "cancelled" | "valid";
+            product: components["schemas"]["TicketProductDto"];
+            /** @description Null for a ticket without a shift, and for a cancelled one. */
+            shift: null | components["schemas"]["TicketShiftDto"];
+            edition: components["schemas"]["TicketEditionDto"];
+            /** Format: uuid */
+            id: string;
+            holder: components["schemas"]["AccountTicketHolderDto"];
+            /** @description Whether the account holds it; false for one it ordered for somebody else. */
+            own: boolean;
+        };
+        AccountTicketHolderDto: {
+            firstName: string;
+            lastName: string;
+            /** @description Their account's; null once that's deleted. */
+            email: null | string;
         };
         /** @description `/health`'s body: the overall status and each check's, never a reason, since the route is public. */
         HealthDto: {
@@ -4686,6 +4900,34 @@ export interface operations {
             };
         };
     };
+    listAccountOrders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountOrderDto"][];
+                };
+            };
+            /** @description `UNAUTHENTICATED`: not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
     listOrders: {
         parameters: {
             query?: {
@@ -5498,6 +5740,257 @@ export interface operations {
             };
             /** @description `TOO_MANY_REQUESTS`: too many requests from this IP; see `Retry-After`. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    changeManagedTicketHolder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManagedTicketHolderUpdateDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `INVALID_TOKEN`: the link is unknown or was replaced, or the edition is over. `VALIDATION_FAILED`: the body doesn't match `ManagedTicketHolderUpdateDto`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `CONFLICT`: the ticket is cancelled. `MAIL_UNDER_WAY`: another address, while a mail with this ticket is still on its way: try again once it's sent or has failed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `TOO_MANY_REQUESTS`: too many changes to this address or from this IP; see `Retry-After`. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    lookUpTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketLookupDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagedTicketDto"];
+                };
+            };
+            /** @description `VALIDATION_FAILED`: the body doesn't match `TicketLookupDto`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `NOT_FOUND`: no ticket has this code and address, or its edition is over. Which of them it is, it never says. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `TOO_MANY_REQUESTS`: too many tries for this address or from this IP; see `Retry-After`. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    renameTicketHolder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketHolderRenameDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `VALIDATION_FAILED`: the body doesn't match `TicketHolderRenameDto`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `NOT_FOUND`: as in `lookUpTicket`. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `CONFLICT`: the ticket is cancelled. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `TOO_MANY_REQUESTS`: as in `lookUpTicket`, with which it counts. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    changeTicketHolder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketHolderUpdateDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `VALIDATION_FAILED`: the id isn't a UUID, or the body doesn't match `TicketHolderUpdateDto`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `UNAUTHENTICATED`: not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such ticket, it's neither the account's nor one it ordered, or its edition is over. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `CONFLICT`: the ticket is cancelled. `MAIL_UNDER_WAY`: another address, while a mail with this ticket is still on its way: try again once it's sent or has failed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `TOO_MANY_REQUESTS`: too many changes to this address, by this account or from this IP; see `Retry-After`. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    listAccountTickets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountTicketDto"][];
+                };
+            };
+            /** @description `UNAUTHENTICATED`: not signed in. */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

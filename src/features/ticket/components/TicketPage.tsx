@@ -11,7 +11,8 @@ export function TicketPage() {
 	return (
 		<main className="page-wrap flex flex-1 justify-center py-16 sm:py-20">
 			<div className="w-full max-w-md">
-				{token ? <Ticket token={token} /> : <TicketNotFound />}
+				{/* What became of a change belongs to one link */}
+				{token ? <Ticket key={token} token={token} /> : <TicketNotFound />}
 			</div>
 		</main>
 	);

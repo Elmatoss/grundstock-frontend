@@ -3,7 +3,7 @@ import { AccountPage } from "#/features/account/components/AccountPage";
 import { seo } from "#/lib/seo";
 import { m } from "#/paraglide/messages";
 
-export const Route = createFileRoute("/_protected/konto")({
+export const Route = createFileRoute("/_protected/konto/")({
 	head: () =>
 		seo({
 			title: `${m.account_title()} — Grundstock Festival`,

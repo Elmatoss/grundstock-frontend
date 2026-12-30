@@ -81,12 +81,15 @@ export function ShopPrivacyDe() {
 			</p>
 			<p>
 				Wie bei der Anmeldung (Abschnitt 7) begrenzen wir zum Schutz vor
-				Missbrauch auch, wie oft man bestellen, eine Zahlung beginnen und
-				Bestellungen oder Tickets abrufen kann. Dafür zählen wir Anfragen
-				höchstens eine Stunde lang je IP-Adresse, Konto und Bestellung.
-				Überweisungen kann man je Konto höchstens drei am Tag beginnen; das
-				sehen wir an den gespeicherten Zahlungen. Auch beim Bestellen löst dein
-				Browser die Rechenaufgabe von ALTCHA (Art. 6 Abs. 1 lit. f DSGVO).
+				Missbrauch auch, wie oft man bestellen, eine Zahlung beginnen,
+				Bestellungen oder Tickets abrufen und ändern kann, für wen ein Ticket
+				ist. Dafür zählen wir Anfragen höchstens eine Stunde lang je IP-Adresse,
+				Konto und Bestellung. Öffnest du ein Ticket mit seinem Code oder gibst
+				du es weiter, zählen wir auch je E-Mail-Adresse, die du dabei angibst
+				(diese nur als Hash). Überweisungen kann man je Konto höchstens drei am
+				Tag beginnen; das sehen wir an den gespeicherten Zahlungen. Auch beim
+				Bestellen löst dein Browser die Rechenaufgabe von ALTCHA (Art. 6 Abs. 1
+				lit. f DSGVO).
 			</p>
 			<p>
 				Bezahlte Bestellungen und ihre Zahlungen bewahren wir so lange auf, wie
@@ -107,10 +110,12 @@ export function ShopPrivacyDe() {
 			</p>
 			<h2>9. Wenn dich jemand beim Ticketkauf eingetragen hat</h2>
 			<p>
-				Wer Tickets für andere bestellt, trägt ein, für wen sie sind. Deinen
-				Vor- und Nachnamen, deine Schicht und, falls angegeben, deine
-				E-Mail-Adresse haben wir dann nicht von dir, sondern von der Person, die
-				bestellt hat (Art. 14 DSGVO).
+				Wer Tickets für andere bestellt, trägt ein, für wen sie sind. Und wer
+				ein Ticket hat, kann es an eine andere Person weitergeben und trägt dann
+				sie ein. Deinen Vor- und Nachnamen, deine Schicht und, falls angegeben,
+				deine E-Mail-Adresse haben wir dann nicht von dir, sondern von der
+				Person, die das Ticket bestellt oder an dich weitergegeben hat (Art. 14
+				DSGVO).
 			</p>
 			<p>
 				Wir brauchen diese Daten für dein Ticket, den Einlass und deine Schicht.
@@ -123,17 +128,28 @@ export function ShopPrivacyDe() {
 			</p>
 			<p>
 				Mit E-Mail-Adresse schicken wir dir dein Ticket, sobald die Bestellung
-				bezahlt ist. Es gehört dann zum Konto mit deiner Adresse. Gibt es noch
-				keins, legen wir eins an: nur mit der Adresse und einer Sprache, ohne
-				Namen und ohne Passwort. Ohne E-Mail-Adresse gehört dein Ticket zum
-				Konto der Person, die bestellt hat, und wir können dir nicht selbst
-				schreiben.
+				bezahlt ist oder es jemand an dich weitergibt. Es gehört dann zum Konto
+				mit deiner Adresse. Gibt es noch keins, legen wir eins an: nur mit der
+				Adresse und einer Sprache, ohne Namen und ohne Passwort. Ohne
+				E-Mail-Adresse bleibt es in dem Konto, zu dem es bisher gehört: dem der
+				Person, die bestellt hat, oder dem der Person, von der du es hast. Sie
+				sieht dort deinen Namen, deine Schicht und den QR-Code, und wir können
+				dir nicht selbst schreiben.
 			</p>
 			<p>
-				Die Person, die bestellt hat, bekommt dein Ticket ebenfalls, mit deinem
-				Namen, dem QR-Code und dem Link. Außerdem sehen die Admins unseres
-				Vereins deine Daten. Gespeichert und verschickt werden sie von Hetzner
-				und Scaleway (Abschnitt 7); Mollie bekommt sie nicht.
+				Die Person, die bestellt hat, bekommt mit ihrer Bestellung auch dein
+				Ticket per E-Mail, mit deinem Namen, dem QR-Code und dem Link. In ihrem
+				Konto sieht sie außerdem deine E-Mail-Adresse, neben deinem Namen,
+				deiner Schicht und dem QR-Code. Das gilt auch, wenn das Ticket erst
+				später an dich weitergegeben wurde und sie dich nicht kennt. So sieht
+				sie, an wen jedes Ticket ging, und kann eine vertippte Adresse
+				korrigieren (Art. 6 Abs. 1 lit. f DSGVO). Änderst du die E-Mail-Adresse
+				deines Kontos, sieht sie die neue.
+			</p>
+			<p>
+				Außerdem sehen die Admins unseres Vereins deine Daten. Gespeichert und
+				verschickt werden sie von Hetzner und Scaleway (Abschnitt 7); Mollie
+				bekommt sie nicht.
 			</p>
 			<p>
 				Wie lange wir deine Daten speichern, steht in Abschnitt 8, für dein
@@ -211,11 +227,14 @@ export function ShopPrivacyEn() {
 			</p>
 			<p>
 				As with signing in (section 7), we also limit how often someone can
-				order, start a payment and look up orders or tickets, to prevent abuse.
-				For this we count requests per IP address, account and order, for at
-				most one hour. An account can start at most three bank transfers a day,
-				which we see from the payments we store. Your browser solves the ALTCHA
-				computing task when you order, too (Art. 6(1)(f) GDPR).
+				order, start a payment, look up orders or tickets and change who a
+				ticket is for, to prevent abuse. For this we count requests per IP
+				address, account and order, for at most one hour. If you open a ticket
+				with its code or pass it on, we also count per email address you enter
+				for that (the latter only as a hash). An account can start at most three
+				bank transfers a day, which we see from the payments we store. Your
+				browser solves the ALTCHA computing task when you order, too (Art.
+				6(1)(f) GDPR).
 			</p>
 			<p>
 				We keep paid orders and their payments for as long as the law requires
@@ -233,9 +252,11 @@ export function ShopPrivacyEn() {
 			</p>
 			<h2>9. If someone entered your details when buying tickets</h2>
 			<p>
-				Whoever orders tickets for others enters who they're for. In that case
-				we have your first and last name, your shift and, if given, your email
-				address not from you but from the person who ordered (Art. 14 GDPR).
+				Whoever orders tickets for others enters who they're for. And whoever
+				has a ticket can pass it on to another person and then enters them. In
+				that case we have your first and last name, your shift and, if given,
+				your email address not from you but from the person who ordered the
+				ticket or passed it on to you (Art. 14 GDPR).
 			</p>
 			<p>
 				We need this data for your ticket, admission and your shift. The legal
@@ -246,17 +267,27 @@ export function ShopPrivacyEn() {
 				to our email.
 			</p>
 			<p>
-				With an email address, we send you your ticket once the order is paid.
-				It then belongs to the account with your address. If there's none yet,
-				we create one: with only the address and a language, without a name and
-				without a password. Without an email address, your ticket belongs to the
-				account of the person who ordered, and we can't write to you ourselves.
+				With an email address, we send you your ticket once the order is paid or
+				somebody passes it on to you. It then belongs to the account with your
+				address. If there's none yet, we create one: with only the address and a
+				language, without a name and without a password. Without an email
+				address, it stays in the account it already belongs to: that of the
+				person who ordered, or that of the person you have it from. There they
+				see your name, your shift and the QR code, and we can't write to you
+				ourselves.
 			</p>
 			<p>
-				The person who ordered receives your ticket as well, with your name, the
-				QR code and the link. Our association's admins also see your data. It is
-				stored and sent by Hetzner and Scaleway (section 7); Mollie doesn't
-				receive it.
+				The person who ordered also receives your ticket by email with their
+				order, with your name, the QR code and the link. In their account they
+				also see your email address, next to your name, your shift and the QR
+				code. This also applies if the ticket was only passed on to you later
+				and they don't know you. That way they can see who each ticket went to,
+				and correct a mistyped address (Art. 6(1)(f) GDPR). If you change your
+				account's email address, they see the new one.
+			</p>
+			<p>
+				Our association's admins also see your data. It is stored and sent by
+				Hetzner and Scaleway (section 7); Mollie doesn't receive it.
 			</p>
 			<p>
 				Section 8 says how long we keep your data, section 7 how long we keep

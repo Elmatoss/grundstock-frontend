@@ -73,6 +73,10 @@ export function LoginPage() {
 						{m.login_no_account()}{" "}
 						<Link to="/konto/registrieren">{m.login_register_link()}</Link>
 					</span>
+					<span>
+						{m.login_ticket_code()}{" "}
+						<Link to="/ticket/code">{m.ticket_to_code()}</Link>
+					</span>
 				</>
 			}
 		>

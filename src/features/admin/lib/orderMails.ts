@@ -14,7 +14,7 @@ export function hasNewMails(
  */
 export function correctedEmail(
 	typed: string,
-	{ email }: Order["buyer"],
+	{ email }: Pick<Order["buyer"], "email">,
 ): string | undefined {
 	const wanted = typed.trim();
 	const isSame = wanted.toLowerCase() === email?.toLowerCase();

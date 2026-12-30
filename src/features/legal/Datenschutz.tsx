@@ -149,11 +149,14 @@ function PrivacyDe() {
 			</p>
 			<p>
 				Deine Kontodaten sehen nur du und die Admins unseres Vereins in der
-				Kontoverwaltung. Unser Server protokolliert Anfragen nur mit internen
-				Nummern, etwa der deines Kontos, ohne Namen und E-Mail-Adresse. Bei
-				Fehlern können einzelne Einträge zusätzlich deine IP-Adresse, die
-				aufgerufene Adresse oder deine E-Mail-Adresse enthalten. Alte Einträge
-				werden laufend überschrieben.
+				Kontoverwaltung.{" "}
+				{site.hasShop &&
+					"Deine E-Mail-Adresse sieht außerdem, wer ein Ticket bestellt hat, das jetzt dir gehört (Abschnitt 9)."}{" "}
+				Unser Server protokolliert Anfragen nur mit internen Nummern, etwa der
+				deines Kontos, ohne Namen und E-Mail-Adresse. Bei Fehlern können
+				einzelne Einträge zusätzlich deine IP-Adresse, die aufgerufene Adresse
+				oder deine E-Mail-Adresse enthalten. Alte Einträge werden laufend
+				überschrieben.
 			</p>
 			<p>
 				Unser Server und seine Datenbank laufen bei der Hetzner Online GmbH,
@@ -373,11 +376,13 @@ function PrivacyEn() {
 			</p>
 			<p>
 				Only you and our association's admins, in the account administration,
-				see your account data. Our server logs requests with internal numbers
-				only, such as your account's, without your name or email address. If an
-				error occurs, single entries can also contain your IP address, the
-				address requested or your email address. Old entries are continuously
-				overwritten.
+				see your account data.{" "}
+				{site.hasShop &&
+					"Whoever ordered a ticket that is now yours also sees your email address (section 9)."}{" "}
+				Our server logs requests with internal numbers only, such as your
+				account's, without your name or email address. If an error occurs,
+				single entries can also contain your IP address, the address requested
+				or your email address. Old entries are continuously overwritten.
 			</p>
 			<p>
 				Our server and its database run at Hetzner Online GmbH, Industriestr.
