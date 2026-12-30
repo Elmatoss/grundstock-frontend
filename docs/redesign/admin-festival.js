@@ -316,14 +316,6 @@ const shiftTypes = () => {
     <div class="flex wrapx" style="gap:6px;margin-top:10px">${join(all, (s) => `<button type="button" class="btn sm num" data-act="shift" data-arg="${s.id}">${wday(s.from)} ${span(s)}<span class="${spare(s) <= 0 ? 't-ok tone' : 'dim'}">${s.people.length}/${s.capacity}</span></button>`) || '<span class="dim">Noch keine Schichten.</span>'}</div></div>`
   }) || '<div class="pad dim" style="border-top:1px solid var(--line);margin-top:14px">Für dieses Gewerk gibt es noch keine Schichtart.</div>'}</section>`)
 }
-const SWAP = { open: ['warn', 'arrow-left-right', 'sucht Tausch'], done: ['ok', 'check', 'getauscht'] }
-const swapView = () => `<section class="card mt"><header><h2>Tauschbörse</h2><span class="sub">Wer nicht kann, bietet seine Schicht zum Tausch an. Getauscht wird Platz gegen Platz, darum bleibt jede Schicht so voll wie vorher. Hier siehst du nur zu.</span></header><div style="margin-top:8px">${SWAPS.length ? table([
-  { h: 'Wer', f: (w) => `<div class="flex">${avatar(w.name)}${two(`<b class="b">${esc(w.name)}</b>`, `<a class="link num" href="#admin-bestellung-${w.ref}">${w.ref}</a>`)}</div>` },
-  { h: 'Bietet an', f: (w) => shiftCell(w.shift) },
-  { h: 'Seit', f: (w) => `<span class="num">${short(w.since)}</span>` },
-  { h: 'Stand', f: (w) => `${state(SWAP, w.state)}${w.to ? under(`mit ${esc(w.to)}`) : ''}` },
-  { h: '', r: 1, f: (w) => { const c = orderOf(w.ref)?.items.find((x) => x.shift === w.shift)?.code; return w.state === 'open' && c ? btn('Andere Schicht geben', 'move-shift', { cls: 'sm', arg: `${w.ref}:${c}` }) : '' } },
-], SWAPS) : none('arrow-left-right', 'Gerade will niemand tauschen', 'Sobald jemand eine Schicht anbietet, steht sie hier.')}</div></section>`
 // Who was there. During the festival this fills up from the rosters and the scanner.
 const presence = () => {
   const all = SHIFTS.filter(seen).flatMap((s) => s.people.filter((p) => ['booked', 'completed', 'missed'].includes(p.state)).map((p) => ({ ...p, s })))
@@ -341,7 +333,6 @@ const dayTools = () => seg('board-day', festDays().map((d) => [d, wday(day0(d))]
 const shiftBody = () => {
   const b = UI.board
   if (canPlan() && b.view === 'arten') return shiftTypes()
-  if (boss() && b.view === 'tausch') return swapView()
   if (boss() && b.view === 'anwesenheit') return presence()
   if (b.view === 'liste') return `<div class="mt">${list('l-shifts', { rows: () => SHIFTS.filter(seen).sort((x, y) => x.from - y.from), cols: shiftCols, search: 'Schicht oder Name', text: (s) => `${s.name} ${team(s.team).name} ${s.people.filter((p) => boss() || FIRM.includes(p.state)).map((p) => p.name).join(' ')}`, size: 20, filters: [['all', 'Alle', () => true], ['free', 'Noch frei', (s) => spare(s) > 0], ['low', 'Fast leer', (s) => s.people.length / s.capacity < 0.35], ['full', 'Voll', (s) => spare(s) <= 0]], icon: 'calendar-clock' })}</div>`
   if (b.view === 'auslastung') return `<section class="card mt"><header><h2>Vergebene Plätze nach Gewerk und Tag</h2><div class="r">${heatLegend}</div><span class="sub">Ein Klick auf ein Feld öffnet den Tag. Nachtschichten zählen zum Abend davor.</span></header><div class="pad">${heatmap()}</div></section>`
@@ -349,12 +340,12 @@ const shiftBody = () => {
 }
 PAGES['admin-schichten'] = {
   title: 'Schichten', group: 'Festival', icon: 'calendar-clock', roles: ['shift_lead', 'crew'],
-  state: 'The list and the forms are live. Day plan, rosters, attendance, moving people and the swap board come with Phase 8, only the scanner with Phase 9. Whether leads create shifts themselves or only propose them is still open (teams.md).',
-  needs: 'All shifts with their taken places, a roster per shift (only names for leads and orga members), swaps, attendance, the lock on the planning, and a CSV.',
+  state: 'The list and the forms are live. Day plan, rosters, attendance and moving people come with Phase 8, only the scanner with Phase 9. Whether leads create shifts themselves or only propose them is still open (teams.md).',
+  needs: 'All shifts with their taken places, a roster per shift (only names for leads and orga members), attendance, the lock on the planning, and a CSV.',
   empty: ['calendar-clock', 'Für dieses Festival gibt es noch keine Schichtart', 'Eine Schichtart sagt, was zu tun ist und für welches Gewerk. Danach legst du ihre Schichten an.', () => btn('Neue Schichtart', 'type', { ic: 'plus', cls: 'pri' })],
   render() {
     const s = COVER.standard
-    const views = [['plan', 'Tagesplan'], ['liste', 'Liste'], ['auslastung', 'Auslastung'], ...(canPlan() ? [['arten', 'Schichtarten']] : []), ...(boss() ? [['tausch', 'Tauschbörse', SWAPS.filter((w) => w.state === 'open').length], ['anwesenheit', 'Anwesenheit']] : [])]
+    const views = [['plan', 'Tagesplan'], ['liste', 'Liste'], ['auslastung', 'Auslastung'], ...(canPlan() ? [['arten', 'Schichtarten']] : []), ...(boss() ? [['anwesenheit', 'Anwesenheit']] : [])]
     if (!views.some(([v]) => v === UI.board.view)) UI.board.view = 'plan'
     const teams = TEAMS.filter((t) => !t.archived || TYPES.some((x) => x.team === t.id))
     return `${head('Schichten', boss() ? 'Wer wann wo mit anpackt. Alle Uhrzeiten gelten in Deutschland.' : 'Die Schichten deiner Gewerke und wer dabei ist. Alle Uhrzeiten gelten in Deutschland.', `${btn('CSV', 'toast', { ic: 'download', arg: 'schichten-2027.csv würde jetzt heruntergeladen.' })}${canPlan() ? `${btn('Neue Schichtart', 'type', { ic: 'plus' })}<a class="btn pri" href="#admin-schichten-neu">${icon('plus')}Schichten anlegen</a>` : ''}`)}

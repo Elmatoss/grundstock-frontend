@@ -1,5 +1,5 @@
 // Shared helpers of the admin pages: formatting, tables, lists, dialogs, tooltips.
-const { NOW, TEAMS, TYPES, SHIFTS, PRODUCTS, P, ORDERS, INVITES, MAILS, APPLICATIONS, MEMBERS, CLAIMS, USERS, EDITIONS, BLASTS, GROUPS, DAYS, COVER, BANK, SWAPS, PLANS, BATCHES, recount, code, mailOf } = window.DATA
+const { NOW, TEAMS, TYPES, SHIFTS, PRODUCTS, P, ORDERS, INVITES, MAILS, APPLICATIONS, MEMBERS, CLAIMS, USERS, EDITIONS, BLASTS, GROUPS, DAYS, COVER, BANK, PLANS, BATCHES, recount, code, mailOf } = window.DATA
 const $ = (sel, root = document) => root.querySelector(sel)
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 const icon = (name, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${window.ICONS[name] || ''}</svg>`

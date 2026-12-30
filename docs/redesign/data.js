@@ -402,13 +402,6 @@
     [15, own[2].buyer.name, own[2].ref, own[2].total + 1000, 'more', own[2].ref],
   ].map(([d, from, purpose, amount, state, ref], i) => ({ id: `k${i + 1}`, date: at(d), from, purpose, amount, state, ref }))
 
-  // Shifts that someone offers to swap (Phase 8)
-  const SWAPS = [['t1', 3, 17], ['t6', 1, 15], ['t8', 5, 12]].map(([type, n, d], i) => {
-    const s = SHIFTS.filter((x) => x.type === type)[n]
-    const p = s.people.find((x) => x.state === 'booked' && x.ref)
-    return p && { id: `w${i + 1}`, name: p.name, ref: p.ref, shift: s.id, since: at(d, 18, 12), state: i === 2 ? 'done' : 'open', to: i === 2 ? 'Mara Sommer' : null }
-  }).filter(Boolean)
-
   // What a Gewerk plans over the year (teams.md, later)
   const PLANS = {
     bar: { budget: euro(4200), crew: ['Jonas Ertl', 'Clara Haas'], notes: 'Am Samstag war die kleine Bar ab 22 Uhr zu knapp besetzt. Eiswürfel doppelt bestellen, die Spülmaschine braucht einen eigenen Stromkreis.', list: [['Getränkeliste mit Preisen abstimmen', 26, 2, 'Magda Lindner', true], ['Zapfanlage reservieren', 12, 3, 'Tarek Haas', false], ['Gläser und Becher zählen', 30, 4, 'Jonas Ertl', false], ['Kassen und Wechselgeld klären', 1, 7, '', false]] },
@@ -421,5 +414,5 @@
     cleanup: { budget: euro(700), crew: ['Theresa Rieger'], notes: '', list: [['Tonnen beim Landkreis bestellen', 15, 5, 'Leni Thaler', false]] },
   }
 
-  window.DATA = { recount, BANK, SWAPS, PLANS, BATCHES, NOW, TEAMS, TYPES, SHIFTS, PRODUCTS, P, ORDERS, INVITES, MAILS, APPLICATIONS, MEMBERS, CLAIMS, USERS, EDITIONS, BLASTS, GROUPS, DAYS, COVER, person, code, mailOf }
+  window.DATA = { recount, BANK, PLANS, BATCHES, NOW, TEAMS, TYPES, SHIFTS, PRODUCTS, P, ORDERS, INVITES, MAILS, APPLICATIONS, MEMBERS, CLAIMS, USERS, EDITIONS, BLASTS, GROUPS, DAYS, COVER, person, code, mailOf }
 }
