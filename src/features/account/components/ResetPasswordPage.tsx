@@ -37,6 +37,7 @@ export function ResetPasswordPage() {
 	return (
 		<AuthCard title={m.reset_password_title()} intro={m.reset_password_intro()}>
 			<form
+				method="dialog"
 				onSubmit={onSubmit}
 				className="flex flex-col gap-5"
 				aria-busy={reset.isPending}

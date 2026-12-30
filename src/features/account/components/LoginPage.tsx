@@ -82,6 +82,7 @@ export function LoginPage() {
 		>
 			<form
 				ref={formRef}
+				method="dialog"
 				onSubmit={onSubmit}
 				className="flex flex-col gap-5"
 				aria-busy={busy}

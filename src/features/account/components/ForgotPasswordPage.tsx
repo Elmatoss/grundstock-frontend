@@ -33,6 +33,7 @@ export function ForgotPasswordPage() {
 			footer={<Link to="/konto/anmelden">{m.forgot_back_to_login()}</Link>}
 		>
 			<form
+				method="dialog"
 				onSubmit={onSubmit}
 				className="flex flex-col gap-5"
 				aria-busy={forgot.isPending}

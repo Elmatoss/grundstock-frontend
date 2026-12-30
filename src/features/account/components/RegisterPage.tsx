@@ -53,6 +53,7 @@ export function RegisterPage() {
 			}
 		>
 			<form
+				method="dialog"
 				onSubmit={onSubmit}
 				className="flex flex-col gap-5"
 				aria-busy={register.isPending}

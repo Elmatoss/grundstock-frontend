@@ -53,6 +53,7 @@ export function ConfirmRegistrationPage() {
 			intro={m.confirm_registration_intro()}
 		>
 			<form
+				method="dialog"
 				onSubmit={onSubmit}
 				className="flex flex-col gap-5"
 				aria-busy={verify.isPending}

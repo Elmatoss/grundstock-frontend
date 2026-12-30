@@ -1,6 +1,6 @@
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { visit } from "#/features/admin/testingRoutes";
+import { serverHtml, visit } from "#/features/admin/testingRoutes";
 import { m } from "#/paraglide/messages";
 import { overwriteGetLocale } from "#/paraglide/runtime";
 
@@ -85,4 +85,28 @@ it("the ticket code form needs no login, and the login leads to it", async () =>
 			name: m.ticket_code_title(),
 		}),
 	).toBeDefined();
+});
+
+it.each([
+	["/konto/anmelden", ["email", "password"]],
+	["/konto/registrieren", ["email"]],
+	["/konto/passwort-vergessen", ["email"]],
+	["/konto/passwort-zuruecksetzen?token=t", ["password"]],
+	[
+		"/konto/registrierung-bestaetigen?token=t",
+		["firstName", "lastName", "password"],
+	],
+])("%s has a form that sends nothing before the script runs", async (path, names) => {
+	const page = document.createElement("div");
+	page.innerHTML = await serverHtml(path);
+
+	expect([...page.querySelectorAll("form")].map((form) => form.method)).toEqual(
+		["dialog"],
+	);
+	// Password managers go by the names, so those stay
+	expect(
+		[...page.querySelectorAll("form input")].map((input) =>
+			input.getAttribute("name"),
+		),
+	).toEqual(names);
 });
