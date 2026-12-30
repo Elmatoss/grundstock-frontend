@@ -1,0 +1,231 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Grundstock redesign</title>
+<meta name="claude:search" content="Clickable design draft of the Grundstock Festival website: a dark landing page and a complete admin area with dashboard, orders, invitations, products, shifts, check-in, expenses and mails. Switch fonts, the violet amount and the signed-in state in the Design panel. All records in the admin area are made-up sample data. Mock-up, prototype, admin dashboard, festival site.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="logo.css">
+<link rel="stylesheet" href="redesign.css">
+
+<div id="site" class="site">
+  <a class="skip" href="#main" data-t="skip">Zum Inhalt</a>
+  <header class="top">
+    <a class="brand" href="#top"><span class="eye" aria-hidden="true"></span>Grundstock</a>
+    <nav class="nav" aria-label="Hauptmenü" data-tl="nav_label">
+      <a href="#lineup" data-t="nav_lineup">Lineup &amp; Timetable</a>
+      <a href="#workshops" data-t="nav_workshops">Workshops</a>
+      <a href="#mithelfen" data-t="nav_helfen">Mithelfen</a>
+      <a href="#anreise" data-t="nav_anreise">Anreise</a>
+      <a href="#faq" data-t="nav_faq">FAQ</a>
+    </nav>
+    <div class="drop" data-account></div>
+    <button class="round burger" id="burger" aria-expanded="false" aria-controls="menu" data-tl="menu_open"><i data-i="menu"></i></button>
+  </header>
+  <nav class="menu" id="menu" aria-label="Menü" data-tl="menu_label" hidden>
+    <a href="#lineup" data-t="nav_lineup">Lineup &amp; Timetable</a>
+    <a href="#workshops" data-t="nav_workshops">Workshops</a>
+    <a href="#mithelfen" data-t="nav_helfen">Mithelfen</a>
+    <a href="#anreise" data-t="nav_anreise">Anreise</a>
+    <a href="#faq" data-t="nav_faq">FAQ</a>
+    <a href="#tickets" data-t="tickets_kicker">Tickets</a>
+  </nav>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <span class="eye" aria-hidden="true"></span>
+      <div class="flies" id="flies" aria-hidden="true"></div>
+      <div class="hero-top">
+        <p data-t="hero_date_location">12. bis 15. August 2027 · Vilswörth</p>
+        <div class="count" id="count" role="timer" aria-live="off"></div>
+      </div>
+      <h1 class="word" id="word" aria-label="Grundstock"><span aria-hidden="true">Grund</span><span aria-hidden="true">stock</span></h1>
+      <div class="hero-low">
+        <p class="lead" data-t="hero_tagline">Ein Festival von Freund:innen für Freund:innen. Aus Regensburg, für Regensburg.</p>
+        <div class="cta">
+          <a class="btn pri big" href="#tickets" data-t="cta_tickets">Zu den Tickets</a>
+          <a class="btn big" href="#mithelfen" data-t="cta_helfen">Mithelfen</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="intro">
+      <div class="wrap two start">
+        <div><p class="kick" data-t="intro_kicker">Was ist Grundstock?</p><h2 data-t="intro_title">Selbst gemacht, ehrlich, gemeinsam</h2></div>
+        <p class="lead" data-t="intro_text">Grundstock ist drei Tage Musik, Workshops und Zusammensein im Grünen bei Vilswörth, organisiert vom gemeinnützigen Verein Neues Brett aus Regensburg. Kein Kommerz, keine Sponsorenwände. Alles hier entsteht, weil Leute Bock drauf haben. Und weil alle mit anpacken, funktioniert das Ganze wie bei den Pfadfindern: gemeinsam aufbauen, gemeinsam feiern, gemeinsam aufräumen!</p>
+      </div>
+    </section>
+
+    <div class="marq" id="genres" aria-label="Genres"></div>
+
+    <section class="band" id="lineup">
+      <div class="wrap two">
+        <div><p class="kick" data-t="lineup_kicker">Lineup</p><h2 data-t="lineup_title">Bekannte Gesichter, neue Sounds</h2></div>
+        <p class="lead" data-t="lineup_text">Dieses Jahr treffen alte Bekannte auf frische Acts: von Hip-Hop über Indie und Latin bis DnB, Rock, Disco und Techno. Das volle Lineup landet hier, sobald es steht.</p>
+      </div>
+      <div class="rail" id="rail" tabindex="0" role="group" data-tl="lineup_featured_label"></div>
+      <div class="wrap rail-foot">
+        <p data-t="lineup_stages">Drei Bühnen: die Turtle, die Mainstage und der Schepperschuppen, wo die DJs bis in den Morgen spielen.</p>
+        <div class="cta">
+          <button class="btn" id="rail-prev" data-tl="prev"><i data-i="arrow-left"></i></button>
+          <button class="btn" id="rail-next" data-tl="next"><i data-i="arrow-right"></i></button>
+          <a class="btn" href="#lineup" data-out data-t="lineup_cta">Zum Lineup</a>
+        </div>
+      </div>
+      <p class="wrap note" data-t="acts_note">Platzhalter: Acts vom Grundstock 2026, bis das neue Lineup steht.</p>
+    </section>
+
+    <section class="band tight" id="workshops">
+      <div class="wrap two">
+        <div><p class="kick" data-t="workshops_kicker">Workshops</p><h2 data-t="workshops_title">Ausprobieren, abhängen, inspirieren lassen</h2></div>
+        <div>
+          <p class="lead" data-t="workshops_text">Vormittags und tagsüber gibt es Workshops für alles Mögliche. Dieses Jahr mit neuem Workshop-Zelt, neuen Artists und den Leuten, die ihr eh schon feiert. Einfach vorbeischauen und mitmachen!</p>
+          <a class="btn" style="margin-top:24px" href="#workshops" data-out data-t="workshops_cta">Zu den Workshops</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="essen">
+      <div class="wrap">
+        <p class="kick" data-t="inclusive_kicker">Alles dabei</p><h2 data-t="inclusive_title">Essen inklusive, Getränke günstig</h2>
+        <div class="trio">
+          <article class="tile"><i data-i="cooking-pot"></i><h3 data-t="inclusive_food_title">Drei Mahlzeiten am Tag</h3><p data-t="inclusive_food_text">Frühstück, Mittag- und Abendessen sind im Ticket drin. Richtig gutes veganes Essen für alle, so viel du willst!</p></article>
+          <article class="tile"><i data-i="moon"></i><h3 data-t="inclusive_snack_title">Neu: Mitternachtssnack</h3><p data-t="inclusive_snack_text">Gibt's für wenige Gulden on top, damit in der Nacht niemand hungrig tanzt!</p></article>
+          <article class="tile"><i data-i="beer"></i><h3 data-t="inclusive_drinks_title">Bar &amp; Drinks</h3><p data-t="inclusive_drinks_text">Getränke gibt es zu fairen Preisen, von Spezi bis Espresso Martini. Du brauchst hier wirklich nicht viel Geld.</p></article>
+          <article class="tile wide"><i data-i="utensils"></i><div><h3 data-t="inclusive_dishes_title">Teller &amp; Besteck mitbringen!</h3><p data-t="inclusive_dishes_text">Der Umwelt zuliebe gibt es auch dieses Jahr kein Einweggeschirr. Pack dir also einen tiefen Teller, Gabel und Löffel ein! Abgespült wird an den neu gebauten Abspülstationen. Es wird lecker!</p></div></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="band tight" id="mithelfen">
+      <div class="wrap">
+        <div class="two">
+          <div><p class="kick" data-t="helfen_kicker">Mitmachen</p><h2 data-t="helfen_title">Das Festival, das nur mit dir funktioniert</h2></div>
+          <p class="lead" data-t="helfen_text">Grundstock ist familiär und das klappt nur, wenn alle mit anpacken. Deshalb übernimmt jede:r genau eine Schicht: Küche, Bar, Cleanup oder was dir sonst liegt.</p>
+        </div>
+        <div class="trio duo">
+          <article class="tile"><i data-i="calendar-clock"></i><h3 data-t="helfen_shift_title">Deine Schicht</h3><p data-t="helfen_shift_text">Eine Schicht pro Person ist Pflicht. Du suchst dir einfach aus, worauf du Bock hast.</p><p class="soon"><i data-i="clock"></i><span data-t="coming_soon">Infos folgen bald</span></p></article>
+          <article class="tile"><i data-i="hand-heart"></i><h3 data-t="helfen_mittel_title">Mittelgschaftler:in werden</h3><p data-t="helfen_mittel_text">Du willst mehr Verantwortung übernehmen? Als Mittelgschaftler:in machst du eine 8-Stunden-Schicht und zahlst dafür nur den halben Ticketpreis!</p><p class="soon"><i data-i="clock"></i><span data-t="coming_soon">Infos folgen bald</span></p></article>
+        </div>
+        <p class="note" data-t="helfen_donate_text">Du kannst den Verein auch mit einer Spende unterstützen: Neues Brett e.V., IBAN DE36 4306 0967 1355 5742 00. Für eine Spendenquittung (ab 100 €) schreib uns an info@neues-brett.de.</p>
+      </div>
+    </section>
+
+    <section class="band" id="anreise">
+      <div class="wrap two start">
+        <div>
+          <p class="kick" data-t="location_kicker">Anreise</p><h2 data-t="location_title">Vilswörth bei Rieden</h2>
+          <p class="lead" style="margin-top:22px" data-t="location_text">Das Festival findet auf einer Wiese bei Vilswörth (Gemeinde Rieden) statt, mitten im Grünen in der Oberpfalz.</p>
+        </div>
+        <div>
+          <h3 data-t="shuttle_title">Shuttle ab Regensburg</h3>
+          <p class="dim" style="margin:8px 0 18px" data-t="shuttle_text">Kein Auto? Kein Problem! Unsere Shuttlebusse bringen dich hin und zurück. Shuttle-Tickets gibt es im selben Shop wie die Festivaltickets.</p>
+          <ul class="rides">
+            <li><b data-t="shuttle_hin">Regensburg → Grundstock</b><span data-t="coming_soon">Infos folgen bald</span></li>
+            <li><b data-t="shuttle_zurueck">Grundstock → Regensburg</b><span data-t="coming_soon">Infos folgen bald</span></li>
+          </ul>
+          <a class="btn" style="margin-top:24px" href="#anreise" data-out data-t="location_more">Alles zur Anreise</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="band story" id="geschichte">
+      <div class="shot" role="img" aria-label="Zwei Leute auf der Bühne im orangefarbenen Nebel, darüber das Auge von Grundstock" data-tl="story_image"></div>
+      <div class="wrap two">
+        <div><p class="kick" data-t="story_kicker">Unsere Geschichte</p><h2 data-t="story_title">Wie alles anfing</h2></div>
+        <div>
+          <p class="lead" data-t="story_text">Was als kleines Treffen unter Freund:innen begann, ist zu einem Festival voller Musik, Kunst und Zusammenhalt gewachsen. Die Idee ist dieselbe geblieben: selbst gemacht, ehrlich und mit Herz. Von Menschen aus Regensburg, für alle, die dazugehören wollen.</p>
+          <a class="film" href="https://www.youtube.com/watch?v=sACZxjbCPls"><i data-i="play"></i><b data-t="recap_title">Recap 2025</b><span data-t="recap_consent">Beim Abspielen wird das Video von YouTube geladen. Dabei können Daten an Google übertragen werden.</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="band center" id="awareness">
+      <div class="wrap">
+        <p class="kick" data-t="awareness_kicker">Awareness</p><h2 data-t="awareness_title">Respekt ist nicht verhandelbar</h2>
+        <p class="lead" data-t="awareness_text">Das Grundstock soll ein Ort sein, an dem sich alle wohl, sicher und willkommen fühlen. Ganz egal, wer du bist oder wen du liebst. Für Diskriminierung und übergriffiges Verhalten ist bei uns kein Platz. Und wenn du dich mal unwohl fühlst, ist unser Awareness-Team für dich da.</p>
+        <a class="btn" style="margin-top:24px" href="#awareness" data-out data-t="awareness_more">Unsere Festival-Policy</a>
+      </div>
+    </section>
+
+    <section class="band deal" id="tickets">
+      <div class="wrap two">
+        <div><p class="kick" data-t="tickets_kicker">Tickets</p><h2 data-t="tickets_title">Sichere dir dein Ticket</h2></div>
+        <div>
+          <p class="lead" data-t="tickets_text">Essen ist inklusive, die Getränke sind günstig. Mehr als dein Ticket und gute Laune brauchst du nicht! Mittelgschaftler:innen zahlen sogar nur die Hälfte.</p>
+          <div class="cta" style="margin-top:22px"><a class="btn big" href="#tickets" data-out data-t="cta_tickets">Zu den Tickets</a></div>
+          <ul><li data-t="tickets_note_age">Einlass ab 18 Jahren</li><li><span data-t="tickets_note_terms">Mit dem Kauf akzeptierst du unsere</span> <a href="#tickets" data-out data-t="footer_policy">Festival-Policy</a> &amp; <a href="#tickets" data-out data-t="footer_ticketbedingungen">Ticketbedingungen</a></li></ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="band faq" id="faq">
+      <div class="wrap two start">
+        <div><p class="kick" data-t="faq_kicker">Gut zu wissen</p><h2 data-t="faq_title">Häufige Fragen</h2><a class="btn" style="margin-top:26px" href="#faq" data-out data-t="faq_more">Alle Fragen &amp; Antworten</a></div>
+        <div>
+          <details open><summary><span data-t="faq_q1">Muss ich wirklich eine Schicht übernehmen?</span><i data-i="chevron-down"></i></summary><p data-t="faq_a1">Ja, genau eine! Grundstock funktioniert nur, wenn alle mit anpacken. Du suchst dir beim Ticketkauf aus, was dir liegt: Küche, Bar, Cleanup und mehr.</p></details>
+          <details><summary><span data-t="faq_q2">Was ist im Ticket enthalten?</span><i data-i="chevron-down"></i></summary><p data-t="faq_a2">Der Eintritt für alle Festivaltage und drei Mahlzeiten am Tag (vegan und richtig gut). Neu dieses Jahr: Ein Mitternachtssnack gibt's für wenige Gulden on top! Getränke zahlst du extra, aber günstig.</p></details>
+          <details><summary><span data-t="faq_q3">Wie komme ich hin?</span><i data-i="chevron-down"></i></summary><p data-t="faq_a3">Mit dem Shuttle ab Regensburg (Donnerstag und Freitag), mit dem Auto oder per Fahrgemeinschaft. Alle Zeiten findest du im Abschnitt Anreise.</p></details>
+          <details><summary><span data-t="faq_q4">Ab wie viel Jahren?</span><i data-i="chevron-down"></i></summary><p data-t="faq_a4">Einlass ab 18 Jahren, Ausweis nicht vergessen! Eine Ausnahme gibt es: In Begleitung ihrer Eltern dürfen auch Minderjährige mit aufs Festival. Die Verantwortung liegt dann bei den Eltern.</p></details>
+          <details><summary><span data-t="faq_q5">Was ist ein:e Mittelgschaftler:in?</span><i data-i="chevron-down"></i></summary><p data-t="faq_a5">Wer eine längere Schicht (8 Stunden) und etwas mehr Verantwortung übernimmt, zahlt nur den halben Ticketpreis. Bewerben kann sich jede:r.</p></details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <div><span class="eye" aria-hidden="true"></span><p data-t="footer_credit">Grundstock ist ein Projekt von Neues Brett e.V., gemeinnützig und ohne Gewinnabsicht.</p><p style="margin-top:14px">© <span id="cr-year">2026</span> Neues Brett e.V.</p></div>
+      <div>
+        <h3 data-t="footer_nav">Mehr vom Festival</h3>
+        <ul>
+          <li><a href="#geschichte" data-out data-t="nav_verein">Der Verein</a></li>
+          <li><a href="#faq" data-out data-t="nav_faq">FAQ</a></li>
+          <li><a href="#top" data-out data-t="nav_archive">Archiv</a></li>
+          <li><a href="#awareness" data-out data-t="footer_policy">Festival-Policy</a></li>
+          <li><a href="https://www.instagram.com/grundstock.neuesbrett"><i data-i="instagram"></i> @grundstock.neuesbrett</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3 data-t="footer_legal">Rechtliches</h3>
+        <ul>
+          <li><a href="#top" data-out data-t="footer_impressum">Impressum</a></li>
+          <li><a href="#top" data-out data-t="footer_datenschutz">Datenschutz</a></li>
+          <li><a href="#tickets" data-out data-t="footer_ticketbedingungen">Ticketbedingungen</a></li>
+          <li><a href="mailto:info@neues-brett.de" data-t="footer_kontakt">Kontakt</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<div id="admin" class="admin" lang="de" hidden>
+  <div class="shade" id="shade" hidden></div>
+  <aside class="side" id="side"></aside>
+  <div id="behind">
+    <header class="bar" id="bar"></header>
+    <main class="main" id="page" tabindex="-1"></main>
+  </div>
+</div>
+
+<dialog id="dlg"></dialog>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<div class="tip" id="tip" hidden></div>
+<div class="dz" id="dz" lang="en"></div>
+
+<script src="icons.js"></script>
+<script src="texts.js"></script>
+<script src="data.js"></script>
+<script src="ui.js"></script>
+<script src="admin-sales.js"></script>
+<script src="admin-festival.js"></script>
+<script src="admin-club.js"></script>
+<script src="site.js"></script>
