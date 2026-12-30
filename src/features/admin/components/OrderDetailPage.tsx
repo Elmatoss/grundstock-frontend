@@ -10,6 +10,7 @@ import { BackToOrders } from "./BackToOrders";
 import { CancelTransfer } from "./CancelTransfer";
 import { OrderBuyer } from "./OrderBuyer";
 import { OrderHistory } from "./OrderHistory";
+import { OrderInvitation } from "./OrderInvitation";
 import { OrderLines } from "./OrderLines";
 import { OrderMails } from "./OrderMails";
 import { OrderPayments } from "./OrderPayments";
@@ -55,7 +56,15 @@ export function OrderDetailPage() {
 					<Notice>{m.admin_stale()}</Notice>
 				)}
 				<RecordPayment key={order.id} order={order} />
-				<CancelTransfer key={`cancel-${order.id}`} order={order} />
+				{order.invitationId === null ? (
+					<CancelTransfer key={`cancel-${order.id}`} order={order} />
+				) : (
+					<OrderInvitation
+						invitationId={order.invitationId}
+						status={order.status}
+						year={edition?.year}
+					/>
+				)}
 			</div>
 
 			<OrderLines lines={order.lines} />

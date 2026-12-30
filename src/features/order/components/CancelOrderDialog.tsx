@@ -10,21 +10,23 @@ import {
 	DialogTrigger,
 } from "#/components/ui/dialog";
 import { m } from "#/paraglide/messages";
+import { cancelText } from "../lib/cancelText";
+import type { OrderStatus } from "../types";
 
 interface CancelOrderDialogProps {
-	/** The order waits for a transfer, whose money may be on its way. */
-	isTransfer: boolean;
+	order: OrderStatus;
 	isCancelling: boolean;
 	disabled: boolean;
 	onConfirm: () => void;
 }
 
 export function CancelOrderDialog({
-	isTransfer,
+	order,
 	isCancelling,
 	disabled,
 	onConfirm,
 }: CancelOrderDialogProps) {
+	const { consequence, warning } = cancelText(order);
 	return (
 		<Dialog>
 			<DialogTrigger asChild>
@@ -38,13 +40,11 @@ export function CancelOrderDialog({
 						{m.order_cancel_title()}
 					</DialogTitle>
 					<DialogDescription className="text-base text-moon-dim">
-						{m.order_cancel_text()}
+						{consequence}
 					</DialogDescription>
 				</DialogHeader>
 				{/* Always: a payment started on another device may not show here yet (D56) */}
-				<p className="m-0 text-moon">
-					{isTransfer ? m.order_cancel_transfer() : m.order_cancel_open()}
-				</p>
+				<p className="m-0 text-moon">{warning}</p>
 				<DialogFooter>
 					<DialogClose asChild>
 						<Button variant="outline">{m.order_cancel_keep()}</Button>

@@ -728,6 +728,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/invitation/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Order by invitation
+         * @description Order an invitation's ticket, given its link's token, for the invitee and at the price that
+         *     `GET /invitation` shows: holds it for 30 minutes, and is paid like any other order, by bank transfer as
+         *     well. One that costs nothing is `paid` at once, and its tickets are mailed. Ordering again cancels the
+         *     order before, unless that's paid, and ends its bank transfer.
+         */
+        post: operations["createInvitationOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/order/status": {
         parameters: {
             query?: never;
@@ -786,7 +809,8 @@ export interface paths {
          * @description Give up an order that isn't paid, given its access token: its tickets, seats and shift places are
          *     free at once. Also answers 204 when it's cancelled or expired already. A bank transfer ends at Mollie
          *     too, any other page of theirs stays open until its payment expires. Whoever still pays gets the money
-         *     back.
+         *     back. Not so for an invitation's order: the invitation keeps the shift's place while it's open, and
+         *     money that still arrives gets the ticket, as long as the invitation is free and the ticket still fits.
          */
         post: operations["cancelOrder"];
         delete?: never;
@@ -872,7 +896,8 @@ export interface paths {
          * Cancel an order that waits for a transfer
          * @description Give up an order that waits for a bank transfer: its tickets, seats and shift places are free at once,
          *     and the buyer gets a mail. The order's history names the admin. The transfer ends at Mollie; money
-         *     that still arrives goes back.
+         *     that still arrives goes back. An invitation's order is cancelled by revoking the invitation
+         *     (`POST /invitation/{id}/revocation`), which does the same.
          */
         post: operations["cancelOrderTransfer"];
         delete?: never;
@@ -898,6 +923,95 @@ export interface paths {
          *     there's none, and every ticket gets a new code as well. No account's own address changes.
          */
         post: operations["resendOrderConfirmation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/edition/{id}/invitation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List an edition's invitations
+         * @description An edition's invitations, the newest first, used, revoked and expired ones too.
+         */
+        get: operations["listInvitations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invitation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Open an invitation
+         * @description What an invitation's link offers, for whoever has its token.
+         */
+        get: operations["getOpenInvitation"];
+        put?: never;
+        /**
+         * Invite someone
+         * @description Invite someone to a ticket of a hidden product, and mail them a link of their own. Holds the shift's
+         *     place while it's open, but no ticket of the product's stock. Nothing keeps an address from being
+         *     invited twice.
+         */
+        post: operations["createInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invitation/{id}/revocation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke an invitation
+         * @description Revoke an invitation: its link is dead, its order is cancelled if that isn't paid, and the shift's
+         *     place is free at once. The invitee only gets a mail if that order waited for a bank transfer, so they
+         *     don't make it any more. Also answers 201 when it's revoked already.
+         */
+        post: operations["revokeInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invitation/{id}/mail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send an invitation again
+         * @description Mail the invitee a new link: the one before is dead from then on. With `expiresAt` it works until then,
+         *     which also opens an expired invitation again if its shift still has a place.
+         */
+        post: operations["resendInvitation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1235,7 +1349,7 @@ export interface components {
              * @description The end of Abreise.
              */
             endsAt: string;
-            /** @description Until when an order can be paid by bank transfer, unless it's an invitation's; null means not at all. */
+            /** @description Until when an order can be paid by bank transfer; null means not at all. */
             transferEndsAt: null | string;
             shop: components["schemas"]["ShopDto"];
         };
@@ -1692,13 +1806,25 @@ export interface components {
             /** @description One per ticket or seat, at most the product's `maxPerOrder`. The first pay the cheaper price. */
             holders: components["schemas"]["OrderHolderCreateDto"][];
         };
+        /** @description The ticket an invitation's link offers. The invitation says who it's for. */
+        InvitationOrderCreateDto: {
+            /** @description Of the invitation's link. */
+            token: string;
+            /**
+             * @description The Ticketbedingungen.
+             * @constant
+             */
+            termsAccepted: true;
+            /** @description The `priceCents` the invitee was shown, from `GET /invitation`. */
+            expectedTotalCents: number;
+        };
         /** @description A payment that couldn't pay the order any more, so its money goes back in full. */
         OrderRefundDto: {
             /**
              * @description Why: when the money arrived, what the order needs was `sold_out`, the order was cancelled, or it was
-             *     paid already.
+             *     paid already. `invitation_taken`: the invitation it was ordered by was revoked, used or ordered with again.
              */
-            reason: "already_paid" | "order_cancelled" | "sold_out";
+            reason: "already_paid" | "invitation_taken" | "order_cancelled" | "sold_out";
             /** @description Gross. */
             amountCents: number;
         };
@@ -1728,6 +1854,17 @@ export interface components {
              *     always, and for money that went back without us.
              */
             refund: null | components["schemas"]["OrderRefundDto"];
+            /**
+             * @description Whether `POST /order/pay` takes `transfer` for this order: not once the edition's time for transfers is
+             *     over. Says nothing about whether the order can be paid at all, which `status` does. One buyer can still
+             *     be refused, see `TRANSFER_OPEN` and `TRANSFER_UNAVAILABLE` there.
+             */
+            transferOffered: boolean;
+            /**
+             * @description Whether it was ordered by an invitation's link. While that invitation is free, money that still arrives after
+             *     the order was cancelled or expired issues the ticket, and the link orders again.
+             */
+            byInvitation: boolean;
         };
         OrderStatusQueryDto: {
             reference: string;
@@ -1838,6 +1975,11 @@ export interface components {
             createdAt: string;
             /** Format: uuid */
             editionId: string;
+            /**
+             * @description The invitation it was ordered by, else null. Such an order is only cancelled by revoking that, also while
+             *     it waits for a bank transfer.
+             */
+            invitationId: null | string;
             lines: components["schemas"]["OrderLineDto"][];
             payments: components["schemas"]["OrderPaymentDto"][];
             /** @description Every status it had and every change of its buyer, the first one first. */
@@ -1935,7 +2077,7 @@ export interface components {
             /** @description `automatic` is one we made, `manual` one made in Mollie's dashboard. */
             kind: "automatic" | "chargeback" | "manual";
             /** @description Why we made it; null for the other two. */
-            reason: null | "already_paid" | "order_cancelled" | "sold_out";
+            reason: null | "already_paid" | "invitation_taken" | "order_cancelled" | "sold_out";
             /** @description A chargeback is `refunded`, and `failed` once it's reversed. */
             status: "cancelled" | "failed" | "pending" | "processing" | "queued" | "refunded" | "requested";
             amountCents: number;
@@ -1957,6 +2099,115 @@ export interface components {
              * @description The buyer's right address, if the one they ordered with is wrong; else left out.
              */
             email?: string;
+        };
+        /** @description An invitation, as admins see it. */
+        InvitationDto: {
+            /** Format: uuid */
+            id: string;
+            invitee: components["schemas"]["InviteeDto"];
+            product: components["schemas"]["InvitationProductDto"];
+            /** @description Null when the product requires none. */
+            shift: null | components["schemas"]["InvitationShiftDto"];
+            /** @description Only an `open` one's link works and holds its shift's place. It's `used` once its order is paid. */
+            state: "expired" | "open" | "revoked" | "used";
+            /** Format: date-time */
+            expiresAt: string;
+            /**
+             * @description The day the invitee has to pay by, in Berlin, while their order waits for a bank transfer; else null.
+             *     That order holds the place even if the invitation is `expired` by now, for weeks, until the money comes,
+             *     Mollie stops waiting, the invitee cancels it or the invitation is revoked.
+             */
+            transferDueDate: null | string;
+            /** @description For the orga only. */
+            note: null | string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        InvitationProductDto: {
+            /** Format: uuid */
+            id: string;
+            name: components["schemas"]["LocalizedTextDto"];
+        };
+        InvitationShiftDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description The shift type's. */
+            name: components["schemas"]["LocalizedTextDto"];
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+        };
+        InviteeDto: {
+            /** Format: uuid */
+            userId: string;
+            /** @description The names on the ticket, not the account's. */
+            firstName: string;
+            lastName: string;
+            /** @description Null once the account is deleted: the link is dead then, but holds its place until it expires. */
+            email: null | string;
+        };
+        /** @description Someone to invite to one ticket of a hidden product. */
+        InvitationCreateDto: {
+            /**
+             * Format: email
+             * @description Where the link goes, and later the ticket. An address without an account gets one.
+             */
+            email: string;
+            /** @description Both names go on the ticket. */
+            firstName: string;
+            lastName: string;
+            /** @description The language of the mails to an address without an account yet. */
+            locale: "de" | "en";
+            /** @description A `hidden` product. */
+            productId: string;
+            /** @description A shift of the product's edition and `shiftRequirement`; null exactly when that's `none`. */
+            shiftId: null | string;
+            /**
+             * Format: date-time
+             * @description The link works until then: by the shift's start at the latest, and by the edition's end.
+             */
+            expiresAt: string;
+            /** @description For the orga only. Null for none. */
+            note: null | string;
+        };
+        InvitationMailCreateDto: {
+            /**
+             * Format: date-time
+             * @description Until when the new link works, within the limits of `InvitationCreateDto`. Left out, it stays as it is, which an expired invitation can't.
+             */
+            expiresAt?: string;
+        };
+        /** @description What an invitation's link offers the invitee: one ticket. */
+        OpenInvitationDto: {
+            /** @description The invitee's, as they go on the ticket. */
+            firstName: string;
+            lastName: string;
+            product: components["schemas"]["OpenInvitationProductDto"];
+            /** @description Picked by the orga; null when the product requires none. */
+            shift: null | components["schemas"]["InvitationShiftDto"];
+            /**
+             * Format: date-time
+             * @description The link works until then.
+             */
+            expiresAt: string;
+            /**
+             * @description The day to pay by, in Berlin, while an order of this invitation waits for a bank transfer; else null.
+             *     Ordering again cancels that order, and its bank details stop working.
+             */
+            transferDueDate: null | string;
+        };
+        OpenInvitationProductDto: {
+            name: components["schemas"]["LocalizedTextDto"];
+            description: null | components["schemas"]["LocalizedTextDto"];
+            /** @description Gross. Null when the ticket can't be ordered: it's sold out, or its shift has started. */
+            priceCents: null | number;
+            /** @description In basis points: 700 is 7 %. The price includes it. */
+            vatRateBp: number;
+        };
+        InvitationQueryDto: {
+            /** @description Of the invitation's link. */
+            token: string;
         };
         /** @description What Mollie posts: which payment changed, not how. Further fields are ignored. */
         PaymentWebhookDto: {
@@ -4192,6 +4443,65 @@ export interface operations {
             };
         };
     };
+    createInvitationOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationOrderCreateDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedOrderDto"];
+                };
+            };
+            /** @description `VALIDATION_FAILED`: the body doesn't match `InvitationOrderCreateDto`. `INVALID_TOKEN`: the link is unknown, used, revoked, expired or replaced by a newer one. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `SOLD_OUT`: the product is sold out, or the shift has started. `PRICE_CHANGED`: the ticket doesn't cost `expectedTotalCents`; load `GET /invitation` again. `PAYMENT_UNDER_WAY`: the invitee has paid the order before at Mollie, or is about to. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `TOO_MANY_REQUESTS`: too many requests from this IP; see `Retry-After`. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `BAD_GATEWAY`: Mollie didn't say how the payment of the order before stands. Nothing changed: try again. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
     getOrderStatus: {
         parameters: {
             query: {
@@ -4281,7 +4591,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorDto"];
                 };
             };
-            /** @description `PAYMENT_UNDER_WAY`: the buyer has paid at Mollie, or is about to; `GET /order/status` shows how that went once we know. With `transfer` also while an online payment is still open: 15 minutes, up to 6 hours with PayPal. `TRANSFER_UNAVAILABLE`: the order can't be paid by transfer, since the edition doesn't offer it (any more), it's an invitation's, or its buyer started three within a day: pay `online`. `TRANSFER_OPEN`: another order of the buyer's waits for a transfer already. `SOLD_OUT`: with `transfer`, its time ran out meanwhile and someone else has its places; `errors` names the lines and holders. `CONFLICT`: the order is paid, cancelled or past `reservedUntil`, or it costs nothing; `GET /order/status` says which. */
+            /** @description `PAYMENT_UNDER_WAY`: the buyer has paid at Mollie, or is about to; `GET /order/status` shows how that went once we know. With `transfer` also while an online payment is still open: 15 minutes, up to 6 hours with PayPal. `TRANSFER_UNAVAILABLE`: the order can't be paid by transfer, since the edition doesn't offer it (any more, `transferOffered` of `GET /order/status`), or its buyer started three within a day: pay `online`. `TRANSFER_OPEN`: another order of the buyer's waits for a transfer already. `SOLD_OUT`: with `transfer`, its time ran out meanwhile and someone else has its places; `errors` names the lines and holders. `CONFLICT`: the order is paid, cancelled or past `reservedUntil`, or it costs nothing; `GET /order/status` says which. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4560,7 +4870,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorDto"];
                 };
             };
-            /** @description `CONFLICT`: the order is paid already, refunded or cancelled. `PAYMENT_UNDER_WAY`: the buyer has paid at Mollie, or is about to. `SOLD_OUT`: its reservation is over and it doesn't fit any more; `errors` names the lines and holders by their place in `OrderDto` (`lines[0]`, `lines[0].holders[1].shiftId`). `INVITATION_TAKEN`: its invitation was revoked or used, or has a newer order. */
+            /** @description `CONFLICT`: the order is paid already or refunded, or cancelled without being an invitation's. `PAYMENT_UNDER_WAY`: the buyer has paid at Mollie, or is about to. `SOLD_OUT`: its reservation is over and it doesn't fit any more; `errors` names the lines and holders by their place in `OrderDto` (`lines[0]`, `lines[0].holders[1].shiftId`). `INVITATION_TAKEN`: its invitation was revoked or used, or has a newer order. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4635,7 +4945,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorDto"];
                 };
             };
-            /** @description `CONFLICT`: the order waits for no bank transfer (any more). `PAYMENT_UNDER_WAY`: its money has arrived at Mollie. */
+            /** @description `CONFLICT`: the order waits for no bank transfer (any more), or it's an invitation's (`invitationId`). `PAYMENT_UNDER_WAY`: its money has arrived at Mollie. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4715,6 +5025,307 @@ export interface operations {
                 };
             };
             /** @description `CONFLICT`: the order isn't paid, or its tickets are cancelled, or its buyer deleted their account and no `email` is given. `MAIL_UNDER_WAY`: a mail with its tickets is still on its way: try again once it's sent or has failed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    listInvitations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationDto"][];
+                };
+            };
+            /** @description `VALIDATION_FAILED`: the id isn't a UUID. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `UNAUTHENTICATED`: not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `FORBIDDEN`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such edition. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    getOpenInvitation: {
+        parameters: {
+            query: {
+                /** @description Of the invitation's link. */
+                token: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenInvitationDto"];
+                };
+            };
+            /** @description `VALIDATION_FAILED`: the query doesn't match `InvitationQueryDto`. `INVALID_TOKEN`: the link is unknown, used, revoked, expired or replaced by a newer one. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `TOO_MANY_REQUESTS`: too many requests from this IP; see `Retry-After`. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    createInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationCreateDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationDto"];
+                };
+            };
+            /** @description `VALIDATION_FAILED`: the body doesn't match `InvitationCreateDto`, the product doesn't exist or isn't hidden, the shift is missing, not needed or of another requirement or edition, or `expiresAt` is over, or after the shift's start or the edition's end. `errors` names the field. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `UNAUTHENTICATED`: not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `FORBIDDEN`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `SOLD_OUT`: the shift has no free place. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    revokeInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationDto"];
+                };
+            };
+            /** @description `VALIDATION_FAILED`: the id isn't a UUID. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `UNAUTHENTICATED`: not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `FORBIDDEN`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such invitation. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `INVITATION_TAKEN`: it was used, so its order is paid. `PAYMENT_UNDER_WAY`: the invitee has paid at Mollie, or is about to. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `BAD_GATEWAY`: Mollie didn't say how its order's payment stands. Nothing changed: try again. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    resendInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationMailCreateDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationDto"];
+                };
+            };
+            /** @description `VALIDATION_FAILED`: the id isn't a UUID, the body doesn't match `InvitationMailCreateDto`, `expiresAt` is over, or after the shift's start or the edition's end, or it's missing for an expired invitation. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `UNAUTHENTICATED`: not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `FORBIDDEN`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such invitation. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `INVITATION_TAKEN`: it was used or revoked. `SOLD_OUT`: it had expired, and its shift has no free place any more. `CONFLICT`: the invitee deleted their account. */
             409: {
                 headers: {
                     [name: string]: unknown;

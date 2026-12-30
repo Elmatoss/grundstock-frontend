@@ -16,7 +16,13 @@ import { hasNewMails } from "../lib/orderMails";
 import { mayHaveBeenSent } from "../lib/resendRefusal";
 import { PAGE_SIZE } from "../types";
 import { editionKeys, editionListQueryOptions } from "./editions";
-import { adminKeys, readTimeout, SENT_ONCE, writeTimeout } from "./keys";
+import {
+	adminKeys,
+	paymentTimeout,
+	readTimeout,
+	SENT_ONCE,
+	writeTimeout,
+} from "./keys";
 import { askFirst, NotSentError } from "./lists";
 import { userKeys } from "./users";
 
@@ -30,9 +36,6 @@ export const orderKeys = {
 	all: [...adminKeys.all, "orders"] as const,
 	detail: (id: string) => [...orderKeys.all, id] as const,
 };
-
-// Longer than other changes: the API may ask Mollie three times, for 10 s each
-const PAYMENT_TIMEOUT_MS = 45_000;
 
 interface OrderFilter {
 	/** A whole reference or address, or "". */
@@ -118,7 +121,7 @@ export const recordPaymentMutationOptions = ({
 				await api.POST("/order/{id}/payment", {
 					params: { path: { id } },
 					body: { paidAt },
-					signal: AbortSignal.timeout(PAYMENT_TIMEOUT_MS),
+					signal: paymentTimeout(),
 				}),
 			),
 		// Not if it's gone from the cache: whoever asked has signed out meanwhile
@@ -129,11 +132,12 @@ export const recordPaymentMutationOptions = ({
 			);
 		},
 		// After a failure as well, and not awaited: see editions.ts. A paid order moves what's sold, the
-		// shifts' places and what the shop has left, and its holders get accounts.
+		// shifts' places and what the shop has left, its holders get accounts, and its invitation is used.
 		onSettled: (_data, _error, _variables, _result, { client }) => {
 			for (const queryKey of [
 				orderKeys.detail(id),
 				editionKeys.orders(editionId),
+				editionKeys.invitations(editionId),
 				editionKeys.products(editionId),
 				editionKeys.shifts(editionId),
 				userKeys.all,
@@ -158,7 +162,7 @@ export const cancelTransferMutationOptions = ({
 			unwrap(
 				await api.POST("/order/{id}/cancellation", {
 					params: { path: { id } },
-					signal: AbortSignal.timeout(PAYMENT_TIMEOUT_MS),
+					signal: paymentTimeout(),
 				}),
 			),
 		onSuccess: (saved, _variables, _result, { client }) => {

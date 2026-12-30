@@ -3,6 +3,7 @@ import { AltchaWidget } from "#/features/account/components/AltchaWidget";
 import { m } from "#/paraglide/messages";
 import type { Shop } from "../hooks/useShop";
 import { countHolders, MAX_HOLDERS_PER_ORDER } from "../lib/cart";
+import { refusalText } from "../lib/refusalText";
 import { Buyer } from "./Buyer";
 import { Consent } from "./Consent";
 import { Holders } from "./Holders";
@@ -32,7 +33,11 @@ export function Checkout({ shop }: { shop: Shop }) {
 					onPayload={shop.setAltcha}
 				/>
 			</div>
-			<OrderNotices refusal={shop.refusal} priceChange={shop.priceChange} />
+			<OrderNotices
+				refusal={shop.refusal}
+				refusalText={refusalText}
+				priceChange={shop.priceChange}
+			/>
 			<div className="flex flex-col gap-5">
 				<OrderSummary
 					summary={shop.summary}

@@ -7,8 +7,7 @@ import { errorMessage } from "#/lib/api/error-message";
 import { m } from "#/paraglide/messages";
 import { useOrder } from "../hooks/useOrder";
 import { formatCents, formatDay } from "../lib/format";
-import { isTransferOpen } from "../lib/transfer";
-import { VIEW_TEXT } from "../lib/viewText";
+import { viewText } from "../lib/viewText";
 import type { OrderAccess } from "../types";
 import { CancelOrderDialog } from "./CancelOrderDialog";
 import { OrderContact } from "./OrderContact";
@@ -31,7 +30,6 @@ export function Order({ access }: OrderProps) {
 		clickError,
 		checkoutUrl,
 		canTransfer,
-		isChoiceLoading,
 		method,
 		pickMethod,
 		isPaying,
@@ -67,7 +65,7 @@ export function Order({ access }: OrderProps) {
 		);
 	}
 
-	const { title, text } = VIEW_TEXT[view.kind];
+	const { title, text } = viewText(view.kind, order);
 	const amount = formatCents(order.refund?.amountCents ?? 0);
 	const date = order.transferDueDate ? formatDay(order.transferDueDate) : "";
 	const showsClickError =
@@ -115,29 +113,34 @@ export function Order({ access }: OrderProps) {
 						method={method}
 						checkoutUrl={checkoutUrl}
 						isPaying={isPaying}
-						disabled={isBusy || isChoiceLoading}
+						disabled={isBusy}
 						onPay={startPayment}
 					/>
 				)}
 				{view.checkable && !hasStopped && checkAgainButton}
 				{view.kind === "transfer_waiting" && (
 					<p className="m-0 text-sm text-moon-dim">
-						{m.order_transfer_switch()}
+						{order.byInvitation
+							? m.order_invitation_transfer_switch()
+							: m.order_transfer_switch()}
 					</p>
 				)}
 				{view.cancel && (
 					<CancelOrderDialog
-						isTransfer={isTransferOpen(order)}
+						order={order}
 						isCancelling={isCancelling}
 						disabled={isBusy}
 						onConfirm={cancelOrder}
 					/>
 				)}
-				{view.orderAgain && (
-					<Link to="/tickets" className="btn btn-primary no-underline">
-						{m.order_again()}
-					</Link>
-				)}
+				{view.orderAgain &&
+					(order.byInvitation ? (
+						<p className="m-0 text-moon-dim">{m.order_invitation_again()}</p>
+					) : (
+						<Link to="/tickets" className="btn btn-primary no-underline">
+							{m.order_again()}
+						</Link>
+					))}
 			</div>
 		</AuthCard>
 	);

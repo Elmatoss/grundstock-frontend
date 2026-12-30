@@ -747,6 +747,7 @@ describe("recording a payment", () => {
 			editionKeys.shifts(EDITION.id),
 			[...userKeys.all, "list"],
 			shopKeys.products,
+			editionKeys.invitations(EDITION.id),
 		];
 		for (const key of moved) queryClient.setQueryData(key, []);
 		POST.mockImplementation(answer);
@@ -954,6 +955,79 @@ describe("an order that waits for a transfer", () => {
 		expect(
 			moved.map((key) => queryClient.getQueryState(key)?.isInvalidated),
 		).toEqual(moved.map(() => true));
+	});
+});
+
+describe("an invitation's order", () => {
+	const invitationId = "bbbbbbbb-bbbb-4bbb-8bbb-111111111111";
+	const link = () =>
+		screen
+			.getByRole("link", { name: m.admin_order_invitation_link() })
+			.getAttribute("href");
+
+	it.each([
+		["waits for a transfer", TRANSFER_ORDER],
+		["waits for another payment", OPEN_ORDER],
+		["is only reserved", { ...OPEN_ORDER, status: "reserved" }],
+	] as const)("can't be cancelled here while it %s, but by its invitation", async (_what, order) => {
+		says.orders = [{ ...order, invitationId }];
+		await open(<OrderDetailPage />);
+		await pass();
+		expect(
+			screen.queryByRole("button", { name: m.admin_cancel_transfer() }),
+		).toBeNull();
+		expect(screen.getByText(m.admin_order_invitation_cancel())).toBeTruthy();
+		expect(link()).toBe(
+			`/admin/einladungen?{"year":2027,"invitation":"${invitationId}"}#${invitationId}`,
+		);
+	});
+
+	it("leads to its invitation once it's paid, without a word about cancelling", async () => {
+		says.orders = [{ ...PAID_ORDER, invitationId }];
+		await open(<OrderDetailPage />);
+		expect(screen.queryByText(m.admin_order_invitation_cancel())).toBeNull();
+		expect(link()).toContain(invitationId);
+	});
+
+	it("is the only one that leads to an invitation", async () => {
+		says.orders = [TRANSFER_ORDER];
+		await open(<OrderDetailPage />);
+		expect(
+			screen.queryByRole("link", { name: m.admin_order_invitation_link() }),
+		).toBeNull();
+		expect(button(m.admin_cancel_transfer())).toBeTruthy();
+	});
+
+	it("says why its late money went back", async () => {
+		says.orders = [
+			{
+				...TRANSFER_ORDER,
+				invitationId,
+				status: "cancelled",
+				transferDueDate: null,
+				payments: TRANSFER_ORDER.payments.map((payment) => ({
+					...payment,
+					status: "paid",
+					paidAt: "2027-02-01T12:00:00.000Z",
+					refunds: [
+						{
+							id: "cccccccc-cccc-4ccc-8ccc-111111111111",
+							kind: "automatic",
+							reason: "invitation_taken",
+							status: "pending",
+							amountCents: payment.amountCents,
+							movedAt: null,
+							cameBackAt: null,
+							createdAt: "2027-02-01T12:00:00.000Z",
+						},
+					],
+				})),
+			},
+		];
+		await open(<OrderDetailPage />);
+		expect(
+			screen.getByText(m.admin_refund_reason_invitation_taken()),
+		).toBeTruthy();
 	});
 });
 

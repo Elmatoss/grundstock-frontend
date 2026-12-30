@@ -37,11 +37,13 @@ export function isUnderWay(
 export function clickErrorText(
 	{ error, chosen }: ClickOutcome,
 	{ pay }: OrderView,
+	{ byInvitation }: OrderStatus,
 ) {
 	if (isApiError(error, "BAD_GATEWAY")) return m.order_error_payment_service();
 	const isKeptFromTransfer =
 		chosen === "transfer" && isApiError(error, "PAYMENT_UNDER_WAY");
-	return isKeptFromTransfer && pay === "continue"
-		? m.order_error_online_open()
-		: errorMessage(error);
+	if (!isKeptFromTransfer || pay !== "continue") return errorMessage(error);
+	return byInvitation
+		? m.order_invitation_error_online_open()
+		: m.order_error_online_open();
 }

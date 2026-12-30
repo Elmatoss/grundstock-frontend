@@ -1,10 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import {
-	currentEditionQueryOptions,
-	isOutcomeUnknown,
-} from "#/features/shop/api/shop";
-import { isTransferOffered } from "#/features/shop/lib/transferOffer";
+import { isOutcomeUnknown } from "#/features/shop/api/shop";
 import { useNow } from "#/features/timetable/hooks/useNow";
 import { isApiError } from "#/lib/api/errors";
 import {
@@ -106,17 +102,11 @@ export function useOrder(access: OrderAccess) {
 		setOutcome(null);
 	}
 
-	const edition = useQuery({
-		...currentEditionQueryOptions,
-		enabled: view?.pay === "start",
-	});
 	const canTransfer =
 		view?.pay === "start" &&
 		!isTransferRefused &&
-		isTransferOffered(edition.data, now);
+		query.data?.order.transferOffered === true;
 	const method = canTransfer ? picked : "online";
-	// Not longer than the first try: a click before it would pay online without having been asked
-	const isChoiceLoading = edition.isLoading && edition.failureCount === 0;
 
 	const checkAgain = () => {
 		setPolling(null);
@@ -193,10 +183,11 @@ export function useOrder(access: OrderAccess) {
 		isUnknown: isUnknownOrder(query.error) || isUnknownOrder(outcome?.error),
 		statusError: query.error,
 		clickError:
-			view && outcome?.error ? clickErrorText(outcome, view) : undefined,
+			view && query.data && outcome?.error
+				? clickErrorText(outcome, view, query.data.order)
+				: undefined,
 		checkoutUrl: outcome?.checkoutUrl,
 		canTransfer,
-		isChoiceLoading,
 		method,
 		pickMethod: setPicked,
 		isPaying: pay.isPending,

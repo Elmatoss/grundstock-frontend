@@ -788,7 +788,7 @@
                 "format": "date-time"
               }
             ],
-            "description": "Until when an order can be paid by bank transfer, unless it's an invitation's; null means not at all."
+            "description": "Until when an order can be paid by bank transfer; null means not at all."
           },
           "shop": {
             "$ref": "#/components/schemas/ShopDto"
@@ -2338,6 +2338,32 @@
         ],
         "type": "object"
       },
+      "InvitationOrderCreateDto": {
+        "additionalProperties": false,
+        "description": "The ticket an invitation's link offers. The invitation says who it's for.",
+        "properties": {
+          "token": {
+            "description": "Of the invitation's link.",
+            "maxLength": 128,
+            "type": "string"
+          },
+          "termsAccepted": {
+            "const": true,
+            "description": "The Ticketbedingungen."
+          },
+          "expectedTotalCents": {
+            "description": "The `priceCents` the invitee was shown, from `GET /invitation`.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "token",
+          "termsAccepted",
+          "expectedTotalCents"
+        ],
+        "type": "object"
+      },
       "OrderRefundDto": {
         "additionalProperties": false,
         "description": "A payment that couldn't pay the order any more, so its money goes back in full.",
@@ -2348,13 +2374,16 @@
                 "const": "already_paid"
               },
               {
+                "const": "invitation_taken"
+              },
+              {
                 "const": "order_cancelled"
               },
               {
                 "const": "sold_out"
               }
             ],
-            "description": "Why: when the money arrived, what the order needs was `sold_out`, the order was cancelled, or it was\npaid already."
+            "description": "Why: when the money arrived, what the order needs was `sold_out`, the order was cancelled, or it was\npaid already. `invitation_taken`: the invitation it was ordered by was revoked, used or ordered with again."
           },
           "amountCents": {
             "description": "Gross.",
@@ -2455,6 +2484,14 @@
               }
             ],
             "description": "The newest payment we give back, by hand if our refund failed; null when there's none, as nearly\nalways, and for money that went back without us."
+          },
+          "transferOffered": {
+            "description": "Whether `POST /order/pay` takes `transfer` for this order: not once the edition's time for transfers is\nover. Says nothing about whether the order can be paid at all, which `status` does. One buyer can still\nbe refused, see `TRANSFER_OPEN` and `TRANSFER_UNAVAILABLE` there.",
+            "type": "boolean"
+          },
+          "byInvitation": {
+            "description": "Whether it was ordered by an invitation's link. While that invitation is free, money that still arrives after\nthe order was cancelled or expired issues the ticket, and the link orders again.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -2463,7 +2500,9 @@
           "totalCents",
           "paymentStatus",
           "transferDueDate",
-          "refund"
+          "refund",
+          "transferOffered",
+          "byInvitation"
         ],
         "type": "object"
       },
@@ -2826,6 +2865,18 @@
             "type": "string",
             "format": "uuid"
           },
+          "invitationId": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "format": "uuid"
+              }
+            ],
+            "description": "The invitation it was ordered by, else null. Such an order is only cancelled by revoking that, also while\nit waits for a bank transfer."
+          },
           "lines": {
             "items": {
               "$ref": "#/components/schemas/OrderLineDto"
@@ -2863,6 +2914,7 @@
           "transferDueDate",
           "createdAt",
           "editionId",
+          "invitationId",
           "lines",
           "payments",
           "history",
@@ -3252,6 +3304,9 @@
                 "const": "already_paid"
               },
               {
+                "const": "invitation_taken"
+              },
+              {
                 "const": "order_cancelled"
               },
               {
@@ -3348,6 +3403,373 @@
           }
         },
         "required": [],
+        "type": "object"
+      },
+      "InvitationDto": {
+        "additionalProperties": false,
+        "description": "An invitation, as admins see it.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "invitee": {
+            "$ref": "#/components/schemas/InviteeDto"
+          },
+          "product": {
+            "$ref": "#/components/schemas/InvitationProductDto"
+          },
+          "shift": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/InvitationShiftDto"
+              }
+            ],
+            "description": "Null when the product requires none."
+          },
+          "state": {
+            "oneOf": [
+              {
+                "const": "expired"
+              },
+              {
+                "const": "open"
+              },
+              {
+                "const": "revoked"
+              },
+              {
+                "const": "used"
+              }
+            ],
+            "description": "Only an `open` one's link works and holds its shift's place. It's `used` once its order is paid."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "transferDueDate": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "format": "date"
+              }
+            ],
+            "description": "The day the invitee has to pay by, in Berlin, while their order waits for a bank transfer; else null.\nThat order holds the place even if the invitation is `expired` by now, for weeks, until the money comes,\nMollie stops waiting, the invitee cancels it or the invitation is revoked."
+          },
+          "note": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "For the orga only."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "invitee",
+          "product",
+          "shift",
+          "state",
+          "expiresAt",
+          "transferDueDate",
+          "note",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "InvitationProductDto": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "InvitationShiftDto": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedTextDto",
+            "description": "The shift type's."
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "startsAt",
+          "endsAt"
+        ],
+        "type": "object"
+      },
+      "InviteeDto": {
+        "additionalProperties": false,
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firstName": {
+            "description": "The names on the ticket, not the account's.",
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "email": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "Null once the account is deleted: the link is dead then, but holds its place until it expires."
+          }
+        },
+        "required": [
+          "userId",
+          "firstName",
+          "lastName",
+          "email"
+        ],
+        "type": "object"
+      },
+      "InvitationCreateDto": {
+        "additionalProperties": false,
+        "description": "Someone to invite to one ticket of a hidden product.",
+        "properties": {
+          "email": {
+            "description": "Where the link goes, and later the ticket. An address without an account gets one.",
+            "maxLength": 254,
+            "type": "string",
+            "format": "email"
+          },
+          "firstName": {
+            "description": "Both names go on the ticket.",
+            "maxLength": 100,
+            "pattern": "^(?!\\s*$)[^\\u0000]+$",
+            "type": "string"
+          },
+          "lastName": {
+            "maxLength": 100,
+            "pattern": "^(?!\\s*$)[^\\u0000]+$",
+            "type": "string"
+          },
+          "locale": {
+            "oneOf": [
+              {
+                "const": "de"
+              },
+              {
+                "const": "en"
+              }
+            ],
+            "description": "The language of the mails to an address without an account yet."
+          },
+          "productId": {
+            "description": "A `hidden` product.",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "type": "string"
+          },
+          "shiftId": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "type": "string"
+              }
+            ],
+            "description": "A shift of the product's edition and `shiftRequirement`; null exactly when that's `none`."
+          },
+          "expiresAt": {
+            "description": "The link works until then: by the shift's start at the latest, and by the edition's end.",
+            "type": "string",
+            "format": "date-time"
+          },
+          "note": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "maxLength": 1000,
+                "pattern": "^(?!\\s*$)[^\\u0000]+$",
+                "type": "string"
+              }
+            ],
+            "description": "For the orga only. Null for none."
+          }
+        },
+        "required": [
+          "email",
+          "firstName",
+          "lastName",
+          "locale",
+          "productId",
+          "shiftId",
+          "expiresAt",
+          "note"
+        ],
+        "type": "object"
+      },
+      "InvitationMailCreateDto": {
+        "additionalProperties": false,
+        "properties": {
+          "expiresAt": {
+            "description": "Until when the new link works, within the limits of `InvitationCreateDto`. Left out, it stays as it is, which an expired invitation can't.",
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "OpenInvitationDto": {
+        "additionalProperties": false,
+        "description": "What an invitation's link offers the invitee: one ticket.",
+        "properties": {
+          "firstName": {
+            "description": "The invitee's, as they go on the ticket.",
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "product": {
+            "$ref": "#/components/schemas/OpenInvitationProductDto"
+          },
+          "shift": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/InvitationShiftDto"
+              }
+            ],
+            "description": "Picked by the orga; null when the product requires none."
+          },
+          "expiresAt": {
+            "description": "The link works until then.",
+            "type": "string",
+            "format": "date-time"
+          },
+          "transferDueDate": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "format": "date"
+              }
+            ],
+            "description": "The day to pay by, in Berlin, while an order of this invitation waits for a bank transfer; else null.\nOrdering again cancels that order, and its bank details stop working."
+          }
+        },
+        "required": [
+          "firstName",
+          "lastName",
+          "product",
+          "shift",
+          "expiresAt",
+          "transferDueDate"
+        ],
+        "type": "object"
+      },
+      "OpenInvitationProductDto": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "description": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "priceCents": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "minimum": 0,
+                "type": "integer"
+              }
+            ],
+            "description": "Gross. Null when the ticket can't be ordered: it's sold out, or its shift has started."
+          },
+          "vatRateBp": {
+            "description": "In basis points: 700 is 7 %. The price includes it.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "priceCents",
+          "vatRateBp"
+        ],
+        "type": "object"
+      },
+      "InvitationQueryDto": {
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "description": "Of the invitation's link.",
+            "maxLength": 128,
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
         "type": "object"
       },
       "PaymentWebhookDto": {
@@ -6671,6 +7093,85 @@
         "x-samchon-controller": "OrderController"
       }
     },
+    "/invitation/order": {
+      "post": {
+        "summary": "Order by invitation",
+        "description": "Order an invitation's ticket, given its link's token, for the invitee and at the price that\n`GET /invitation` shows: holds it for 30 minutes, and is paid like any other order, by bank transfer as\nwell. One that costs nothing is `paid` at once, and its tickets are mailed. Ordering again cancels the\norder before, unless that's paid, and ends its bank transfer.",
+        "tags": [
+          "Invitation"
+        ],
+        "operationId": "createInvitationOrder",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationOrderCreateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedOrderDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the body doesn't match `InvitationOrderCreateDto`. `INVALID_TOKEN`: the link is unknown, used, revoked, expired or replaced by a newer one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`SOLD_OUT`: the product is sold out, or the shift has started. `PRICE_CHANGED`: the ticket doesn't cost `expectedTotalCents`; load `GET /invitation` again. `PAYMENT_UNDER_WAY`: the invitee has paid the order before at Mollie, or is about to.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`TOO_MANY_REQUESTS`: too many requests from this IP; see `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "`BAD_GATEWAY`: Mollie didn't say how the payment of the order before stands. Nothing changed: try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "invitation",
+          "order",
+          "createByInvitation"
+        ],
+        "x-samchon-controller": "OrderController"
+      }
+    },
     "/order/status": {
       "get": {
         "summary": "Get an order's status",
@@ -6801,7 +7302,7 @@
             }
           },
           "409": {
-            "description": "`PAYMENT_UNDER_WAY`: the buyer has paid at Mollie, or is about to; `GET /order/status` shows how that went once we know. With `transfer` also while an online payment is still open: 15 minutes, up to 6 hours with PayPal. `TRANSFER_UNAVAILABLE`: the order can't be paid by transfer, since the edition doesn't offer it (any more), it's an invitation's, or its buyer started three within a day: pay `online`. `TRANSFER_OPEN`: another order of the buyer's waits for a transfer already. `SOLD_OUT`: with `transfer`, its time ran out meanwhile and someone else has its places; `errors` names the lines and holders. `CONFLICT`: the order is paid, cancelled or past `reservedUntil`, or it costs nothing; `GET /order/status` says which.",
+            "description": "`PAYMENT_UNDER_WAY`: the buyer has paid at Mollie, or is about to; `GET /order/status` shows how that went once we know. With `transfer` also while an online payment is still open: 15 minutes, up to 6 hours with PayPal. `TRANSFER_UNAVAILABLE`: the order can't be paid by transfer, since the edition doesn't offer it (any more, `transferOffered` of `GET /order/status`), or its buyer started three within a day: pay `online`. `TRANSFER_OPEN`: another order of the buyer's waits for a transfer already. `SOLD_OUT`: with `transfer`, its time ran out meanwhile and someone else has its places; `errors` names the lines and holders. `CONFLICT`: the order is paid, cancelled or past `reservedUntil`, or it costs nothing; `GET /order/status` says which.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6841,7 +7342,7 @@
     "/order/cancel": {
       "post": {
         "summary": "Cancel an order",
-        "description": "Give up an order that isn't paid, given its access token: its tickets, seats and shift places are\nfree at once. Also answers 204 when it's cancelled or expired already. A bank transfer ends at Mollie\ntoo, any other page of theirs stays open until its payment expires. Whoever still pays gets the money\nback.",
+        "description": "Give up an order that isn't paid, given its access token: its tickets, seats and shift places are\nfree at once. Also answers 204 when it's cancelled or expired already. A bank transfer ends at Mollie\ntoo, any other page of theirs stays open until its payment expires. Whoever still pays gets the money\nback. Not so for an invitation's order: the invitation keeps the shift's place while it's open, and\nmoney that still arrives gets the ticket, as long as the invitation is free and the ticket still fits.",
         "tags": [
           "Order"
         ],
@@ -7216,7 +7717,7 @@
             }
           },
           "409": {
-            "description": "`CONFLICT`: the order is paid already, refunded or cancelled. `PAYMENT_UNDER_WAY`: the buyer has paid at Mollie, or is about to. `SOLD_OUT`: its reservation is over and it doesn't fit any more; `errors` names the lines and holders by their place in `OrderDto` (`lines[0]`, `lines[0].holders[1].shiftId`). `INVITATION_TAKEN`: its invitation was revoked or used, or has a newer order.",
+            "description": "`CONFLICT`: the order is paid already or refunded, or cancelled without being an invitation's. `PAYMENT_UNDER_WAY`: the buyer has paid at Mollie, or is about to. `SOLD_OUT`: its reservation is over and it doesn't fit any more; `errors` names the lines and holders by their place in `OrderDto` (`lines[0]`, `lines[0].holders[1].shiftId`). `INVITATION_TAKEN`: its invitation was revoked or used, or has a newer order.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7247,7 +7748,7 @@
     "/order/{id}/cancellation": {
       "post": {
         "summary": "Cancel an order that waits for a transfer",
-        "description": "Give up an order that waits for a bank transfer: its tickets, seats and shift places are free at once,\nand the buyer gets a mail. The order's history names the admin. The transfer ends at Mollie; money\nthat still arrives goes back.",
+        "description": "Give up an order that waits for a bank transfer: its tickets, seats and shift places are free at once,\nand the buyer gets a mail. The order's history names the admin. The transfer ends at Mollie; money\nthat still arrives goes back. An invitation's order is cancelled by revoking the invitation\n(`POST /invitation/{id}/revocation`), which does the same.",
         "tags": [
           "Order"
         ],
@@ -7315,7 +7816,7 @@
             }
           },
           "409": {
-            "description": "`CONFLICT`: the order waits for no bank transfer (any more). `PAYMENT_UNDER_WAY`: its money has arrived at Mollie.",
+            "description": "`CONFLICT`: the order waits for no bank transfer (any more), or it's an invitation's (`invitationId`). `PAYMENT_UNDER_WAY`: its money has arrived at Mollie.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7440,6 +7941,421 @@
           "resendConfirmation"
         ],
         "x-samchon-controller": "OrderController"
+      }
+    },
+    "/edition/{id}/invitation": {
+      "get": {
+        "summary": "List an edition's invitations",
+        "description": "An edition's invitations, the newest first, used, revoked and expired ones too.",
+        "tags": [
+          "Invitation"
+        ],
+        "operationId": "listInvitations",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "schema": {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/InvitationDto"
+                  },
+                  "type": "array"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the id isn't a UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such edition.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "edition",
+          "invitation",
+          "list"
+        ],
+        "x-samchon-controller": "InvitationController"
+      }
+    },
+    "/invitation": {
+      "post": {
+        "summary": "Invite someone",
+        "description": "Invite someone to a ticket of a hidden product, and mail them a link of their own. Holds the shift's\nplace while it's open, but no ticket of the product's stock. Nothing keeps an address from being\ninvited twice.",
+        "tags": [
+          "Invitation"
+        ],
+        "operationId": "createInvitation",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationCreateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the body doesn't match `InvitationCreateDto`, the product doesn't exist or isn't hidden, the shift is missing, not needed or of another requirement or edition, or `expiresAt` is over, or after the shift's start or the edition's end. `errors` names the field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`SOLD_OUT`: the shift has no free place.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "invitation",
+          "create"
+        ],
+        "x-samchon-controller": "InvitationController"
+      },
+      "get": {
+        "summary": "Open an invitation",
+        "description": "What an invitation's link offers, for whoever has its token.",
+        "tags": [
+          "Invitation"
+        ],
+        "operationId": "getOpenInvitation",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "query",
+            "schema": {
+              "maxLength": 128,
+              "type": "string"
+            },
+            "required": true,
+            "description": "Of the invitation's link."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenInvitationDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the query doesn't match `InvitationQueryDto`. `INVALID_TOKEN`: the link is unknown, used, revoked, expired or replaced by a newer one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`TOO_MANY_REQUESTS`: too many requests from this IP; see `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "invitation",
+          "getOpen"
+        ],
+        "x-samchon-controller": "InvitationController"
+      }
+    },
+    "/invitation/{id}/revocation": {
+      "post": {
+        "summary": "Revoke an invitation",
+        "description": "Revoke an invitation: its link is dead, its order is cancelled if that isn't paid, and the shift's\nplace is free at once. The invitee only gets a mail if that order waited for a bank transfer, so they\ndon't make it any more. Also answers 201 when it's revoked already.",
+        "tags": [
+          "Invitation"
+        ],
+        "operationId": "revokeInvitation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "schema": {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the id isn't a UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such invitation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`INVITATION_TAKEN`: it was used, so its order is paid. `PAYMENT_UNDER_WAY`: the invitee has paid at Mollie, or is about to.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "`BAD_GATEWAY`: Mollie didn't say how its order's payment stands. Nothing changed: try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "invitation",
+          "revocation",
+          "revoke"
+        ],
+        "x-samchon-controller": "InvitationController"
+      }
+    },
+    "/invitation/{id}/mail": {
+      "post": {
+        "summary": "Send an invitation again",
+        "description": "Mail the invitee a new link: the one before is dead from then on. With `expiresAt` it works until then,\nwhich also opens an expired invitation again if its shift still has a place.",
+        "tags": [
+          "Invitation"
+        ],
+        "operationId": "resendInvitation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "schema": {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationMailCreateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the id isn't a UUID, the body doesn't match `InvitationMailCreateDto`, `expiresAt` is over, or after the shift's start or the edition's end, or it's missing for an expired invitation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such invitation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`INVITATION_TAKEN`: it was used or revoked. `SOLD_OUT`: it had expired, and its shift has no free place any more. `CONFLICT`: the invitee deleted their account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "invitation",
+          "mail",
+          "resend"
+        ],
+        "x-samchon-controller": "InvitationController"
       }
     },
     "/payment/webhook": {
@@ -7808,6 +8724,9 @@
     },
     {
       "name": "Order"
+    },
+    {
+      "name": "Invitation"
     },
     {
       "name": "Payment"

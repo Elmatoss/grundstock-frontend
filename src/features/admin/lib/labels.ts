@@ -1,4 +1,5 @@
 import { m } from "#/paraglide/messages";
+import type { Invitation } from "../api/invitations";
 import type {
 	Order,
 	OrderMail,
@@ -76,12 +77,20 @@ export const REFUND_REASON_LABELS = {
 	sold_out: () => m.admin_refund_reason_sold_out(),
 	order_cancelled: () => m.admin_refund_reason_order_cancelled(),
 	already_paid: () => m.admin_refund_reason_already_paid(),
+	invitation_taken: () => m.admin_refund_reason_invitation_taken(),
 } satisfies Record<NonNullable<PaymentRefund["reason"]>, () => string>;
 
 export const TICKET_STATUS_LABELS = {
 	valid: () => m.admin_ticket_valid(),
 	cancelled: () => m.admin_ticket_cancelled(),
 } satisfies Record<Ticket["status"], () => string>;
+
+export const INVITATION_STATE_LABELS = {
+	open: () => m.admin_invitation_open(),
+	used: () => m.admin_invitation_used(),
+	revoked: () => m.admin_invitation_revoked(),
+	expired: () => m.admin_invitation_expired(),
+} satisfies Record<Invitation["state"], () => string>;
 
 /** `sent` isn't "arrived": without a report from the recipient's server, nobody knows. */
 export const MAIL_PROGRESS_LABELS = {
@@ -95,6 +104,7 @@ export const MAIL_PROGRESS_LABELS = {
 const MAIL_LABELS = new Map<string, () => string>([
 	["order-confirmation", m.admin_mail_order_confirmation],
 	["ticket-holder", m.admin_mail_ticket_holder],
+	["invitation", m.admin_mail_invitation],
 	["payment-refunded", m.admin_mail_payment_refunded],
 	["transfer-reserved", m.admin_mail_transfer_reserved],
 	["transfer-reminder", m.admin_mail_transfer_reminder],

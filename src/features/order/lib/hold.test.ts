@@ -17,6 +17,8 @@ function answered(before: number, serverTime: number | null = END - before) {
 			paymentStatus: null,
 			transferDueDate: null,
 			refund: null,
+			transferOffered: false,
+			byInvitation: false,
 		},
 		serverTime,
 		receivedAt: END - before - BEHIND,

@@ -17,6 +17,7 @@ const TICKET = `/ticket?token=${TOKEN}`;
 const PAGES = [
 	ORDER,
 	TICKET,
+	`/tickets/einladung?token=${TOKEN}`,
 	`/konto/registrierung-bestaetigen?token=${TOKEN}`,
 	`/konto/anmeldelink?token=${TOKEN}`,
 	`/konto/email-bestaetigen?token=${TOKEN}`,
@@ -29,7 +30,8 @@ type Router = ReturnType<typeof import("#/router").getRouter>;
 function headOf(router: Router) {
 	const { matches } = router.state;
 	return {
-		page: matches.at(-1)?.routeId,
+		// A route's id marks the layout it leaves out with an underscore
+		page: matches.at(-1)?.routeId.replace("_/", "/"),
 		meta: matches.flatMap(({ meta }) => meta ?? []),
 		links: matches.flatMap(({ links }) => links ?? []),
 		scripts: matches.flatMap(({ headScripts }) => headScripts ?? []),

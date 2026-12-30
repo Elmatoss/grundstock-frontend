@@ -44,6 +44,11 @@ export const zEditionSearch = z.object({
 	year: z.number().int().optional().catch(undefined),
 });
 
+/** An order leads to its invitation in the list by the id: no name or address in the page's (D77). */
+export const zInvitationSearch = zEditionSearch.extend({
+	invitation: z.uuid().optional().catch(undefined),
+});
+
 /** The shift type stays in the address, so that the way back from a login leads to the same rows. */
 export const zNewShiftsSearch = zEditionSearch.extend({
 	type: z.uuid().optional().catch(undefined),

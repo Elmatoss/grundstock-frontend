@@ -36,6 +36,8 @@ function order(overrides: Partial<OrderStatus>): OrderStatus {
 		paymentStatus: null,
 		transferDueDate: null,
 		refund: null,
+		transferOffered: false,
+		byInvitation: false,
 		...overrides,
 	};
 }

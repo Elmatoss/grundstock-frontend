@@ -21,10 +21,15 @@ export function isTransferOpen({
 	);
 }
 
+/** Whether `day` is over in Berlin `at` that moment. */
+export function isDayOver(day: string, at: number) {
+	return isoDay.format(at) > day;
+}
+
 /** The last day to pay by is over in Berlin; unknown without the server's clock. */
 export function isPastDue(answer: OrderAnswer, now: number | null) {
 	const { transferDueDate } = answer.order;
 	const at = serverNow(answer, now) ?? answer.serverTime;
 	if (transferDueDate === null || at === null) return false;
-	return isoDay.format(at) > transferDueDate;
+	return isDayOver(transferDueDate, at);
 }

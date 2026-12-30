@@ -23,6 +23,8 @@ function answer(
 			paymentStatus,
 			transferDueDate,
 			refund: null,
+			transferOffered: false,
+			byInvitation: false,
 		},
 		// Earlier than the click by the device's clock, which can be set back
 		serverTime: AT - 3_600_000,
@@ -115,9 +117,18 @@ describe("clickErrorText", () => {
 		checkable: false,
 	} as const;
 	const refused = { ...CLICKED, error: UNDER_WAY, chosen: "transfer" } as const;
+	const order = answer(4, "open").order;
 
 	it("says what keeps a transfer from starting while an online payment is open", () => {
-		expect(clickErrorText(refused, view)).toBe(m.order_error_online_open());
+		expect(clickErrorText(refused, view, order)).toBe(
+			m.order_error_online_open(),
+		);
+	});
+
+	it("sends an invitee back to their link rather than to the shop", () => {
+		expect(
+			clickErrorText(refused, view, { ...order, byInvitation: true }),
+		).toBe(m.order_invitation_error_online_open());
 	});
 
 	it("says that a payment is under way once it is, or when no transfer was asked for", () => {
@@ -127,10 +138,10 @@ describe("clickErrorText", () => {
 			pay: null,
 		} as const;
 
-		expect(clickErrorText(refused, processing)).toBe(
+		expect(clickErrorText(refused, processing, order)).toBe(
 			m.error_payment_under_way(),
 		);
-		expect(clickErrorText({ ...refused, chosen: undefined }, view)).toBe(
+		expect(clickErrorText({ ...refused, chosen: undefined }, view, order)).toBe(
 			m.error_payment_under_way(),
 		);
 	});

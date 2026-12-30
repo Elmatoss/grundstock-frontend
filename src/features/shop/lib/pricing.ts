@@ -75,8 +75,13 @@ function splitHolders(product: ShopProduct, holders: readonly CartHolder[]) {
 	return lines;
 }
 
+/** The VAT that a gross amount includes. */
+export function vatOf(grossCents: number, rateBp: number) {
+	return Math.round((grossCents * rateBp) / (10_000 + rateBp));
+}
+
 /** Included in the prices, and taken from a rate's sum, not per ticket. */
-function vatOf(lines: readonly SummaryLine[]): VatShare[] {
+function vatShares(lines: readonly SummaryLine[]): VatShare[] {
 	const grossByRate = new Map<number, number>();
 	for (const { product, priceCents, holders } of lines) {
 		const gross = grossByRate.get(product.vatRateBp) ?? 0;
@@ -84,10 +89,7 @@ function vatOf(lines: readonly SummaryLine[]): VatShare[] {
 	}
 	return [...grossByRate]
 		.sort(([a], [b]) => a - b)
-		.map(([rateBp, gross]) => ({
-			rateBp,
-			vatCents: Math.round((gross * rateBp) / (10_000 + rateBp)),
-		}));
+		.map(([rateBp, gross]) => ({ rateBp, vatCents: vatOf(gross, rateBp) }));
 }
 
 /** What the cart costs, or null while a line can't be ordered. */
@@ -107,6 +109,6 @@ export function summarize(
 			(sum, { priceCents, holders }) => sum + priceCents * holders.length,
 			0,
 		),
-		vat: vatOf(lines),
+		vat: vatShares(lines),
 	};
 }

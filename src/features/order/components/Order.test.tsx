@@ -15,6 +15,7 @@ import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { m } from "#/paraglide/messages";
+import { formatCents } from "../lib/format";
 import type { OrderStatus } from "../types";
 import { Order } from "./Order";
 
@@ -54,23 +55,20 @@ function failed(status: number, errorCode: string, headers?: HeadersInit) {
 	};
 }
 
-/** Until when the festival's orders can be paid by transfer. */
-let transferEndsAt: string | null = null;
-
 /** What the API says from now on. */
 function apiSays(order: Partial<OrderStatus>) {
-	GET.mockImplementation(async (path: string) =>
-		path === "/edition/current"
-			? ok({ year: 2027, transferEndsAt })
-			: ok({
-					status: "reserved",
-					reservedUntil: new Date(NOW + 30 * MINUTE).toISOString(),
-					totalCents: 4500,
-					paymentStatus: null,
-					transferDueDate: null,
-					refund: null,
-					...order,
-				}),
+	GET.mockImplementation(async () =>
+		ok({
+			status: "reserved",
+			reservedUntil: new Date(NOW + 30 * MINUTE).toISOString(),
+			totalCents: 4500,
+			paymentStatus: null,
+			transferDueDate: null,
+			refund: null,
+			transferOffered: false,
+			byInvitation: false,
+			...order,
+		}),
 	);
 }
 
@@ -143,7 +141,6 @@ describe("Order", () => {
 		GET.mockReset();
 		POST.mockReset();
 		serverAhead = 0;
-		transferEndsAt = null;
 	});
 	afterEach(() => {
 		cleanup();
@@ -613,12 +610,8 @@ describe("Order", () => {
 			await pass();
 		}
 
-		beforeEach(() => {
-			transferEndsAt = new Date(NOW + DAY).toISOString();
-		});
-
 		it("is offered next to paying online, which is picked at first", async () => {
-			apiSays({});
+			apiSays({ transferOffered: true });
 			POST.mockResolvedValue(ok(CHECKOUT));
 			await open();
 			expect(radio(m.order_method_online()).checked).toBe(true);
@@ -636,7 +629,7 @@ describe("Order", () => {
 		});
 
 		it("starts one transfer, however often it's clicked", async () => {
-			apiSays({});
+			apiSays({ transferOffered: true });
 			POST.mockImplementation(async () => ok(CHECKOUT));
 			await open();
 			await pickTransfer();
@@ -651,17 +644,17 @@ describe("Order", () => {
 		});
 
 		it("comes again after a failed payment", async () => {
-			apiSays({ ...AWAITING, paymentStatus: "failed" });
+			apiSays({
+				...AWAITING,
+				paymentStatus: "failed",
+				transferOffered: true,
+			});
 			await open();
 
 			expect(hasChoice()).toBe(true);
 		});
 
-		it.each([
-			["the edition has no transfers", null],
-			["their time is over", new Date(NOW).toISOString()],
-		])("isn't offered when %s", async (_, endsAt) => {
-			transferEndsAt = endsAt;
+		it("isn't offered when the API doesn't offer it", async () => {
 			apiSays({});
 			await open();
 
@@ -669,18 +662,14 @@ describe("Order", () => {
 			expect(isDisabled(m.order_pay())).toBe(false);
 		});
 
-		it("goes when their time runs out meanwhile, and leaves paying online", async () => {
-			// By the server's clock, which is an hour ahead
-			serverAhead = 60 * MINUTE;
-			transferEndsAt = new Date(NOW + 70 * MINUTE).toISOString();
-			apiSays({ reservedUntil: new Date(NOW + 90 * MINUTE).toISOString() });
+		it("goes once the API stops offering it, and leaves paying online", async () => {
+			apiSays({ transferOffered: true });
 			POST.mockResolvedValue(ok(CHECKOUT));
 			await open();
 			await pickTransfer();
-			await pass(9 * MINUTE);
-			expect(hasChoice()).toBe(true);
 
-			await pass(MINUTE);
+			apiSays({ transferOffered: false });
+			await showAgain(true);
 			expect(hasChoice()).toBe(false);
 			await click(m.order_pay());
 			expect(POST).toHaveBeenCalledExactlyOnceWith(
@@ -689,39 +678,19 @@ describe("Order", () => {
 		});
 
 		it.each([
-			["fails", failed(500, "INTERNAL")],
-			["finds no edition", failed(404, "NOT_FOUND")],
-		])("isn't offered when asking for the edition %s", async (_, answer) => {
-			apiSays({});
-			const says = GET.getMockImplementation();
-			GET.mockImplementation(async (path: string) =>
-				path === "/edition/current" ? answer : says?.(path),
-			);
-			await open();
-
-			expect(hasChoice()).toBe(false);
-			expect(screen.queryByRole("alert")).toBeNull();
-			expect(isDisabled(m.order_pay())).toBe(false);
-		});
-
-		it.each([
 			["is open", { ...AWAITING, paymentStatus: "open" }],
 			["costs nothing", { totalCents: 0 }],
 			["is paid", { status: "paid", paymentStatus: "paid" }],
 			["has expired", { status: "expired" }],
-		] as const)("isn't offered for an order that %s, nor asked for", async (_, order) => {
-			apiSays(order);
+		] as const)("isn't offered for an order that %s", async (_, order) => {
+			apiSays({ ...order, transferOffered: true });
 			await open();
 
 			expect(hasChoice()).toBe(false);
-			expect(GET).not.toHaveBeenCalledWith(
-				"/edition/current",
-				expect.anything(),
-			);
 		});
 
 		it("leaves paying online once this order can't be paid by transfer", async () => {
-			apiSays({});
+			apiSays({ transferOffered: true });
 			POST.mockResolvedValueOnce(failed(409, "TRANSFER_UNAVAILABLE"));
 			await open();
 			await pickTransfer();
@@ -741,7 +710,7 @@ describe("Order", () => {
 		});
 
 		it("goes back to paying online while another order waits for a transfer", async () => {
-			apiSays({});
+			apiSays({ transferOffered: true });
 			POST.mockResolvedValue(failed(409, "TRANSFER_OPEN"));
 			await open();
 			await pickTransfer();
@@ -756,7 +725,7 @@ describe("Order", () => {
 		});
 
 		it("says that the places are gone when the time ran out meanwhile", async () => {
-			apiSays({});
+			apiSays({ transferOffered: true });
 			await open();
 			await pickTransfer();
 			apiSays({ status: "expired" });
@@ -772,7 +741,7 @@ describe("Order", () => {
 		});
 
 		it("lets the buyer go on with the online payment that keeps it from starting", async () => {
-			apiSays({});
+			apiSays({ transferOffered: true });
 			await open();
 			await pickTransfer();
 			// Started on another device
@@ -788,14 +757,18 @@ describe("Order", () => {
 			expect(isDisabled(m.order_cancel())).toBe(false);
 
 			// Once it has run out, a transfer can start
-			apiSays({ ...AWAITING, paymentStatus: "expired" });
+			apiSays({
+				...AWAITING,
+				paymentStatus: "expired",
+				transferOffered: true,
+			});
 			await pass(3_000);
 			expect(screen.queryByRole("alert")).toBeNull();
 			expect(button(m.order_pay_transfer())).toBeDefined();
 		});
 
 		it("shows the transfer when only its answer got lost", async () => {
-			apiSays({});
+			apiSays({ transferOffered: true });
 			await open();
 			await pickTransfer();
 			apiSays({
@@ -813,8 +786,7 @@ describe("Order", () => {
 	});
 
 	it("shows a transfer that only comes to light after its answer got lost", async () => {
-		transferEndsAt = new Date(NOW + 60 * MINUTE).toISOString();
-		apiSays({});
+		apiSays({ transferOffered: true });
 		POST.mockRejectedValue(new TypeError("Failed to fetch"));
 		await open();
 		fireEvent.click(
@@ -835,8 +807,7 @@ describe("Order", () => {
 	});
 
 	it("stops looking for it once the order has expired", async () => {
-		transferEndsAt = new Date(NOW + 60 * MINUTE).toISOString();
-		apiSays({});
+		apiSays({ transferOffered: true });
 		POST.mockRejectedValue(new TypeError("Failed to fetch"));
 		await open();
 		fireEvent.click(
@@ -850,28 +821,6 @@ describe("Order", () => {
 		const reads = statusReads();
 		await pass(60 * MINUTE);
 		expect(statusReads()).toBe(reads);
-	});
-
-	it("doesn't let the buyer pay before the choice is there", async () => {
-		transferEndsAt = new Date(NOW + 60 * MINUTE).toISOString();
-		apiSays({});
-		const says = GET.getMockImplementation();
-		let answer = () => {};
-		GET.mockImplementation((path: string) =>
-			path === "/edition/current"
-				? new Promise((resolve) => {
-						answer = () => resolve(says?.(path));
-					})
-				: says?.(path),
-		);
-		await open();
-		expect(isDisabled(m.order_pay())).toBe(true);
-		expect(isDisabled(m.order_cancel())).toBe(false);
-
-		answer();
-		await pass();
-		expect(isDisabled(m.order_pay())).toBe(false);
-		expect(screen.getAllByRole("radio")).toHaveLength(2);
 	});
 
 	describe("waiting for a transfer", () => {
@@ -918,9 +867,8 @@ describe("Order", () => {
 		});
 
 		it("stops polling once the transfer that was started is there", async () => {
-			apiSays({});
+			apiSays({ transferOffered: true });
 			POST.mockResolvedValue(ok(CHECKOUT));
-			transferEndsAt = new Date(NOW + DAY).toISOString();
 			await open();
 			fireEvent.click(
 				screen.getByRole("radio", { name: m.order_method_transfer() }),
@@ -1073,6 +1021,70 @@ describe("Order", () => {
 
 			expect(title()).toBe(m.order_cancelled_title());
 			expect(screen.queryByRole("alert")).toBeNull();
+		});
+	});
+
+	describe("an invitation's order", () => {
+		const BY_INVITATION = { byInvitation: true } as const;
+		const TRANSFER = {
+			...AWAITING,
+			...BY_INVITATION,
+			paymentStatus: "open",
+			transferDueDate: "2026-12-15",
+			reservedUntil: new Date(NOW + 21 * 24 * 60 * MINUTE).toISOString(),
+		} as const;
+
+		it("promises no money back before cancelling, since the money can still get its ticket", async () => {
+			apiSays({ ...AWAITING, ...BY_INVITATION });
+			await open();
+			await click(m.order_cancel());
+
+			const dialog = screen.getByRole("dialog").textContent;
+			expect(dialog).toContain(m.order_invitation_cancel_text());
+			expect(dialog).toContain(m.order_invitation_cancel_open());
+			expect(dialog).not.toContain(m.order_cancel_text());
+			expect(dialog).not.toContain(m.order_cancel_open());
+		});
+
+		it("says the same of a transfer, and how to pay online instead", async () => {
+			apiSays(TRANSFER);
+			await open();
+			expect(
+				screen.getByText(m.order_invitation_transfer_switch()),
+			).toBeDefined();
+			expect(screen.queryByText(m.order_transfer_switch())).toBeNull();
+
+			await click(m.order_cancel());
+			const dialog = screen.getByRole("dialog").textContent;
+			expect(dialog).toContain(m.order_invitation_cancel_transfer());
+			expect(dialog).not.toContain(m.order_cancel_transfer());
+		});
+
+		it.each([
+			["expired", { status: "expired" }],
+			["cancelled", { status: "cancelled" }],
+			["cancelled with a transfer", { ...TRANSFER, status: "cancelled" }],
+		] as const)("sends whoever wants to order again to their link, not to the shop: %s", async (_, order) => {
+			apiSays({ ...order, ...BY_INVITATION });
+			await open();
+
+			expect(screen.getByText(m.order_invitation_again())).toBeDefined();
+			expect(screen.queryByRole("link", { name: m.order_again() })).toBeNull();
+		});
+
+		it("says why the money goes back when the invitation was gone", async () => {
+			apiSays({
+				...BY_INVITATION,
+				status: "expired",
+				paymentStatus: "paid",
+				refund: { reason: "invitation_taken", amountCents: 4500 },
+			});
+			await open();
+
+			expect(title()).toBe(m.order_expired_title());
+			expect(screen.getByRole("status").textContent).toBe(
+				m.order_invitation_taken_text({ amount: formatCents(4500) }),
+			);
 		});
 	});
 

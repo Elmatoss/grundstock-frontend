@@ -8,6 +8,7 @@ beforeEach(() => overwriteGetLocale(() => "de"));
 it.each([
 	["order-confirmation", "Bestätigung mit allen Tickets"],
 	["ticket-holder", "Tickets für eine andere Person"],
+	["invitation", "Einladung"],
 	["payment-refunded", "Nachricht über eine Erstattung"],
 	["transfer-reserved", "Bankdaten für die Überweisung"],
 	["transfer-reminder", "Erinnerung an die Überweisung"],

@@ -18,6 +18,8 @@ function answered(
 			paymentStatus: "open",
 			transferDueDate,
 			refund: null,
+			transferOffered: false,
+			byInvitation: false,
 		},
 		serverTime,
 		// The device's clock is a day behind

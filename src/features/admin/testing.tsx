@@ -4,6 +4,7 @@ import { type ReactNode, Suspense, useSyncExternalStore } from "react";
 import { vi } from "vitest";
 import { getContext } from "#/integrations/tanstack-query/root-provider";
 import type { Edition } from "./api/editions";
+import type { Invitation } from "./api/invitations";
 import type { UndeliveredMail } from "./api/mails";
 import type { Order, OrderMail, OrderSummary } from "./api/orders";
 import type { Product, SellableProduct, ShiftCoverage } from "./api/products";
@@ -141,6 +142,48 @@ export const ARTIST_TICKET: SellableProduct = {
 	prices: [{ priceCents: 0, quantity: null }],
 };
 
+/** For a Mittelgschaftler with a shift of theirs. */
+export const HALF_PRICE_TICKET: SellableProduct = {
+	...ARTIST_TICKET,
+	id: "55555555-5555-4555-8555-555555555555",
+	name: text("Mittelgschaftler-Ticket", "Mittelgschaftler ticket"),
+	shiftRequirement: "mittelgschaftler",
+	position: 4,
+	prices: [{ priceCents: 5000, quantity: null }],
+};
+/** 08:00 to 16:00 in Berlin. */
+export const COOKING_DAY: Shift = {
+	id: "44444444-4444-4444-8444-222222222222",
+	shiftTypeId: COOKING.id,
+	startsAt: "2027-08-13T06:00:00.000Z",
+	endsAt: "2027-08-13T14:00:00.000Z",
+	capacity: 3,
+	taken: 1,
+};
+
+/** Open until 1 March, 13:00 in Berlin. */
+export const INVITATION: Invitation = {
+	id: "bbbbbbbb-bbbb-4bbb-8bbb-111111111111",
+	invitee: {
+		userId: "77777777-7777-4777-8777-222222222222",
+		firstName: "Mara",
+		lastName: "Mittel",
+		email: "mara@example.com",
+	},
+	product: { id: HALF_PRICE_TICKET.id, name: HALF_PRICE_TICKET.name },
+	shift: {
+		id: COOKING_DAY.id,
+		name: COOKING.name,
+		startsAt: COOKING_DAY.startsAt,
+		endsAt: COOKING_DAY.endsAt,
+	},
+	state: "open",
+	expiresAt: "2027-03-01T12:00:00.000Z",
+	transferDueDate: null,
+	note: "Küche seit 2019",
+	createdAt: "2027-01-20T09:00:00.000Z",
+};
+
 /** One festival ticket with a shift for somebody else, one without for the buyer; nothing paid yet. */
 export const OPEN_ORDER: Order = {
 	id: "66666666-6666-4666-8666-111111111111",
@@ -156,6 +199,7 @@ export const OPEN_ORDER: Order = {
 	totalCents: 12_500,
 	reservedUntil: "2027-02-01T12:20:00.000Z",
 	transferDueDate: null,
+	invitationId: null,
 	createdAt: "2027-02-01T11:50:30.000Z",
 	lines: [
 		{
@@ -302,6 +346,7 @@ export function summaryOf({
 	payments: _payments,
 	history: _history,
 	mails: _mails,
+	invitationId: _invitationId,
 	...summary
 }: Order): OrderSummary {
 	return summary;
@@ -319,6 +364,8 @@ export const says = {
 	orders: [] as Order[] | null,
 	/** The undelivered ones, the latest first. */
 	mails: [] as UndeliveredMail[] | null,
+	/** Of `EDITION`, the newest first. */
+	invitations: [] as Invitation[] | null,
 	role: "admin",
 };
 
@@ -334,6 +381,7 @@ export function resetSays() {
 	];
 	says.orders = [OPEN_ORDER];
 	says.mails = [UNDELIVERED];
+	says.invitations = [INVITATION];
 	says.role = "admin";
 }
 
@@ -420,6 +468,10 @@ export async function answerGet(path: string, init?: GetInit) {
 					orderPage(editionId === EDITION.id ? says.orders : [], init),
 				),
 			);
+		case "/edition/{id}/invitation":
+			return listed(
+				says.invitations && editionId !== EDITION.id ? [] : says.invitations,
+			);
 		case "/order/{id}": {
 			if (!says.orders) return refused(503, "UNAVAILABLE");
 			const order = says.orders.find(({ id }) => id === init?.params?.path?.id);
@@ -470,16 +522,20 @@ export const fakeRouter = {
 		to,
 		params = {},
 		search: searchParams,
+		hash,
+		hashScrollIntoView: _hashScrollIntoView,
 		children,
 		...props
 	}: {
 		to: string;
 		params?: Record<string, string>;
 		search?: Record<string, unknown>;
+		hash?: string;
+		hashScrollIntoView?: unknown;
 		children: ReactNode;
 	}) => (
 		<a
-			href={`${to.replace(/\$(\w+)/g, (_, name) => params[name] ?? "")}?${JSON.stringify(searchParams ?? {})}`}
+			href={`${to.replace(/\$(\w+)/g, (_, name) => params[name] ?? "")}?${JSON.stringify(searchParams ?? {})}${hash ? `#${hash}` : ""}`}
 			{...props}
 		>
 			{children}
