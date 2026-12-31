@@ -38,6 +38,7 @@ function reload(client: QueryClient, editionId: string) {
 		editionKeys.list,
 		editionKeys.invitations(editionId),
 		editionKeys.products(editionId),
+		editionKeys.sales(editionId),
 		editionKeys.shifts(editionId),
 		editionKeys.orders(editionId),
 		orderKeys.all,

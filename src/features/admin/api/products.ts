@@ -55,6 +55,7 @@ export const productListQueryOptions = (editionId: string) =>
 function reload(client: QueryClient, editionId: string) {
 	void client.invalidateQueries({ queryKey: editionKeys.list });
 	void client.invalidateQueries({ queryKey: editionKeys.products(editionId) });
+	void client.invalidateQueries({ queryKey: editionKeys.sales(editionId) });
 	void client.invalidateQueries({ queryKey: shopKeys.all });
 }
 

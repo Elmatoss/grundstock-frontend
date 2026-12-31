@@ -8,6 +8,7 @@ import type { Invitation } from "./api/invitations";
 import type { UndeliveredMail } from "./api/mails";
 import type { Order, OrderMail, OrderSummary } from "./api/orders";
 import type { Product, SellableProduct, ShiftCoverage } from "./api/products";
+import type { EditionSales, ProductSales } from "./api/sales";
 import type { Shift, ShiftType } from "./api/shifts";
 import type { Team } from "./api/teams";
 
@@ -352,6 +353,56 @@ export function summaryOf({
 	return summary;
 }
 
+/** 100 sold on 28 January and 22 on the 30th, of which 2 were refunded later. */
+export const FESTIVAL_SALES: ProductSales = {
+	id: FESTIVAL_TICKET.id,
+	kind: "ticket",
+	name: FESTIVAL_TICKET.name,
+	hidden: false,
+	capacity: 500,
+	sold: 120,
+	revenueCents: 960_000,
+	refunded: 2,
+	refundedCents: 16_000,
+	held: 3,
+	tiers: [
+		{ priceCents: 8000, quantity: 150, sold: 120, held: 3 },
+		{ priceCents: 10_050, quantity: 200, sold: 0, held: 0 },
+		{ priceCents: 12_000, quantity: null, sold: 0, held: 0 },
+	],
+	days: [
+		{
+			date: "2027-01-28",
+			sold: 100,
+			revenueCents: 800_000,
+			refunded: 0,
+			refundedCents: 0,
+		},
+		{
+			date: "2027-01-30",
+			sold: 20,
+			revenueCents: 160_000,
+			refunded: 2,
+			refundedCents: 16_000,
+		},
+	],
+};
+/** Hidden, and nobody has ordered it yet. */
+export const ARTIST_SALES: ProductSales = {
+	id: ARTIST_TICKET.id,
+	kind: "ticket",
+	name: ARTIST_TICKET.name,
+	hidden: true,
+	capacity: null,
+	sold: 0,
+	revenueCents: 0,
+	refunded: 0,
+	refundedCents: 0,
+	held: 0,
+	tiers: [{ priceCents: 0, quantity: null, sold: 0, held: 0 }],
+	days: [],
+};
+
 /** What the API lists from now on; null fails with a 503. */
 export const says = {
 	editions: [] as Edition[] | null,
@@ -366,6 +417,8 @@ export const says = {
 	mails: [] as UndeliveredMail[] | null,
 	/** Of `EDITION`, the newest first. */
 	invitations: [] as Invitation[] | null,
+	/** Of `EDITION`. */
+	sales: null as EditionSales | null,
 	role: "admin",
 };
 
@@ -382,6 +435,10 @@ export function resetSays() {
 	says.orders = [OPEN_ORDER];
 	says.mails = [UNDELIVERED];
 	says.invitations = [INVITATION];
+	says.sales = {
+		products: [FESTIVAL_SALES, ARTIST_SALES],
+		partlyRefundedCents: 4000,
+	};
 	says.role = "admin";
 }
 
@@ -471,6 +528,15 @@ export async function answerGet(path: string, init?: GetInit) {
 		case "/edition/{id}/invitation":
 			return listed(
 				says.invitations && editionId !== EDITION.id ? [] : says.invitations,
+			);
+		case "/edition/{id}/sales":
+			if (!says.sales) return refused(503, "UNAVAILABLE");
+			return ok(
+				structuredClone(
+					editionId === EDITION.id
+						? says.sales
+						: { products: [], partlyRefundedCents: 0 },
+				),
 			);
 		case "/order/{id}": {
 			if (!says.orders) return refused(503, "UNAVAILABLE");

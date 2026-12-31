@@ -1,8 +1,10 @@
+import type { QueryClient } from "@tanstack/react-query";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { shopKeys } from "#/features/shop/api/shop";
 import { m } from "#/paraglide/messages";
 import { overwriteGetLocale } from "#/paraglide/runtime";
+import { editionKeys } from "../api/editions";
 import {
 	ARTIST_TICKET,
 	answerGet,
@@ -56,6 +58,13 @@ afterEach(() => {
 const price = (number: number) => m.admin_tier_price({ number });
 const quantity = (number: number) => m.admin_tier_quantity({ number });
 const alertText = () => screen.getByRole("alert").textContent;
+
+/** What else shows products, their prices or their capacity. */
+const MOVED = [shopKeys.all, editionKeys.sales(EDITION.id)];
+const expectReloaded = (queryClient: QueryClient) =>
+	expect(
+		MOVED.map((key) => queryClient.getQueryState(key)?.isInvalidated),
+	).toEqual([true, true]);
 
 /** The cells' text of a table's rows, without its head. Intl's spaces don't break. */
 function rowsOf(label: string) {
@@ -236,7 +245,7 @@ describe("a new product", () => {
 			return ok(added, 201);
 		});
 		const { queryClient } = await openNew();
-		queryClient.setQueryData(shopKeys.all, "old");
+		for (const key of MOVED) queryClient.setQueryData(key, "old");
 		await click(m.admin_save());
 
 		expect(POST).toHaveBeenCalledExactlyOnceWith(
@@ -249,7 +258,7 @@ describe("a new product", () => {
 		expect(rowsOf(m.admin_tab_products())[1]?.[1]).toBe(
 			"60 zu 45,50 €Rest zu 50,00 €",
 		);
-		expect(queryClient.getQueryState(shopKeys.all)?.isInvalidated).toBe(true);
+		expectReloaded(queryClient);
 	});
 
 	it("can be hidden and free, without a limit", async () => {
@@ -713,7 +722,7 @@ describe("a product", () => {
 			return ok(undefined, 204);
 		});
 		const { queryClient } = await open(<ProductsPage />);
-		queryClient.setQueryData(shopKeys.all, "old");
+		for (const key of MOVED) queryClient.setQueryData(key, "old");
 		expect(
 			button(m.admin_delete_item({ name: "Festivalticket" })).hasAttribute(
 				"disabled",
@@ -727,7 +736,7 @@ describe("a product", () => {
 			expect.objectContaining({ params: { path: { id: SHUTTLE.id } } }),
 		);
 		expect(rowsOf(m.admin_tab_products())).toHaveLength(1);
-		expect(queryClient.getQueryState(shopKeys.all)?.isInvalidated).toBe(true);
+		expectReloaded(queryClient);
 	});
 
 	it("is gone as asked when someone else was faster", async () => {

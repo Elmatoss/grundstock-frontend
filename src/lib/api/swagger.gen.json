@@ -3853,6 +3853,204 @@
         ],
         "type": "object"
       },
+      "DaySalesDto": {
+        "additionalProperties": false,
+        "properties": {
+          "sold": {
+            "description": "Tickets in paid orders, free ones and those sold by invitation too.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "revenueCents": {
+            "description": "Gross, at the prices they were sold for.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "refunded": {
+            "description": "Tickets whose whole order was refunded or charged back since. They aren't in `sold`.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "refundedCents": {
+            "description": "What those had cost. It isn't in `revenueCents`.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "date": {
+            "description": "The day the orders were paid, in Berlin. A later refund counts here too, not on its own day.",
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "sold",
+          "revenueCents",
+          "refunded",
+          "refundedCents",
+          "date"
+        ],
+        "type": "object"
+      },
+      "EditionSalesDto": {
+        "additionalProperties": false,
+        "description": "What an edition has sold, for admins.",
+        "properties": {
+          "products": {
+            "description": "Hidden ones and those without a sale too, in the shop's order.",
+            "items": {
+              "$ref": "#/components/schemas/ProductSalesDto"
+            },
+            "type": "array"
+          },
+          "partlyRefundedCents": {
+            "description": "What has gone back of orders whose tickets are still valid. No product's revenue is lowered by it,\nsince nothing says which one the money was for.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "products",
+          "partlyRefundedCents"
+        ],
+        "type": "object"
+      },
+      "ProductSalesDto": {
+        "additionalProperties": false,
+        "description": "A product's sums are those of all its days.",
+        "properties": {
+          "sold": {
+            "description": "Tickets in paid orders, free ones and those sold by invitation too.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "revenueCents": {
+            "description": "Gross, at the prices they were sold for.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "refunded": {
+            "description": "Tickets whose whole order was refunded or charged back since. They aren't in `sold`.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "refundedCents": {
+            "description": "What those had cost. It isn't in `revenueCents`.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "oneOf": [
+              {
+                "const": "merch"
+              },
+              {
+                "const": "shuttle"
+              },
+              {
+                "const": "ticket"
+              },
+              {
+                "const": "token"
+              }
+            ]
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "hidden": {
+            "description": "Not listed in the shop, sold only through an invitation (D46).",
+            "type": "boolean"
+          },
+          "capacity": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "minimum": 0,
+                "type": "integer"
+              }
+            ],
+            "description": "Null for no limit of its own."
+          },
+          "held": {
+            "description": "In reservations that haven't run out (D48).",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "tiers": {
+            "description": "In the order they sell.",
+            "items": {
+              "$ref": "#/components/schemas/TierSalesDto"
+            },
+            "type": "array"
+          },
+          "days": {
+            "description": "The days with a sale, the first one first.",
+            "items": {
+              "$ref": "#/components/schemas/DaySalesDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "sold",
+          "revenueCents",
+          "refunded",
+          "refundedCents",
+          "id",
+          "kind",
+          "name",
+          "hidden",
+          "capacity",
+          "held",
+          "tiers",
+          "days"
+        ],
+        "type": "object"
+      },
+      "TierSalesDto": {
+        "additionalProperties": false,
+        "description": "How far a price tier is used up (D45): the sold tickets fill the tiers in their order, then the held\nones. By the tiers as they are now, so the price may not be what each of the tickets cost.",
+        "properties": {
+          "priceCents": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "quantity": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "minimum": 0,
+                "type": "integer"
+              }
+            ],
+            "description": "Null for whatever is left, which only the last tier may be."
+          },
+          "sold": {
+            "description": "Late payments may take the last tier above its quantity.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "held": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "priceCents",
+          "quantity",
+          "sold",
+          "held"
+        ],
+        "type": "object"
+      },
       "PaymentWebhookDto": {
         "additionalProperties": false,
         "description": "What Mollie posts: which payment changed, not how. Further fields are ignored.",
@@ -8684,6 +8882,85 @@
         "x-samchon-controller": "InvitationController"
       }
     },
+    "/edition/{id}/sales": {
+      "get": {
+        "summary": "Get an edition's sales",
+        "description": "What an edition has sold: per product the tickets sold and held, the revenue and how far each price\ntier is used up, and per day the tickets and the revenue of the orders paid then.",
+        "tags": [
+          "Sales"
+        ],
+        "operationId": "getEditionSales",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "schema": {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditionSalesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: the id isn't a UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such edition.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-samchon-accessor": [
+          "edition",
+          "sales",
+          "get"
+        ],
+        "x-samchon-controller": "SalesController"
+      }
+    },
     "/payment/webhook": {
       "post": {
         "summary": "Receive Mollie's webhook",
@@ -9392,6 +9669,9 @@
     },
     {
       "name": "Invitation"
+    },
+    {
+      "name": "Sales"
     },
     {
       "name": "Payment"

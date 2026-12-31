@@ -139,6 +139,7 @@ export const recordPaymentMutationOptions = ({
 				editionKeys.orders(editionId),
 				editionKeys.invitations(editionId),
 				editionKeys.products(editionId),
+				editionKeys.sales(editionId),
 				editionKeys.shifts(editionId),
 				userKeys.all,
 				shopKeys.all,
@@ -177,6 +178,7 @@ export const cancelTransferMutationOptions = ({
 				orderKeys.detail(id),
 				editionKeys.orders(editionId),
 				editionKeys.products(editionId),
+				editionKeys.sales(editionId),
 				editionKeys.shifts(editionId),
 				shopKeys.all,
 			]) {

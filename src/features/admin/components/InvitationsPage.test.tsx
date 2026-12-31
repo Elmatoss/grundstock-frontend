@@ -304,6 +304,7 @@ describe("inviting", () => {
 			orderKeys.all,
 			editionKeys.shifts(EDITION.id),
 			editionKeys.products(EDITION.id),
+			editionKeys.sales(EDITION.id),
 		].map((key) => [...key, "watched"]);
 		for (const key of stale) queryClient.setQueryData(key, true);
 		const before = listsAsked();

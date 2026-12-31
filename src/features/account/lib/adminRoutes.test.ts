@@ -10,6 +10,7 @@ vi.mock("#/lib/api/client", () => ({ api: { GET } }));
 const ANSWERS: Record<string, unknown> = {
 	"/edition": [EDITION],
 	"/edition/{id}/product": { products: [], shiftCoverage: [] },
+	"/edition/{id}/sales": { products: [], partlyRefundedCents: 0 },
 	"/order/{id}": OPEN_ORDER,
 	"/mail": { data: [], meta: { offset: 0, limit: 10, totalCount: 0 } },
 };
@@ -51,6 +52,7 @@ describe.each([
 	// Its orders load on the page, which alone knows the search
 	["/admin/bestellungen", ["/edition"]],
 	[`/admin/bestellungen/${OPEN_ORDER.id}`, ["/edition", "/order/{id}"]],
+	["/admin/auswertung", ["/edition", "/edition/{id}/sales"]],
 	["/admin/mails", ["/mail"]],
 ])("%s", (path, lists) => {
 	it("sends an account without the admin role away, asking for nothing", async () => {

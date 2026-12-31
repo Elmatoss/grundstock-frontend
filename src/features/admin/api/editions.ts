@@ -20,6 +20,7 @@ export const editionKeys = {
 	products: (id: string) => [...editionKeys.all, id, "products"] as const,
 	orders: (id: string) => [...editionKeys.all, id, "orders"] as const,
 	invitations: (id: string) => [...editionKeys.all, id, "invitations"] as const,
+	sales: (id: string) => [...editionKeys.all, id, "sales"] as const,
 };
 
 async function listEditions() {

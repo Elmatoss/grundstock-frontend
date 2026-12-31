@@ -12,6 +12,7 @@ const TABS = [
 	{ to: "/admin/produkte", label: () => m.admin_tab_products() },
 	{ to: "/admin/bestellungen", label: () => m.admin_tab_orders() },
 	{ to: "/admin/einladungen", label: () => m.admin_tab_invitations() },
+	{ to: "/admin/auswertung", label: () => m.admin_tab_sales() },
 	{ to: "/admin/mails", label: () => m.admin_tab_mails() },
 ] as const;
 

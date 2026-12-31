@@ -744,6 +744,7 @@ describe("recording a payment", () => {
 		const moved = [
 			LIST_KEY,
 			editionKeys.products(EDITION.id),
+			editionKeys.sales(EDITION.id),
 			editionKeys.shifts(EDITION.id),
 			[...userKeys.all, "list"],
 			shopKeys.products,
@@ -946,6 +947,7 @@ describe("an order that waits for a transfer", () => {
 		const moved = [
 			LIST_KEY,
 			editionKeys.products(EDITION.id),
+			editionKeys.sales(EDITION.id),
 			editionKeys.shifts(EDITION.id),
 			shopKeys.products,
 		];

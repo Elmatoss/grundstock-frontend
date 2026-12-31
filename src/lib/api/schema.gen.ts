@@ -1039,6 +1039,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/edition/{id}/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an edition's sales
+         * @description What an edition has sold: per product the tickets sold and held, the revenue and how far each price
+         *     tier is used up, and per day the tickets and the revenue of the orders paid then.
+         */
+        get: operations["getEditionSales"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/payment/webhook": {
         parameters: {
             query?: never;
@@ -2357,6 +2378,68 @@ export interface components {
         InvitationQueryDto: {
             /** @description Of the invitation's link. */
             token: string;
+        };
+        DaySalesDto: {
+            /** @description Tickets in paid orders, free ones and those sold by invitation too. */
+            sold: number;
+            /** @description Gross, at the prices they were sold for. */
+            revenueCents: number;
+            /** @description Tickets whose whole order was refunded or charged back since. They aren't in `sold`. */
+            refunded: number;
+            /** @description What those had cost. It isn't in `revenueCents`. */
+            refundedCents: number;
+            /**
+             * Format: date
+             * @description The day the orders were paid, in Berlin. A later refund counts here too, not on its own day.
+             */
+            date: string;
+        };
+        /** @description What an edition has sold, for admins. */
+        EditionSalesDto: {
+            /** @description Hidden ones and those without a sale too, in the shop's order. */
+            products: components["schemas"]["ProductSalesDto"][];
+            /**
+             * @description What has gone back of orders whose tickets are still valid. No product's revenue is lowered by it,
+             *     since nothing says which one the money was for.
+             */
+            partlyRefundedCents: number;
+        };
+        /** @description A product's sums are those of all its days. */
+        ProductSalesDto: {
+            /** @description Tickets in paid orders, free ones and those sold by invitation too. */
+            sold: number;
+            /** @description Gross, at the prices they were sold for. */
+            revenueCents: number;
+            /** @description Tickets whose whole order was refunded or charged back since. They aren't in `sold`. */
+            refunded: number;
+            /** @description What those had cost. It isn't in `revenueCents`. */
+            refundedCents: number;
+            /** Format: uuid */
+            id: string;
+            kind: "merch" | "shuttle" | "ticket" | "token";
+            name: components["schemas"]["LocalizedTextDto"];
+            /** @description Not listed in the shop, sold only through an invitation (D46). */
+            hidden: boolean;
+            /** @description Null for no limit of its own. */
+            capacity: null | number;
+            /** @description In reservations that haven't run out (D48). */
+            held: number;
+            /** @description In the order they sell. */
+            tiers: components["schemas"]["TierSalesDto"][];
+            /** @description The days with a sale, the first one first. */
+            days: components["schemas"]["DaySalesDto"][];
+        };
+        /**
+         * @description How far a price tier is used up (D45): the sold tickets fill the tiers in their order, then the held
+         *     ones. By the tiers as they are now, so the price may not be what each of the tickets cost.
+         */
+        TierSalesDto: {
+            priceCents: number;
+            /** @description Null for whatever is left, which only the last tier may be. */
+            quantity: null | number;
+            /** @description Late payments may take the last tier above its quantity. */
+            sold: number;
+            held: number;
         };
         /** @description What Mollie posts: which payment changed, not how. Further fields are ignored. */
         PaymentWebhookDto: {
@@ -5569,6 +5652,63 @@ export interface operations {
             };
             /** @description `INVITATION_TAKEN`: it was used or revoked. `SOLD_OUT`: it had expired, and its shift has no free place any more. `CONFLICT`: the invitee deleted their account. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    getEditionSales: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditionSalesDto"];
+                };
+            };
+            /** @description `VALIDATION_FAILED`: the id isn't a UUID. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `UNAUTHENTICATED`: not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `FORBIDDEN`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such edition. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
